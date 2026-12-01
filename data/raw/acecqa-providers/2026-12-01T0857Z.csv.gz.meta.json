@@ -1,0 +1,32 @@
+{
+  "source": "acecqa-providers",
+  "url": "https://www.acecqa.gov.au/sites/default/files/national-registers/providers/Approved-providers-au-export.csv?nocache=1796115422371",
+  "final_url": "https://www.acecqa.gov.au/sites/default/files/national-registers/providers/Approved-providers-au-export.csv?nocache=1796115422371",
+  "status": 200,
+  "fetched_at": "2026-12-01T08:57:02.372001+00:00",
+  "content_type": "text/csv",
+  "last_modified": "Mon, 30 Nov 2026 19:37:01 GMT",
+  "etag": null,
+  "bytes": 406316,
+  "sha256": "d263c7fad014ea981e0886a1dfb21b730e6fbcdebe74e2089a6feeccd91dc57e",
+  "user_agent": "TransparencyInCareAustralia/0.1 (+https://github.com/Jimmycarroll2021/Transparency-in-Care-Australia; jimmisound@gmail.com)",
+  "stored_encoding": "gzip",
+  "gzip_level": 9,
+  "sha256_uncompressed": "a019179ed695408a80aa246c3a80fc939e1bcd1f48b42559c81a47f22a955eb4",
+  "sha256_gzip": "d263c7fad014ea981e0886a1dfb21b730e6fbcdebe74e2089a6feeccd91dc57e",
+  "bytes_uncompressed": 1313520,
+  "row_count": 10034,
+  "columns": [
+    "Provider Approval Number",
+    "Service Approval Number",
+    "Legal Name",
+    "Trading Name",
+    "Address",
+    "Suburb",
+    "State",
+    "Postcode",
+    "Date Approval Granted",
+    "Conditions"
+  ],
+  "text_encoding": "utf-8"
+}
