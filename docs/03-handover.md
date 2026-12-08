@@ -11,8 +11,8 @@ The project joins every published Australian childcare enforcement register onto
 national register, so one service or provider can be seen across all regulators over time. Data
 collection and joining work: 3,543 enforcement actions from seven regulators, 91.5 per cent joined,
 every unmatched row explained. Phase 4 (ownership) is partly done: 901 providers resolved to an
-ABN. There is **no public website**, and there must not be one until a legal review and ACECQA's
-written consent. The work in flight is on PR #3.
+ABN. There is **no public website**, and there must not be one until a legal review. ACECQA's
+written permission arrived on 8 December 2026 (section 3). The work in flight is on PR #3.
 
 ## 1. Where things are
 
@@ -59,21 +59,26 @@ extracts. Free ABR data cannot show it.
 
 ## 3. Licence and legal position (read before touching data)
 
-- **ACECQA consent is not held.** The request went to copyright@acecqa.gov.au on 30 October 2026
-  from jimmisound@gmail.com (subject begins "Request for written consent under ACECQA Terms of
-  Use"). It disclosed that daily downloads began on 29 October and that copies sit in this public
-  repository, and it offered same-day removal if asked. No reply yet.
-- **Until a written yes:** research use only; no public display of ACECQA ratings. If ACECQA asks,
-  remove the stored copies from public view the same day. Save any reply to `data/evidence/` by
-  script.
-- **Follow-up due 21 November 2026** if there is no reply. A reminder was scheduled from the old
-  cloud session and will not reach you. Put it in your own calendar.
+- **ACECQA written permission is held (8 December 2026).** Reply from copyright@acecqa.gov.au to
+  the request of 30 October 2026. It covers the non-commercial use of the publicly available
+  National Registers data as set out in the request: daily dated snapshots, SE-/PR- joins to
+  published enforcement actions, and display of current NQS rating and rating date with the
+  agreed attribution and a StartingBlocks link. Non-exclusive, non-transferable, agreed purpose
+  only; any change needs a renewed request. Terms of Use still apply (nothing misleading or
+  incomplete). Record: `data/evidence/2026-12-08T0240Z-acecqa-consent.json`.
+- **ACECQA is not a regulator.** Ratings and approvals are issued by state and territory
+  regulatory authorities. ACECQA asked us to stop writing "ACECQA ratings" and "ACECQA service or
+  provider"; the README was corrected the same day.
+- **ACECQA's answers to the data questions:** provider management type and the final report sent
+  date are in the NQS data and NQS time series spreadsheets on the NQF Snapshots page (not covered
+  by this permission until checked); no ABNs or ACNs; no extract of ceased or cancelled approvals;
+  no API or feed, keep using the public CSV exports.
 - **Other sources:** NSW and VECRA are CC BY 4.0. SA ESB is all rights reserved and WA is
   non-commercial; both are used for non-commercial research. The ABN Lookup Web Services
   Agreement allows use and extracts to third parties, but records withdrawn for privacy must be
   deleted on notice.
-- **Owner decision, 30 October 2026:** keep the repository public. Do not re-raise it unless
-  ACECQA replies or the facts change.
+- **Owner decision, 30 October 2026:** keep the repository public. ACECQA was told in the request
+  and did not object in its reply.
 - **Before any public site:** an Australian defamation, child protection and privacy review is
   mandatory (Phase 5). Nothing published yet has had legal review.
 

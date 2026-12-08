@@ -9,13 +9,16 @@ them) into one honest, longitudinal record per service and provider.
 ## Status
 
 Data collection and joining are working. There is no public website yet: one follows only after
-legal review, and ACECQA ratings will not be displayed publicly until ACECQA has replied to our
-consent request (`docs/02-acecqa-consent-request.md`).
+legal review. ACECQA has given written permission (8 December 2026) for the non-commercial uses
+set out in our request (`docs/02-acecqa-consent-request.md`), subject to its Terms of Use.
+
+Quality ratings and service and provider approvals are issued by the state and territory
+regulatory authorities, not by ACECQA. ACECQA publishes them in the National Registers.
 
 | | |
 |---|---|
 | Enforcement actions collected | 3,543, from NSW, Victoria, Queensland, South Australia, Western Australia, Tasmania and the Commonwealth (NT and the ACT publish none) |
-| Joined to an ACECQA service or provider | 91.5 per cent; every remaining row carries a stated reason |
+| Joined to an approved service or provider on the National Registers | 91.5 per cent; every remaining row carries a stated reason |
 | Providers resolved to an ABN | 901 of the 1,210 with the largest footprint or any enforcement action |
 
 ## How data is collected
@@ -43,7 +46,8 @@ Every collector follows the same rules (`scrapers/common.py`):
 | Commonwealth (Department of Education) | The enforcement register, saved by hand from a browser, because the site does not answer scripts | On demand |
 | ABN Lookup | The official ABN Lookup web services, with a registered key | On demand |
 
-Licences differ by source: NSW and Victorian content is CC BY 4.0; ACECQA, South Australian and
+Licences differ by source: NSW and Victorian content is CC BY 4.0; National Registers data is used
+with ACECQA's written permission for the agreed non-commercial purpose; South Australian and
 Western Australian content is used for non-commercial research under their terms. See
 `research/` for each source's audit.
 
@@ -53,6 +57,8 @@ Western Australian content is used for non-commercial research under their terms
   the public data sources, and the gaps this project addresses.
 - [`docs/02-execution-plan.md`](docs/02-execution-plan.md): phases and workstreams.
 - [`docs/03-handover.md`](docs/03-handover.md): state, licence position, how to run it, open work.
+- [`docs/04-acecqa-ownership-request.md`](docs/04-acecqa-ownership-request.md): follow-up request on
+  provider ownership links and NQF Snapshot files (draft).
 - [`docs/02-acecqa-consent-request.md`](docs/02-acecqa-consent-request.md): the consent request sent
   to ACECQA on 30 October 2026.
 - [`research/`](research/): dated audits of every register (format, join keys, licence, window).
