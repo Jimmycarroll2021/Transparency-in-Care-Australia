@@ -10,16 +10,26 @@ regulatory facts.
 snapshots, enforcement parsers for NSW, VIC, QLD, SA, WA, TAS and the Commonwealth, and the national
 join (`scrapers/join_enforcement.py`). Phase 2 gate: GAP-001, 002, 003, 005 and 007 validated.
 
-**Licence position (corrected 2026-10-30): ACECQA consent is NOT yet held.** The consent request
-was sent on 2026-10-30 (`docs/02-acecqa-consent-request.md`); no reply yet. Until a written yes is
-saved to `data/evidence/` by script: do not display ACECQA ratings on any public site; ACECQA
-data is used for non-commercial research only; if ACECQA asks, remove stored copies from public
-view the same day. NSW and VECRA data are CC BY 4.0; SA ESB is all rights reserved; WA is
-non-commercial only. An earlier note that consent was held was wrong.
+**Licence position (updated 2026-12-08): ACECQA written permission is held.** Reply received
+2026-12-08 to the request of 2026-10-30 (`docs/02-acecqa-consent-request.md`); record at
+`data/evidence/2026-12-08T0240Z-acecqa-consent.json` (full copy local only, in gitignored
+`data/evidence/private/`). Terms:
+- Covers the non-commercial use of the publicly available National Registers data "as outlined in
+  your email": (1) daily dated snapshots, (2) SE-/PR- joins to published enforcement actions,
+  (3) displaying current NQS rating and rating date with the agreed attribution and a
+  StartingBlocks link. Non-exclusive, non-transferable, agreed purpose only.
+- Any change to that use needs a renewed request. Anything outside uses 1 to 3 (for example
+  publishing provider ownership groups, or using NQF Snapshot files) is checked against this first.
+- ACECQA Terms of Use still apply, including: nothing misleading, deceptive, inaccurate or
+  incomplete.
+- **ACECQA is not a regulator.** Never write "ACECQA rating", "ACECQA approval" or "ACECQA
+  service/provider". Ratings and approvals are issued by state and territory regulatory
+  authorities; ACECQA publishes them in the National Registers.
+- Phase 5 legal review is still required before any public site.
+NSW and VECRA data are CC BY 4.0; SA ESB is all rights reserved; WA is non-commercial only.
 
-Decision 2026-10-30: the owner keeps the repository public while the ACECQA request is pending,
-including the committed ACECQA snapshots. The letter disclosed this and offered same-day removal
-from public view if ACECQA asks. Do not re-raise unless ACECQA replies or the facts change.
+Decision 2026-10-30: the owner keeps the repository public, including the committed ACECQA
+snapshots. ACECQA was told and did not object in its reply.
 
 Phase 4 scope: ABN Lookup web services (GUID in `.env`, never committed or logged), provider to ABN
 resolution, and provider groups by shared ABN or ACN. Parent and subsidiary links are not in free ABR
@@ -29,7 +39,7 @@ candidate lists can contain individuals' names. No public site yet (Phase 5, aft
 Phase plan:
 1. Gap validation (now): `/validate-gap`
 2. Licence consent and archive: daily ACECQA register snapshot, consent letter to ACECQA
-3. Parsers and joins: state enforcement registers onto the ACECQA service approval number
+3. Parsers and joins: state enforcement registers onto the service approval number in the National Registers
 4. Ownership graph: ACECQA providers joined to ABN/ASIC
 5. Public site: only after legal review
 
@@ -72,7 +82,7 @@ Delegation rules:
    are different things.
 7. **Absence of a flag is not evidence of safety.** Say so wherever flags are shown.
 8. **Respect licences.** ACECQA content is not openly licensed. No public republication of ACECQA
-   ratings without written consent. Check each source's terms before ingesting it.
+   ratings beyond the uses ACECQA permitted on 2026-12-08. Check each source's terms before ingesting it.
 9. **Mark uncertainty.** Use `[Verify This]` and High / Medium / Low confidence in research notes.
 
 ## Layout
@@ -91,6 +101,7 @@ scrapers/             Collection scripts (Phase 2 onward)
 
 ## Commands
 
+- Save a licence or consent reply as evidence: `python3 scrapers/save_consent_evidence.py --source S --input FILE --sender-role "ROLE"` (full copy to gitignored `data/evidence/private/`, committed JSON record with its sha256 and the body verbatim)
 - Validate the gap ledger: `python3 .claude/hooks/validate_ledger.py data/gap-ledger.json`
 - Test the hooks: `bash .claude/hooks/test_hooks.sh`
 - Snapshot ACECQA registers: `python3 scrapers/snapshot_acecqa_registers.py`
@@ -99,7 +110,7 @@ scrapers/             Collection scripts (Phase 2 onward)
 - Parse Queensland enforcement register: `python3 scrapers/parse_qld_enforcement.py`
 - Parse Commonwealth CCS enforcement register: `python3 scrapers/parse_cth_ccs_enforcement.py --current-file F --past-file G` (education.gov.au drops non-browser clients: save both pages from a browser; `--skip-fetch` re-parses the newest snapshots)
 - Parse NSW enforcement register: `python3 scrapers/parse_nsw_enforcement.py`
-- Join enforcement onto the ACECQA spine: `python3 scrapers/reparse_offline.py` (re-parses every register offline and joins in one process, so that service names withheld by the name rule can be matched in memory). `python3 scrapers/join_enforcement.py` alone stops before writing when such names cannot be restored, or when withheld ABR business names cannot be restored from the local cache `data/raw/abr-lookup/` for the ABN entity stage; `--allow-unrestored` (on either script) writes anyway with fewer joins and records the counts in the join report
+- Join enforcement onto the National Registers spine: `python3 scrapers/reparse_offline.py` (re-parses every register offline and joins in one process, so that service names withheld by the name rule can be matched in memory). `python3 scrapers/join_enforcement.py` alone stops before writing when such names cannot be restored, or when withheld ABR business names cannot be restored from the local cache `data/raw/abr-lookup/` for the ABN entity stage; `--allow-unrestored` (on either script) writes anyway with fewer joins and records the counts in the join report
 - Parse SA enforcement register: `python3 scrapers/parse_sa_enforcement.py`
 - Parse WA enforcement register: `python3 scrapers/parse_wa_enforcement.py` (needs `pip install playwright && playwright install chromium`; the ECRU register is a Caspio search form with no static page)
 - Resolve ABNs (needs ABN_LOOKUP_GUID in .env): `python3 scrapers/abn_lookup.py` (stage A: Commonwealth ABNs to `abn-details.csv`; `abn <ABN>` or `name "<name>" --state NSW` for single lookups; `--offline` uses the local cache)

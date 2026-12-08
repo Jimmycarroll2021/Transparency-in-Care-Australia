@@ -1,0 +1,26 @@
+{
+  "source": "acecqa",
+  "kind": "consent",
+  "captured_at": "2026-12-08T02:40:29.325334+00:00",
+  "received_at": "2026-12-08T01:38:11Z",
+  "from": "copyright@acecqa.gov.au",
+  "sender_role": "ACECQA Board and Company Secretary",
+  "subject": "RE: CM: Request for written consent under ACECQA Terms of Use: non-commercial reuse of National Registers data for a public-interest transparency project",
+  "message_id": "1a2534d379925611",
+  "full_copy": "data/evidence/private/2026-12-08T0240Z-acecqa-consent.txt",
+  "full_copy_sha256": "c07b9fff8c572ee96175a3c32c3e0494c3374b3ff7fa598bf621a3b0948ed81f",
+  "full_copy_note": "Kept locally (gitignored): it carries staff names, contact addresses and a confidentiality notice. The original remains in the project owner's mailbox.",
+  "body_paragraphs_verbatim": [
+    "Thank you for your email requesting permission to use information from ACECQA's National Registers for your non-commercial project, Transparency in Care Australia.",
+    "ACECQA grants permission for the proposed non-commercial use of the publicly available National Registers data, as outlined in your email, subject to ACECQA's Terms of Use.",
+    "This permission is non-exclusive, non-transferable and for the agreed purpose only. Any change to the proposed use requires a renewed request for permission and may be declined at ACECQA's discretion.",
+    "All other Terms of Use published on ACECQA's website continue to apply, including the requirement that information must not be presented in a manner that is misleading or deceptive, or that conveys inaccurate or incomplete information to the public.",
+    "Regarding your request for additional information, the NQS data and NQS time series data spreadsheets available on ACECQA's NQF Snapshots page<https://www.acecqa.gov.au/resources/snapshot-and-reports/nqf-snapshots> include some of the data you have requested that is not published in the National Registers. This includes provider management type and the final report sent date (the date the final assessment and rating report, including ratings and judgements, was issued). The NQS time series data file includes the historical NQS data.",
+    "ACECQA is unable to provide provider ABNs or ACNs or historical records of ceased or cancelled approvals.",
+    "In relation to automated access, ACECQA does not currently provide an API or alternative automated data feed. You may continue to access the publicly available CSV exports through ACECQA's website.",
+    "Also, in relation to your website, please remove \"ACECQA\" where highlighted below. We do not issue the quality ratings for services or issue service or provider approval. This is the role of the state and territory regulatory authority. I assume this won't be publicly facing in this version but want to make clear that ACECQA is not a regulator."
+  ],
+  "capture_annotations": [
+    "image001.png: screenshot of the repository README.md as rendered on GitHub. Highlighted: \"ACECQA\" in \"ACECQA ratings will not be displayed publicly until ACECQA has replied to our consent request\" (the first ACECQA only), and \"ACECQA\" in the status table row \"Joined to an ACECQA service or provider\"."
+  ]
+}

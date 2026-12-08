@@ -36,3 +36,7 @@ data/raw/msr/
 data/.reparse-backup/
 data/.reparse-in-progress
 data/.reparse.lock
+
+# Correspondence full copies: staff names, addresses and confidentiality notices stay local.
+# The committed record in data/evidence/ carries the sha256 of each full copy.
+data/evidence/private/
