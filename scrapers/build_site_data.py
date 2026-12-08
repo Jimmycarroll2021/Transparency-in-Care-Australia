@@ -1,0 +1,491 @@
+"""Build the compact data files the site map reads (site/public/data/).
+
+Inputs (all already reproducible from the pipeline):
+- data/processed/enforcement-by-service.csv: every approved service on the National Registers,
+  with the name rule already applied, ratings, and enforcement counts with their window.
+- data/processed/enforcement-actions-all.csv: the published enforcement actions, one per row.
+- data/processed/provider-profile.csv: provider legal names (null where withheld).
+- data/processed/provider-group-heads-msr.csv and provider-group-edges-msr.csv: corporate groups
+  from the Modern Slavery Statements Register (ABN matches only).
+- data/raw/abs-boundaries/: ABS ASGS 2021 states, suburbs and suburb points (CC BY 4.0).
+
+Placement: a service is drawn at the ABS centre point of its suburb, spread in a small sunflower
+pattern when a suburb holds several services. The map never shows a street address: family day
+care services can operate from homes.
+
+Outputs:
+- site/public/data/meta.json      capture dates, window, denominators, attribution, coverage notes
+- site/public/data/states.json    state outlines (projected, simplified) and per-state counts
+- site/public/data/suburbs-<ST>.json  suburb outlines for one state, loaded on zoom
+- site/public/data/services.json  one compact row per placed service
+- site/public/data/actions.json   published enforcement actions per service approval number
+- site/public/data/providers.json provider names, service counts and group keys
+- data/processed/site-data.provenance.json  every input file with its sha256
+
+Coordinates are Albers equal-area (GDA94 Australian Albers parameters) in units of 100 m.
+
+Usage: python3 scrapers/build_site_data.py
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import math
+import re
+import sys
+from collections import Counter, defaultdict
+from datetime import datetime, timezone
+from pathlib import Path
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from scrapers.common import PROCESSED_DIR, PROJECT_ROOT, RAW_DIR, file_sha256
+
+SITE_DATA = PROJECT_ROOT / "site" / "public" / "data"
+ABS_DIR = RAW_DIR / "abs-boundaries"
+
+STATE_CODES = {
+    "1": "NSW",
+    "2": "VIC",
+    "3": "QLD",
+    "4": "SA",
+    "5": "WA",
+    "6": "TAS",
+    "7": "NT",
+    "8": "ACT",
+    "9": "OT",
+}
+STATE_NAMES = {
+    "NSW": "New South Wales",
+    "VIC": "Victoria",
+    "QLD": "Queensland",
+    "SA": "South Australia",
+    "WA": "Western Australia",
+    "TAS": "Tasmania",
+    "NT": "Northern Territory",
+    "ACT": "Australian Capital Territory",
+}
+RATING_CODES = {
+    "Excellent": 5,
+    "Exceeding NQS": 4,
+    "Meeting NQS": 3,
+    "Working Towards NQS": 2,
+    "Significant Improvement Required": 1,
+}
+ACTION_TYPES = [
+    "condition_imposed",
+    "approval_amended",
+    "approval_suspended",
+    "approval_cancelled",
+    "compliance_notice",
+    "compliance_direction",
+    "emergency_action_notice",
+    "enforceable_undertaking",
+    "prohibition_notice",
+    "direction_to_exclude",
+    "infringement_notice",
+    "show_cause_notice",
+    "prosecution",
+    "ccs_sanction",
+    "other",
+]
+KEY_MATCHES = {"exact_key", "exact_key_unlisted"}
+
+# Albers equal-area, GDA94 / Australian Albers (EPSG:3577) parameters on a sphere: close enough
+# for a picture, and the same projection the ABS uses for its area figures.
+_R = 6371.0
+_LAT1, _LAT2, _LAT0, _LON0 = map(math.radians, (-18.0, -36.0, 0.0, 132.0))
+_N = (math.sin(_LAT1) + math.sin(_LAT2)) / 2
+_C = math.cos(_LAT1) ** 2 + 2 * _N * math.sin(_LAT1)
+_RHO0 = _R * math.sqrt(_C - 2 * _N * math.sin(_LAT0)) / _N
+UNIT_KM = 0.1  # one coordinate unit = 100 m
+
+
+def project(lon: float, lat: float) -> tuple[float, float]:
+    lam, phi = math.radians(lon), math.radians(lat)
+    rho = _R * math.sqrt(_C - 2 * _N * math.sin(phi)) / _N
+    theta = _N * (lam - _LON0)
+    x = rho * math.sin(theta)
+    y = _RHO0 - rho * math.cos(theta)
+    return x / UNIT_KM, -y / UNIT_KM  # screen y grows downward
+
+
+def simplify(points: list[tuple[float, float]], tol: float) -> list[tuple[float, float]]:
+    """Douglas-Peucker, iterative."""
+    if len(points) < 4:
+        return points
+    keep = [False] * len(points)
+    keep[0] = keep[-1] = True
+    stack = [(0, len(points) - 1)]
+    while stack:
+        a, b = stack.pop()
+        ax, ay = points[a]
+        bx, by = points[b]
+        dx, dy = bx - ax, by - ay
+        norm = math.hypot(dx, dy)
+        best, idx = -1.0, -1
+        for i in range(a + 1, b):
+            px, py = points[i]
+            # A closed ring starts and ends on one point: measure from that point instead.
+            d = (
+                abs(dy * (px - ax) - dx * (py - ay)) / norm
+                if norm
+                else math.hypot(px - ax, py - ay)
+            )
+            if d > best:
+                best, idx = d, i
+        if best > tol and idx > 0:
+            keep[idx] = True
+            stack.append((a, idx))
+            stack.append((idx, b))
+    return [p for p, k in zip(points, keep, strict=True) if k]
+
+
+def rings_of(geometry: dict | None) -> list[list[list[float]]]:
+    if not geometry:
+        return []  # ABS "no usual address" and "migratory" records carry no geometry
+    if geometry["type"] == "Polygon":
+        return [geometry["coordinates"][0]]  # outer ring only: holes are not drawn
+    if geometry["type"] == "MultiPolygon":
+        return [poly[0] for poly in geometry["coordinates"]]
+    return []
+
+
+def projected_rings(geometry: dict, tol: float, min_extent: float) -> list[list[int]]:
+    out = []
+    for ring in rings_of(geometry):
+        pts = [project(lon, lat) for lon, lat in ring]
+        xs = [p[0] for p in pts]
+        ys = [p[1] for p in pts]
+        if max(xs) - min(xs) < min_extent and max(ys) - min(ys) < min_extent:
+            continue  # drop specks (small islands) at this level of detail
+        pts = simplify(pts, tol)
+        if len(pts) < 4:
+            continue
+        flat: list[int] = []
+        for x, y in pts:
+            flat.extend((round(x), round(y)))
+        out.append(flat)
+    return out
+
+
+def read_layer(layer: str) -> tuple[list[dict], list[Path]]:
+    files = sorted((ABS_DIR / layer).glob("*.geojson"))
+    if not files:
+        raise SystemExit(
+            f"No ABS {layer} snapshot. Run python3 scrapers/fetch_abs_boundaries.py first."
+        )
+    # One run of the fetcher writes one page per file; use the newest run (pages share a minute stamp
+    # prefix only loosely), so take every page whose sidecar offset is distinct, newest first.
+    by_offset: dict[int, Path] = {}
+    for f in sorted(files, reverse=True):
+        meta = json.loads(Path(f"{f}.meta.json").read_text())
+        by_offset.setdefault(int(meta.get("offset", 0)), f)
+    used = [by_offset[k] for k in sorted(by_offset)]
+    features: list[dict] = []
+    for f in used:
+        features.extend(json.loads(f.read_text())["features"])
+    return features, used
+
+
+_PAREN = re.compile(r"\s*\(.*?\)\s*$")
+_NONWORD = re.compile(r"[^A-Z0-9]+")
+
+
+def suburb_key(name: str) -> str:
+    name = _PAREN.sub("", name.upper())
+    name = re.sub(r"\bSAINT\b", "ST", name)
+    name = re.sub(r"\bMOUNT\b", "MT", name)
+    return _NONWORD.sub("", name)
+
+
+def read_csv(path: Path) -> list[dict]:
+    with path.open(newline="", encoding="utf-8") as fh:
+        return list(csv.DictReader(fh))
+
+
+def to_int(value: str | None) -> int:
+    try:
+        return int(value or 0)
+    except ValueError:
+        return 0
+
+
+def main() -> int:
+    inputs: list[Path] = []
+    SITE_DATA.mkdir(parents=True, exist_ok=True)
+
+    # 1. Boundaries
+    ste, files = read_layer("STE_GEN")
+    inputs += files
+    sal_pt, files = read_layer("SAL_PT")
+    inputs += files
+    sal_gen, files = read_layer("SAL_GEN")
+    inputs += files
+
+    centre: dict[tuple[str, str], tuple[float, float, str, str]] = {}
+    duplicates = Counter()
+    for f in sal_pt:
+        p = f["properties"]
+        st = STATE_CODES.get(str(p["state_code_2021"]))
+        if not f.get("geometry"):
+            continue
+        coords = f["geometry"]["coordinates"]
+        if f["geometry"]["type"] == "MultiPoint":
+            coords = coords[0]
+        lon, lat = coords[:2]
+        key = (st, suburb_key(p["sal_name_2021"]))
+        duplicates[key] += 1
+        x, y = project(lon, lat)
+        centre.setdefault(key, (x, y, p["sal_code_2021"], _PAREN.sub("", p["sal_name_2021"])))
+
+    # 2. Services
+    by_service = read_csv(PROCESSED_DIR / "enforcement-by-service.csv")
+    inputs.append(PROCESSED_DIR / "enforcement-by-service.csv")
+    profile = {
+        r["provider_approval_number"]: r for r in read_csv(PROCESSED_DIR / "provider-profile.csv")
+    }
+    inputs.append(PROCESSED_DIR / "provider-profile.csv")
+
+    groups: dict[str, dict] = {}
+    provider_group: dict[str, str] = {}
+    heads = read_csv(PROCESSED_DIR / "provider-group-heads-msr.csv")
+    edges = read_csv(PROCESSED_DIR / "provider-group-edges-msr.csv")
+    inputs += [
+        PROCESSED_DIR / "provider-group-heads-msr.csv",
+        PROCESSED_DIR / "provider-group-edges-msr.csv",
+    ]
+    for h in heads:
+        groups[h["group_key"]] = {
+            "name": h["provider_legal_name"],
+            "abn": h["group_abn"],
+            "statement": h["statement_url"],
+            "period": h["reporting_period"],
+            "members": [h["provider_approval_number"]],
+        }
+        provider_group[h["provider_approval_number"]] = h["group_key"]
+    for e in edges:
+        if e["edge_type"] != "controlled_entity_of":
+            continue
+        g = groups.setdefault(
+            e["group_key"],
+            {
+                "name": None,
+                "abn": e["group_abn"],
+                "statement": e["statement_url"],
+                "period": e["reporting_period"],
+                "members": [],
+            },
+        )
+        g["members"].append(e["provider_approval_number"])
+        provider_group[e["provider_approval_number"]] = e["group_key"]
+
+    placed: list[dict] = []
+    unplaced = Counter()
+    per_suburb: dict[tuple[str, str], list[dict]] = defaultdict(list)
+    for r in by_service:
+        st = r["state"]
+        key = (st, suburb_key(r["suburb"] or ""))
+        if key not in centre:
+            unplaced[st or "(none)"] += 1
+            continue
+        per_suburb[key].append(r)
+
+    golden = math.pi * (3 - math.sqrt(5))
+    spacing = 2.2  # units of 100 m between neighbouring nodes in one suburb
+    window = None
+    for key, rows in per_suburb.items():
+        cx, cy, sal_code, sal_name = centre[key]
+        rows.sort(key=lambda r: r["service_approval_number"])
+        for i, r in enumerate(rows):
+            radius = spacing * math.sqrt(i) if len(rows) > 1 else 0.0
+            x = cx + radius * math.cos(i * golden)
+            y = cy + radius * math.sin(i * golden)
+            window = window or (r["window_start"], r["window_end"])
+            by_name = to_int(r["actions_matched_by_name"])
+            total = to_int(r["actions_total"])
+            pr = r["provider_approval_number"] or None
+            prof = profile.get(pr or "", {})
+            placed.append(
+                {
+                    "se": r["service_approval_number"],
+                    "n": r["service_name"] or None,
+                    "pr": pr,
+                    "t": r["service_type"] or None,
+                    "sub": sal_name,
+                    "sal": sal_code,
+                    "st": key[0],
+                    "pc": r["postcode"] or None,
+                    "r": RATING_CODES.get(r["acecqa_overall_rating"], 0),
+                    "ri": r["acecqa_rating_issued"] or None,
+                    "x": round(x, 1),
+                    "y": round(y, 1),
+                    "a": total,
+                    "ak": total - by_name,  # matched by approval number
+                    "a24": to_int(r["actions_last_24_months"]),
+                    "la": r["last_action_date"] or None,
+                    "g": provider_group.get(pr or ""),
+                    "live": r["spine_status"] == "current",
+                    "fdc": "family day care" in (r["service_type"] or "").lower(),
+                    "pn": None
+                    if prof.get("name_withheld") == "true"
+                    else (prof.get("legal_name") or None),
+                }
+            )
+
+    # 3. Actions per service (published records only; name-matched rows are flagged)
+    actions_rows = read_csv(PROCESSED_DIR / "enforcement-actions-all.csv")
+    inputs.append(PROCESSED_DIR / "enforcement-actions-all.csv")
+    actions: dict[str, list[list]] = defaultdict(list)
+    provider_actions: dict[str, list[list]] = defaultdict(list)
+    for a in actions_rows:
+        if a.get("counted_in_totals") != "True":
+            continue
+        rec = [
+            a["date_issued"] or None,
+            a["action_type"],
+            a["jurisdiction"],
+            1 if a["match_confidence"] in KEY_MATCHES else 0,
+            a["source_document"] or a["source_register"] or None,
+        ]
+        se = a["acecqa_service_approval_number"]
+        if se:
+            actions[se].append(rec)
+        elif a["acecqa_provider_approval_number"]:
+            provider_actions[a["acecqa_provider_approval_number"]].append(rec)
+    for lst in list(actions.values()) + list(provider_actions.values()):
+        lst.sort(key=lambda rec: rec[0] or "", reverse=True)
+
+    # 4. Providers
+    service_count = Counter(s["pr"] for s in placed if s["pr"])
+    providers = {}
+    for pr, n in service_count.items():
+        prof = profile.get(pr, {})
+        providers[pr] = {
+            "n": None if prof.get("name_withheld") == "true" else (prof.get("legal_name") or None),
+            "c": n,
+            "states": prof.get("states_operated_in") or None,
+            "g": provider_group.get(pr),
+            "pa": provider_actions.get(pr, []),
+        }
+
+    # 5. States and suburbs
+    states_out = []
+    for f in ste:
+        st = STATE_CODES.get(str(f["properties"]["state_code_2021"]))
+        if st not in STATE_NAMES:
+            continue
+        svc = [s for s in placed if s["st"] == st]
+        states_out.append(
+            {
+                "code": st,
+                "name": STATE_NAMES[st],
+                "rings": projected_rings(f["geometry"], tol=15, min_extent=40),
+                "services": len(svc),
+                "withActions24m": sum(1 for s in svc if s["a24"] > 0),
+                "withActionsWindow": sum(1 for s in svc if s["a"] > 0),
+            }
+        )
+    used_sal = {s["sal"] for s in placed}
+    suburbs_by_state: dict[str, list] = defaultdict(list)
+    for f in sal_gen:
+        p = f["properties"]
+        st = STATE_CODES.get(str(p["state_code_2021"]))
+        if st not in STATE_NAMES:
+            continue
+        has = p["sal_code_2021"] in used_sal
+        rings = projected_rings(f["geometry"], tol=1.5 if has else 4, min_extent=3)
+        if rings:
+            suburbs_by_state[st].append(
+                {
+                    "c": p["sal_code_2021"],
+                    "n": _PAREN.sub("", p["sal_name_2021"]),
+                    "s": has,
+                    "rings": rings,
+                }
+            )
+
+    # 6. Write
+    def dump(name: str, obj) -> None:
+        (SITE_DATA / name).write_text(json.dumps(obj, separators=(",", ":"), ensure_ascii=False))
+
+    service_fields = [
+        "se",
+        "n",
+        "pr",
+        "t",
+        "sub",
+        "sal",
+        "st",
+        "pc",
+        "r",
+        "ri",
+        "x",
+        "y",
+        "a",
+        "ak",
+        "a24",
+        "la",
+        "g",
+        "live",
+        "fdc",
+        "pn",
+    ]
+    dump(
+        "services.json",
+        {"fields": service_fields, "rows": [[s[k] for k in service_fields] for s in placed]},
+    )
+    dump("actions.json", actions)
+    dump("providers.json", providers)
+    dump("groups.json", groups)
+    dump("states.json", states_out)
+    for st, subs in suburbs_by_state.items():
+        dump(f"suburbs-{st}.json", subs)
+
+    acecqa_meta = json.loads((PROCESSED_DIR / "enforcement-by-service.provenance.json").read_text())
+    coverage = {}
+    for r in by_service:
+        if r["coverage_note"] and r["state"] and r["state"] not in coverage:
+            coverage[r["state"]] = r["coverage_note"]
+    meta = {
+        "built_at": datetime.now(timezone.utc).isoformat(),
+        "window": {"start": window[0], "end": window[1]} if window else None,
+        "services_total": len(by_service),
+        "services_placed": len(placed),
+        "services_unplaced": dict(unplaced),
+        "enforcement_source": acecqa_meta.get("raw_inputs") or acecqa_meta.get("inputs"),
+        "coverage": coverage,
+        "ratings": {v: k for k, v in RATING_CODES.items()},
+        "action_types": ACTION_TYPES,
+        "attribution": [
+            "Service and provider approvals, NQS ratings: issued by state and territory regulatory authorities, published in the National Registers. Source: Australian Children's Education and Care Quality Authority (ACECQA), used with permission.",
+            "Enforcement actions: published by each state and territory regulatory authority and the Australian Government Department of Education.",
+            "Boundaries: Australian Bureau of Statistics, ASGS Edition 3, CC BY 4.0.",
+            "Corporate groups: Modern Slavery Statements Register, matched by ABN only.",
+        ],
+    }
+    dump("meta.json", meta)
+
+    prov = {
+        "output": "site/public/data/",
+        "written_at": meta["built_at"],
+        "inputs": [
+            {"path": str(p.relative_to(PROJECT_ROOT)), "sha256": file_sha256(p)} for p in inputs
+        ],
+        "services_placed": len(placed),
+        "services_unplaced": dict(unplaced),
+        "duplicate_suburb_names_in_state": sum(1 for v in duplicates.values() if v > 1),
+    }
+    (PROCESSED_DIR / "site-data.provenance.json").write_text(json.dumps(prov, indent=2) + "\n")
+    print(
+        f"placed {len(placed)} of {len(by_service)} services; unplaced by state: {dict(unplaced)}"
+    )
+    for p in sorted(SITE_DATA.iterdir()):
+        print(f"  {p.name}: {p.stat().st_size / 1e6:.2f} MB")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

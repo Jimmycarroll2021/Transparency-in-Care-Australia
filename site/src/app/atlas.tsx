@@ -1,0 +1,996 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ACTION_LABEL,
+  JURISDICTION_LABEL,
+  RATING_COLOUR,
+  RATING_LABEL,
+  fmtDate,
+  loadAtlas,
+  loadSuburbs,
+  type Atlas as AtlasData,
+  type Service,
+  type State,
+  type Suburb,
+} from "@/lib/data";
+
+const EMBER = "232, 131, 58";
+const CHALK = "239, 236, 230";
+const INTRO = 2.6; // seconds
+const SUBURB_K = 0.09; // zoom (px per 100 m) at which suburb outlines load
+const LABEL_K = 0.55; // zoom at which suburb names show
+const CELL = 60; // spatial grid cell, in 100 m units
+
+type Mode = "enforcement" | "rating";
+type Camera = { cx: number; cy: number; k: number };
+type Filter = { centre: boolean; fdc: boolean; flaggedOnly: boolean };
+
+const ease = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+
+function bboxOf(rings: number[][]) {
+  let x0 = Infinity,
+    y0 = Infinity,
+    x1 = -Infinity,
+    y1 = -Infinity;
+  for (const r of rings)
+    for (let i = 0; i < r.length; i += 2) {
+      x0 = Math.min(x0, r[i]!);
+      x1 = Math.max(x1, r[i]!);
+      y0 = Math.min(y0, r[i + 1]!);
+      y1 = Math.max(y1, r[i + 1]!);
+    }
+  return { x0, y0, x1, y1 };
+}
+
+function inRings(rings: number[][], x: number, y: number) {
+  let inside = false;
+  for (const r of rings) {
+    for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
+      const xi = r[i]!,
+        yi = r[i + 1]!,
+        xj = r[j]!,
+        yj = r[j + 1]!;
+      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+  }
+  return inside;
+}
+
+function visible(s: Service, f: Filter) {
+  if (s.fdc ? !f.fdc : !f.centre) return false;
+  if (f.flaggedOnly && s.a === 0) return false;
+  return true;
+}
+
+export function Atlas() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [data, setData] = useState<AtlasData | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<Mode>("enforcement");
+  const [filter, setFilter] = useState<Filter>({ centre: true, fdc: true, flaggedOnly: false });
+  const [hover, setHover] = useState<{ s?: Service; state?: State; x: number; y: number } | null>(null);
+  const [selected, setSelected] = useState<Service | null>(null);
+  const [focus, setFocus] = useState<string | null>(null); // state code in view
+  const [query, setQuery] = useState("");
+  const [about, setAbout] = useState(false);
+
+  // Mutable render state, read by the animation loop.
+  const cam = useRef<Camera>({ cx: 0, cy: 0, k: 0.02 });
+  const flight = useRef<{ from: Camera; to: Camera; t0: number; dur: number } | null>(null);
+  const size = useRef({ w: 0, h: 0, dpr: 1 });
+  const base = useRef<HTMLCanvasElement | null>(null);
+  const dirty = useRef(true);
+  const t0 = useRef(0);
+  const suburbs = useRef<Record<string, Suburb[] | "loading">>({});
+  const view = useRef({ mode, filter, selected, hoverIdx: -1, focus });
+  view.current = { mode, filter, selected, hoverIdx: hover?.s?.i ?? -1, focus };
+
+  useEffect(() => {
+    loadAtlas().then(setData, (e: unknown) => setError(String(e)));
+  }, []);
+
+  const bounds = useMemo(() => {
+    if (!data) return null;
+    return bboxOf(data.states.flatMap((s) => s.rings));
+  }, [data]);
+  const stateBoxes = useMemo(() => Object.fromEntries((data?.states ?? []).map((s) => [s.code, bboxOf(s.rings)])), [data]);
+
+  const grid = useMemo(() => {
+    const g = new Map<string, Service[]>();
+    for (const s of data?.services ?? []) {
+      const key = `${Math.floor(s.x / CELL)},${Math.floor(s.y / CELL)}`;
+      const cell = g.get(key);
+      if (cell) cell.push(s);
+      else g.set(key, [s]);
+    }
+    return g;
+  }, [data]);
+
+  const byProvider = useMemo(() => {
+    const m = new Map<string, Service[]>();
+    for (const s of data?.services ?? []) {
+      if (!s.pr) continue;
+      const list = m.get(s.pr);
+      if (list) list.push(s);
+      else m.set(s.pr, [s]);
+    }
+    return m;
+  }, [data]);
+
+  const fitCamera = useCallback(
+    (b: { x0: number; y0: number; x1: number; y1: number }, pad = 1.12): Camera => {
+      const { w, h } = size.current;
+      const panel = w > 900 ? 380 : 0; // leave room for the left panel on wide screens
+      const k = Math.min((w - panel) / ((b.x1 - b.x0) * pad), h / ((b.y1 - b.y0) * pad));
+      return { cx: (b.x0 + b.x1) / 2 - panel / 2 / k, cy: (b.y0 + b.y1) / 2, k };
+    },
+    [],
+  );
+
+  const flyTo = useCallback((to: Camera, dur = 0.9) => {
+    flight.current = { from: { ...cam.current }, to, t0: performance.now(), dur };
+  }, []);
+
+  const toScreen = (x: number, y: number) => {
+    const { w, h } = size.current;
+    const c = cam.current;
+    return [(x - c.cx) * c.k + w / 2, (y - c.cy) * c.k + h / 2] as const;
+  };
+  const toWorld = (sx: number, sy: number) => {
+    const { w, h } = size.current;
+    const c = cam.current;
+    return [(sx - w / 2) / c.k + c.cx, (sy - h / 2) / c.k + c.cy] as const;
+  };
+
+  const nodeRadius = (k: number) => clamp(0.9 + k * 3.2, 1.1, 6);
+
+  // Find the nearest visible service within 10 px of a screen point.
+  const pick = useCallback(
+    (sx: number, sy: number): Service | null => {
+      if (!data) return null;
+      const [wx, wy] = toWorld(sx, sy);
+      const r = 10 / cam.current.k;
+      let best: Service | null = null;
+      let bestD = r * r;
+      for (let gx = Math.floor((wx - r) / CELL); gx <= Math.floor((wx + r) / CELL); gx++)
+        for (let gy = Math.floor((wy - r) / CELL); gy <= Math.floor((wy + r) / CELL); gy++)
+          for (const s of grid.get(`${gx},${gy}`) ?? []) {
+            if (!visible(s, view.current.filter)) continue;
+            const d = (s.x - wx) ** 2 + (s.y - wy) ** 2;
+            if (d < bestD) {
+              bestD = d;
+              best = s;
+            }
+          }
+      return best;
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data, grid],
+  );
+
+  const stateAt = useCallback(
+    (sx: number, sy: number) => {
+      if (!data) return null;
+      const [wx, wy] = toWorld(sx, sy);
+      return data.states.find((s) => inRings(s.rings, wx, wy)) ?? null;
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data],
+  );
+
+  // ---- Static layer: outlines, suburbs, nodes. Redrawn when the camera, mode or filters change.
+  const drawBase = useCallback(
+    (elapsed: number) => {
+      if (!data) return;
+      const { w, h, dpr } = size.current;
+      const canvas = (base.current ??= document.createElement("canvas"));
+      if (canvas.width !== Math.round(w * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      const ctx = canvas.getContext("2d")!;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      const c = cam.current;
+      const intro = ease(elapsed / INTRO);
+      const { mode, filter, focus } = view.current;
+
+      const path = (ring: number[]) => {
+        ctx.beginPath();
+        for (let i = 0; i < ring.length; i += 2) {
+          const x = (ring[i]! - c.cx) * c.k + w / 2;
+          const y = (ring[i + 1]! - c.cy) * c.k + h / 2;
+          if (i) ctx.lineTo(x, y);
+          else ctx.moveTo(x, y);
+        }
+        ctx.closePath();
+      };
+
+      // Suburbs, for states in view, once zoomed in.
+      const [vx0, vy0] = toWorld(0, 0);
+      const [vx1, vy1] = toWorld(w, h);
+      if (c.k >= SUBURB_K) {
+        ctx.lineWidth = 0.6;
+        for (const st of data.states) {
+          const b = stateBoxes[st.code]!;
+          if (b.x1 < vx0 || b.x0 > vx1 || b.y1 < vy0 || b.y0 > vy1) continue;
+          const subs = suburbs.current[st.code];
+          if (!subs) {
+            suburbs.current[st.code] = "loading";
+            loadSuburbs(st.code).then((s) => {
+              suburbs.current[st.code] = s;
+              dirty.current = true;
+            });
+            continue;
+          }
+          if (subs === "loading") continue;
+          const fade = clamp((c.k - SUBURB_K) / SUBURB_K, 0, 1);
+          for (const sub of subs) {
+            ctx.strokeStyle = `rgba(${CHALK}, ${(sub.s ? 0.13 : 0.05) * fade})`;
+            for (const ring of sub.rings) {
+              path(ring);
+              ctx.stroke();
+            }
+          }
+          if (c.k >= LABEL_K) {
+            ctx.font = `10px var(--font-mono-face), ui-monospace, monospace`;
+            ctx.fillStyle = `rgba(${CHALK}, 0.42)`;
+            ctx.textAlign = "center";
+            const taken = new Set<string>();
+            for (const sub of subs) {
+              if (!sub.s) continue;
+              const b2 = bboxOf(sub.rings.slice(0, 1));
+              const [sx, sy] = toScreen((b2.x0 + b2.x1) / 2, (b2.y0 + b2.y1) / 2);
+              if (sx < 0 || sy < 0 || sx > w || sy > h) continue;
+              const cellKey = `${Math.floor(sx / 120)},${Math.floor(sy / 22)}`;
+              if (taken.has(cellKey)) continue;
+              taken.add(cellKey);
+              ctx.fillText(sub.n.toUpperCase(), sx, sy - 10);
+            }
+          }
+        }
+      }
+
+      // States.
+      for (const st of data.states) {
+        const dim = focus && focus !== st.code ? 0.45 : 1;
+        ctx.fillStyle = `rgba(${CHALK}, ${0.018 * intro * dim})`;
+        ctx.strokeStyle = `rgba(${CHALK}, ${(c.k >= SUBURB_K ? 0.3 : 0.42) * intro * dim})`;
+        ctx.lineWidth = 1;
+        for (const ring of st.rings) {
+          path(ring);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      // Nodes, revealed outward from the middle of the continent during the intro.
+      const r = nodeRadius(c.k);
+      const reveal = 400 + 32000 * intro;
+      const mx = bounds ? (bounds.x0 + bounds.x1) / 2 : 0;
+      const my = bounds ? (bounds.y0 + bounds.y1) / 2 : 0;
+      const ordered = mode === "enforcement" ? [...data.services].sort((a, b) => a.a - b.a) : data.services;
+      for (const s of ordered) {
+        if (s.x < vx0 - 50 || s.x > vx1 + 50 || s.y < vy0 - 50 || s.y > vy1 + 50) continue;
+        const d = Math.hypot(s.x - mx, s.y - my);
+        if (d > reveal) continue;
+        const appear = clamp((reveal - d) / 3000, 0, 1);
+        const on = visible(s, filter);
+        const [x, y] = toScreen(s.x, s.y);
+        let alpha = on ? 1 : 0.07;
+        if (focus && focus !== s.st) alpha *= 0.35;
+        alpha *= appear;
+        if (mode === "enforcement") {
+          if (s.a > 0) {
+            const strength = clamp(0.55 + Math.log2(1 + s.a) * 0.2, 0.55, 1);
+            const rr = r + Math.min(2.5, Math.log2(1 + s.a) * 0.7);
+            if (s.ak === 0) {
+              // matched by name only: hollow ring, never a solid flag
+              ctx.strokeStyle = `rgba(${EMBER}, ${alpha * strength})`;
+              ctx.lineWidth = 1.2;
+              ctx.beginPath();
+              ctx.arc(x, y, rr, 0, Math.PI * 2);
+              ctx.stroke();
+            } else {
+              ctx.fillStyle = `rgba(${EMBER}, ${alpha * strength})`;
+              ctx.beginPath();
+              ctx.arc(x, y, rr, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          } else {
+            ctx.fillStyle = `rgba(${CHALK}, ${alpha * 0.32})`;
+            ctx.fillRect(x - r * 0.7, y - r * 0.7, r * 1.4, r * 1.4);
+          }
+        } else {
+          ctx.globalAlpha = alpha * (s.r ? 0.95 : 0.6);
+          ctx.fillStyle = RATING_COLOUR[s.r] ?? RATING_COLOUR[0]!;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data, bounds, stateBoxes],
+  );
+
+  // ---- Main loop: camera flights, the static layer when dirty, and the live overlay on top.
+  useEffect(() => {
+    if (!data || !bounds) return;
+    const canvas = canvasRef.current!;
+    const ctx = canvas.getContext("2d")!;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      size.current = { w: rect.width, h: rect.height, dpr };
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      if (!flight.current && !view.current.focus) cam.current = fitCamera(bounds);
+      dirty.current = true;
+    };
+    resize();
+    cam.current = fitCamera(bounds);
+    t0.current = performance.now() - (still ? INTRO * 1000 : 0);
+    const ro = new ResizeObserver(resize);
+    ro.observe(canvas);
+    let frame = 0;
+
+    const loop = (now: number) => {
+      const elapsed = (now - t0.current) / 1000;
+      const f = flight.current;
+      if (f) {
+        const p = ease((now - f.t0) / 1000 / (still ? 0.01 : f.dur));
+        // zoom in log space so flights feel even
+        const k = Math.exp(Math.log(f.from.k) + (Math.log(f.to.k) - Math.log(f.from.k)) * p);
+        cam.current = { cx: f.from.cx + (f.to.cx - f.from.cx) * p, cy: f.from.cy + (f.to.cy - f.from.cy) * p, k };
+        if (p >= 1) flight.current = null;
+        dirty.current = true;
+      }
+      if (dirty.current || elapsed < INTRO + 0.1) {
+        drawBase(elapsed);
+        dirty.current = false;
+      }
+      const { w, h, dpr } = size.current;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (base.current) ctx.drawImage(base.current, 0, 0);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const c = cam.current;
+      const r = nodeRadius(c.k);
+      const { mode, filter, selected, hoverIdx } = view.current;
+
+      // Pulses on services with published actions in the last 24 months.
+      if (mode === "enforcement" && elapsed > INTRO * 0.8 && !still) {
+        const [vx0, vy0] = toWorld(0, 0);
+        const [vx1, vy1] = toWorld(w, h);
+        for (const s of data.services) {
+          if (s.a24 === 0 || !visible(s, filter)) continue;
+          if (s.x < vx0 || s.x > vx1 || s.y < vy0 || s.y > vy1) continue;
+          const phase = ((now / 1000) * 0.45 + ((s.i * 0.618) % 1)) % 1;
+          const [x, y] = toScreen(s.x, s.y);
+          ctx.strokeStyle = `rgba(${EMBER}, ${0.5 * (1 - phase)})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(x, y, r + 1 + phase * (6 + r * 2), 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      // Network: the selected service's provider, every other service it holds.
+      if (selected) {
+        const siblings = (selected.pr && byProvider.get(selected.pr)) || [];
+        const [ax, ay] = toScreen(selected.x, selected.y);
+        const travel = ((now / 1000) * 0.35) % 1;
+        // Large providers hold hundreds of services: thin the lines so the network stays legible.
+        const lineAlpha = 0.28 * Math.min(1, Math.sqrt(24 / Math.max(1, siblings.length)));
+        const dotEvery = Math.max(1, Math.floor(siblings.length / 60));
+        for (const [n, s] of siblings.entries()) {
+          if (s === selected) continue;
+          const [bx, by] = toScreen(s.x, s.y);
+          const mx = (ax + bx) / 2;
+          const my = (ay + by) / 2 - Math.hypot(bx - ax, by - ay) * 0.18;
+          ctx.strokeStyle = `rgba(${EMBER}, ${lineAlpha})`;
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(ax, ay);
+          ctx.quadraticCurveTo(mx, my, bx, by);
+          ctx.stroke();
+          if (!still && n % dotEvery === 0) {
+            const t = (travel + (n * 0.137) % 1) % 1;
+            const px = (1 - t) ** 2 * ax + 2 * (1 - t) * t * mx + t * t * bx;
+            const py = (1 - t) ** 2 * ay + 2 * (1 - t) * t * my + t * t * by;
+            ctx.fillStyle = `rgba(${EMBER}, 0.85)`;
+            ctx.beginPath();
+            ctx.arc(px, py, 1.4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.strokeStyle = `rgba(${CHALK}, 0.7)`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(bx, by, r + 2, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = `rgba(${CHALK}, 0.95)`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(ax, ay, r + 5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      if (hoverIdx >= 0) {
+        const s = data.services[hoverIdx]!;
+        const [x, y] = toScreen(s.x, s.y);
+        ctx.strokeStyle = `rgba(${CHALK}, 0.9)`;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(x, y, r + 4, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      frame = requestAnimationFrame(loop);
+    };
+    frame = requestAnimationFrame(loop);
+    return () => {
+      cancelAnimationFrame(frame);
+      ro.disconnect();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, bounds, drawBase, fitCamera, byProvider]);
+
+  useEffect(() => {
+    dirty.current = true;
+  }, [mode, filter, focus]);
+
+  // ---- Input: wheel zoom, drag pan, pinch, hover, click.
+  const drag = useRef<{ x: number; y: number; moved: boolean; pointers: Map<number, { x: number; y: number }>; pinch?: number } | null>(null);
+
+  const zoomAt = (sx: number, sy: number, factor: number) => {
+    const [wx, wy] = toWorld(sx, sy);
+    const c = cam.current;
+    const k = clamp(c.k * factor, 0.004, 12);
+    const { w, h } = size.current;
+    cam.current = { k, cx: wx - (sx - w / 2) / k, cy: wy - (sy - h / 2) / k };
+    flight.current = null;
+    dirty.current = true;
+  };
+
+  const syncFocus = () => {
+    if (!data) return;
+    const c = cam.current;
+    if (c.k < SUBURB_K * 0.8) {
+      setFocus(null);
+      return;
+    }
+    const centre = data.states.find((s) => inRings(s.rings, c.cx, c.cy));
+    if (centre) setFocus(centre.code);
+  };
+
+  const onWheel = (e: React.WheelEvent) => {
+    const rect = canvasRef.current!.getBoundingClientRect();
+    zoomAt(e.clientX - rect.left, e.clientY - rect.top, Math.exp(-e.deltaY * 0.0015));
+    syncFocus();
+  };
+
+  const onPointerDown = (e: React.PointerEvent) => {
+    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    const d = (drag.current ??= { x: e.clientX, y: e.clientY, moved: false, pointers: new Map() });
+    d.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    d.x = e.clientX;
+    d.y = e.clientY;
+  };
+
+  const onPointerMove = (e: React.PointerEvent) => {
+    const rect = canvasRef.current!.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+    const d = drag.current;
+    if (d && d.pointers.has(e.pointerId)) {
+      d.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (d.pointers.size === 2) {
+        const [p, q] = [...d.pointers.values()] as [{ x: number; y: number }, { x: number; y: number }];
+        const dist = Math.hypot(p.x - q.x, p.y - q.y);
+        if (d.pinch) zoomAt((p.x + q.x) / 2 - rect.left, (p.y + q.y) / 2 - rect.top, dist / d.pinch);
+        d.pinch = dist;
+        d.moved = true;
+        return;
+      }
+      const dx = e.clientX - d.x;
+      const dy = e.clientY - d.y;
+      if (Math.abs(dx) + Math.abs(dy) > 3) d.moved = true;
+      if (d.moved) {
+        const c = cam.current;
+        cam.current = { ...c, cx: c.cx - dx / c.k, cy: c.cy - dy / c.k };
+        flight.current = null;
+        dirty.current = true;
+        d.x = e.clientX;
+        d.y = e.clientY;
+        setHover(null);
+        return;
+      }
+    }
+    const s = pick(sx, sy);
+    if (s) {
+      if (hover?.s !== s) setHover({ s, x: sx, y: sy });
+      return;
+    }
+    const st = cam.current.k < SUBURB_K ? stateAt(sx, sy) : null;
+    if (st) setHover({ state: st, x: sx, y: sy });
+    else if (hover) setHover(null);
+  };
+
+  const onPointerUp = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    d.pointers.delete(e.pointerId);
+    if (d.pointers.size > 0) {
+      d.pinch = undefined;
+      return;
+    }
+    drag.current = null;
+    if (d.moved) {
+      syncFocus();
+      return;
+    }
+    const rect = canvasRef.current!.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+    const s = pick(sx, sy);
+    if (s) {
+      setSelected(s);
+      return;
+    }
+    const st = stateAt(sx, sy);
+    if (st && (cam.current.k < SUBURB_K || focus !== st.code)) {
+      setFocus(st.code);
+      flyTo(fitCamera(stateBoxes[st.code]!));
+    } else setSelected(null);
+  };
+
+  const goHome = () => {
+    if (!bounds) return;
+    setFocus(null);
+    setSelected(null);
+    flyTo(fitCamera(bounds));
+  };
+
+  const goTo = (s: Service) => {
+    setSelected(s);
+    setFocus(s.st);
+    // Land the service midway between the left panel and the detail panel.
+    const { w } = size.current;
+    const k = 1.4;
+    const target = w > 900 ? (380 + (w - 400)) / 2 : w / 2;
+    flyTo({ cx: s.x - (target - w / 2) / k, cy: s.y, k });
+    setQuery("");
+  };
+
+  // ---- Search
+  const results = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!data || q.length < 2) return [];
+    const out: Service[] = [];
+    for (const s of data.services) {
+      const hay = `${s.n ?? ""} ${s.sub} ${s.pc ?? ""} ${s.se} ${s.pr ?? ""} ${s.pn ?? ""}`.toLowerCase();
+      if (hay.includes(q)) out.push(s);
+      if (out.length >= 8) break;
+    }
+    return out;
+  }, [data, query]);
+
+  // ---- Numbers for the panel (always with a denominator and the window).
+  const totals = useMemo(() => {
+    if (!data) return null;
+    const scope = focus ? data.services.filter((s) => s.st === focus) : data.services;
+    return {
+      services: scope.length,
+      flagged: scope.filter((s) => s.a > 0).length,
+      byNumber: scope.filter((s) => s.ak > 0).length,
+      nameOnly: scope.filter((s) => s.a > 0 && s.ak === 0).length,
+      recent: scope.filter((s) => s.a24 > 0).length,
+      rated: scope.filter((s) => s.r > 0).length,
+      ratings: [5, 4, 3, 2, 1, 0].map((r) => scope.filter((s) => s.r === r).length),
+    };
+  }, [data, focus]);
+
+  if (error) return <div className="grid h-dvh place-items-center bg-night text-chalk">Could not load data: {error}</div>;
+
+  const win = data?.meta.window;
+  const winText = win ? `${fmtDate(win.start)} to ${fmtDate(win.end)}` : "";
+  const focusState = data?.states.find((s) => s.code === focus);
+
+  return (
+    <div className="relative h-dvh w-full overflow-hidden bg-night text-chalk">
+      <canvas
+        ref={canvasRef}
+        className="absolute inset-0 h-full w-full touch-none"
+        style={{ cursor: hover?.s ? "pointer" : hover?.state ? "zoom-in" : "grab" }}
+        role="img"
+        aria-label="Map of Australia. Each point is an approved children's education and care service, placed in its suburb. Use the search box to find a service."
+        onWheel={onWheel}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerLeave={() => setHover(null)}
+      />
+
+      {/* Left panel */}
+      <aside className="pointer-events-none absolute inset-y-0 left-0 flex w-full max-w-[380px] flex-col gap-5 p-5 md:p-7">
+        <header className="pointer-events-auto enter">
+          <p className="font-mono text-[11px] tracking-[0.18em] text-ember uppercase">Private prototype · not for publication</p>
+          <h1 className="mt-2 font-display text-[28px] leading-[1.05] font-semibold tracking-tight">Transparency in Care</h1>
+          <p className="mt-2 text-[14px] leading-snug text-mist">
+            Every approved children&apos;s education and care service in Australia, with the enforcement actions regulators have published about it.
+          </p>
+        </header>
+
+        <div className="pointer-events-auto relative enter" style={{ ["--delay" as string]: "0.15s" }}>
+          <label htmlFor="search" className="sr-only">
+            Search services, suburbs, providers or approval numbers
+          </label>
+          <input
+            id="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && results[0]) goTo(results[0]);
+              if (e.key === "Escape") setQuery("");
+            }}
+            placeholder="Search a service, suburb, provider or SE-/PR- number"
+            className="w-full rounded-md border border-edge bg-night/80 px-3 py-2.5 font-mono text-[12px] text-chalk backdrop-blur placeholder:text-mist/70 focus:border-ember focus:outline-none"
+            autoComplete="off"
+          />
+          {results.length > 0 && (
+            <ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-md border border-edge bg-night/95 backdrop-blur" role="listbox">
+              {results.map((s) => (
+                <li key={s.se}>
+                  <button className="block w-full px-3 py-2 text-left hover:bg-edge focus:bg-edge focus:outline-none" onClick={() => goTo(s)}>
+                    <span className="block truncate text-[13px]">{s.n ?? "Name withheld"}</span>
+                    <span className="block font-mono text-[10px] text-mist">
+                      {s.se} · {s.sub} {s.st}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <section className="pointer-events-auto enter rounded-md border border-edge bg-night/70 p-4 backdrop-blur" style={{ ["--delay" as string]: "0.3s" }}>
+          <div className="flex items-center justify-between">
+            <p className="font-mono text-[11px] tracking-[0.14em] text-mist uppercase">Indicator</p>
+            <div className="flex rounded border border-edge p-0.5 font-mono text-[11px]" role="radiogroup" aria-label="Indicator">
+              {(["enforcement", "rating"] as Mode[]).map((m) => (
+                <button
+                  key={m}
+                  role="radio"
+                  aria-checked={mode === m}
+                  onClick={() => setMode(m)}
+                  className={`rounded-sm px-2.5 py-1 capitalize ${mode === m ? "bg-chalk text-night" : "text-mist hover:text-chalk"}`}
+                >
+                  {m === "enforcement" ? "Enforcement" : "NQS rating"}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {mode === "enforcement" ? (
+            <ul className="mt-3 space-y-1.5 text-[12px] text-chalk/90">
+              <li className="flex items-center gap-2">
+                <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: `rgb(${EMBER})` }} /> Published enforcement action, matched by approval number
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="inline-block h-2.5 w-2.5 rounded-full border" style={{ borderColor: `rgb(${EMBER})` }} /> Matched by name only, not confirmed
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="inline-block h-2 w-2" style={{ background: `rgba(${CHALK},0.35)` }} /> No action published in the window
+              </li>
+              <li className="flex items-center gap-2 text-mist">
+                <span className="inline-block h-2.5 w-2.5 rounded-full border border-ember/60" /> Pulsing: action in the last 24 months
+              </li>
+            </ul>
+          ) : (
+            <ul className="mt-3 space-y-1.5 text-[12px] text-chalk/90">
+              {[5, 4, 3, 2, 1, 0].map((r, i) => (
+                <li key={r} className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2">
+                    <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: RATING_COLOUR[r] }} />
+                    {RATING_LABEL[r]}
+                  </span>
+                  <span className="font-mono text-mist">{totals?.ratings[i]?.toLocaleString()}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 border-t border-edge pt-3 text-[12px] text-mist">
+            {(
+              [
+                ["centre", "Centre-based care"],
+                ["fdc", "Family day care"],
+                ["flaggedOnly", "Only services with actions"],
+              ] as [keyof Filter, string][]
+            ).map(([key, label]) => (
+              <label key={key} className="flex cursor-pointer items-center gap-1.5">
+                <input
+                  type="checkbox"
+                  checked={filter[key]}
+                  onChange={(e) => setFilter({ ...filter, [key]: e.target.checked })}
+                  className="accent-[#e8833a]"
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+        </section>
+
+        {totals && (
+          <section className="pointer-events-auto enter rounded-md border border-edge bg-night/70 p-4 backdrop-blur" style={{ ["--delay" as string]: "0.45s" }}>
+            <p className="font-mono text-[11px] tracking-[0.14em] text-mist uppercase">{focusState ? focusState.name : "Australia"}</p>
+            <p className="mt-2 font-display text-[30px] leading-none font-semibold tabular-nums">
+              {totals.flagged.toLocaleString()}
+              <span className="text-[16px] font-normal text-mist"> of {totals.services.toLocaleString()} services</span>
+            </p>
+            <p className="mt-1.5 text-[12px] leading-snug text-mist">
+              have at least one published enforcement action, {winText}. {totals.byNumber.toLocaleString()} matched by approval number,{" "}
+              {totals.nameOnly.toLocaleString()} by name only.
+            </p>
+            {!focus && data && (
+              <table className="mt-3 w-full text-[11px]">
+                <caption className="sr-only">Services with a published enforcement action, by state, {winText}</caption>
+                <thead>
+                  <tr className="text-left font-mono text-mist">
+                    <th className="font-normal">State</th>
+                    <th className="text-right font-normal">Services</th>
+                    <th className="text-right font-normal">With action</th>
+                    <th className="text-right font-normal">Share</th>
+                  </tr>
+                </thead>
+                <tbody className="tabular-nums">
+                  {data.states.map((st) => (
+                    <tr key={st.code} className="cursor-pointer hover:text-ember" onClick={() => (setFocus(st.code), flyTo(fitCamera(stateBoxes[st.code]!)))}>
+                      <td>{st.code}</td>
+                      <td className="text-right">{st.services.toLocaleString()}</td>
+                      <td className="text-right">{st.withActionsWindow.toLocaleString()}</td>
+                      <td className="text-right">{st.services ? ((100 * st.withActionsWindow) / st.services).toFixed(1) : "0.0"}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            <p className="mt-3 text-[11px] leading-snug text-mist/80">
+              Differences between states mostly reflect what each regulator publishes, not how services perform. Absence of a published action is not evidence of
+              safety.
+            </p>
+            {focus && data?.meta.coverage[focus] && <p className="mt-2 text-[11px] leading-snug text-mist/80">{data.meta.coverage[focus]}</p>}
+          </section>
+        )}
+
+        <div className="pointer-events-auto mt-auto flex gap-3 font-mono text-[11px] text-mist">
+          {focus && (
+            <button onClick={goHome} className="hover:text-chalk">
+              ← Australia
+            </button>
+          )}
+          <button onClick={() => setAbout(true)} className="hover:text-chalk">
+            Sources and method
+          </button>
+        </div>
+      </aside>
+
+      {/* Hover card */}
+      {hover && !drag.current && (hover.s || hover.state) && (
+        <div
+          className="pointer-events-none absolute z-30 w-[260px] rounded-md border border-edge bg-night/95 p-3 text-[12px] shadow-xl backdrop-blur"
+          style={{
+            left: Math.min(hover.x + 16, size.current.w - 276),
+            top: Math.min(hover.y + 16, size.current.h - 170),
+          }}
+        >
+          {hover.s ? <HoverService s={hover.s} winText={winText} /> : hover.state ? <HoverState st={hover.state} winText={winText} /> : null}
+        </div>
+      )}
+
+      {/* Detail panel */}
+      {selected && data && (
+        <Detail
+          s={selected}
+          data={data}
+          winText={winText}
+          siblings={(selected.pr && byProvider.get(selected.pr)?.length) || 1}
+          onClose={() => setSelected(null)}
+        />
+      )}
+
+      {about && data && <About data={data} winText={winText} onClose={() => setAbout(false)} />}
+
+      {!data && (
+        <div className="absolute inset-0 grid place-items-center font-mono text-[12px] tracking-[0.2em] text-mist uppercase">Loading the register</div>
+      )}
+    </div>
+  );
+}
+
+function HoverService({ s, winText }: { s: Service; winText: string }) {
+  return (
+    <>
+      <p className="leading-snug font-medium">{s.n ?? <span className="text-mist italic">Name withheld: may name an individual</span>}</p>
+      <p className="mt-0.5 font-mono text-[10px] text-mist">
+        {s.se} · {s.sub} {s.st}
+      </p>
+      <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+        <dt className="text-mist">Rating</dt>
+        <dd className="flex items-center gap-1.5">
+          <span className="inline-block h-2 w-2 rounded-full" style={{ background: RATING_COLOUR[s.r] }} />
+          {RATING_LABEL[s.r]}
+          {s.ri ? <span className="text-mist">({s.ri})</span> : null}
+        </dd>
+        <dt className="text-mist">Actions</dt>
+        <dd>
+          {s.a > 0 ? (
+            <span className="text-ember">
+              {s.a} published{s.ak < s.a ? `, ${s.a - s.ak} by name only` : ""}
+            </span>
+          ) : (
+            "None published"
+          )}
+        </dd>
+      </dl>
+      <p className="mt-2 text-[10px] leading-snug text-mist">{winText}. Click for detail and the provider&apos;s other services.</p>
+    </>
+  );
+}
+
+function HoverState({ st, winText }: { st: State; winText: string }) {
+  return (
+    <>
+      <p className="font-medium">{st.name}</p>
+      <p className="mt-1 text-mist">
+        <span className="text-chalk tabular-nums">{st.withActionsWindow.toLocaleString()}</span> of {st.services.toLocaleString()} services with a published
+        enforcement action, {winText}.
+      </p>
+      <p className="mt-2 font-mono text-[10px] text-mist">Click to zoom in</p>
+    </>
+  );
+}
+
+function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: AtlasData; winText: string; siblings: number; onClose: () => void }) {
+  const acts = data.actions[s.se] ?? [];
+  const provider = s.pr ? data.providers[s.pr] : undefined;
+  const group = s.g ? data.groups[s.g] : undefined;
+  return (
+    <aside
+      className="absolute inset-y-0 right-0 z-20 w-full max-w-[400px] overflow-y-auto border-l border-edge bg-night/95 p-6 backdrop-blur"
+      aria-label="Service detail"
+    >
+      <button onClick={onClose} className="float-right font-mono text-[11px] text-mist hover:text-chalk" aria-label="Close detail">
+        Close ✕
+      </button>
+      <p className="font-mono text-[11px] tracking-[0.14em] text-mist uppercase">{s.t ?? "Approved service"}</p>
+      <h2 className="mt-2 font-display text-[22px] leading-tight font-semibold">
+        {s.n ?? <span className="text-mist italic">Name withheld: may name an individual</span>}
+      </h2>
+      <p className="mt-1 font-mono text-[11px] text-mist">
+        {s.se} · {s.sub}, {s.st} {s.pc ?? ""}
+      </p>
+      {!s.live && <p className="mt-2 text-[12px] text-ember">This approval is not in the current National Registers export.</p>}
+
+      <section className="mt-6">
+        <h3 className="font-mono text-[11px] tracking-[0.14em] text-mist uppercase">NQS rating</h3>
+        <p className="mt-2 flex items-center gap-2 text-[15px]">
+          <span className="inline-block h-3 w-3 rounded-full" style={{ background: RATING_COLOUR[s.r] }} />
+          {RATING_LABEL[s.r]}
+          {s.ri && <span className="text-[12px] text-mist">issued {s.ri}</span>}
+        </p>
+        <p className="mt-1 text-[11px] leading-snug text-mist">
+          Rated by the {s.st} regulatory authority. Source: Australian Children&apos;s Education and Care Quality Authority (ACECQA), National Registers.
+        </p>
+      </section>
+
+      <section className="mt-6">
+        <h3 className="font-mono text-[11px] tracking-[0.14em] text-mist uppercase">Published enforcement actions</h3>
+        <p className="mt-2 text-[15px]">
+          {s.a > 0 ? (
+            <>
+              <span className="text-ember">{s.a}</span> in {winText}
+            </>
+          ) : (
+            <>None published, {winText}</>
+          )}
+        </p>
+        {s.ak < s.a && (
+          <p className="mt-1 text-[11px] text-mist">{s.a - s.ak} matched to this service by name only, not confirmed by approval number.</p>
+        )}
+        <ul className="mt-3 space-y-2">
+          {acts.map((a, i) => (
+            <li key={i} className="rounded border border-edge p-2.5 text-[12px]">
+              <p className="flex justify-between gap-2">
+                <span>{ACTION_LABEL[a[1]] ?? a[1]}</span>
+                <span className="shrink-0 font-mono text-[10px] text-mist">{fmtDate(a[0])}</span>
+              </p>
+              <p className="mt-1 text-[11px] text-mist">
+                {JURISDICTION_LABEL[a[2]] ?? a[2]} · {a[3] ? "matched by approval number" : "matched by name only"}
+              </p>
+              {a[4] && (
+                <a href={a[4]} target="_blank" rel="noreferrer" className="mt-1 inline-block text-[11px] text-ember underline-offset-2 hover:underline">
+                  Primary record ↗
+                </a>
+              )}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-[11px] leading-snug text-mist/80">
+          An enforcement action is not a prosecution or a conviction. Absence of a published action is not evidence of safety.{" "}
+          {data.meta.coverage[s.st] ?? ""}
+        </p>
+      </section>
+
+      <section className="mt-6">
+        <h3 className="font-mono text-[11px] tracking-[0.14em] text-mist uppercase">Approved provider</h3>
+        <p className="mt-2 text-[14px]">{provider?.n ?? s.pn ?? <span className="text-mist italic">Name withheld: may name an individual</span>}</p>
+        <p className="mt-0.5 font-mono text-[11px] text-mist">{s.pr ?? "Provider approval number not published"}</p>
+        <p className="mt-2 text-[12px] text-mist">
+          Holds {siblings.toLocaleString()} service{siblings === 1 ? "" : "s"} on this map{siblings > 1 ? ", linked by the lines" : ""}.
+          {provider?.pa?.length ? ` ${provider.pa.length} published action${provider.pa.length === 1 ? "" : "s"} name the provider without naming a service.` : ""}
+        </p>
+        {group && (
+          <p className="mt-2 text-[12px] text-mist">
+            Part of the {group.name ?? "corporate"} group (ABN {group.abn}) in the{" "}
+            <a href={group.statement} target="_blank" rel="noreferrer" className="text-ember hover:underline">
+              Modern Slavery Statements Register ↗
+            </a>
+            , {group.period}.
+          </p>
+        )}
+      </section>
+
+      <section className="mt-6 space-y-1.5 border-t border-edge pt-4 text-[12px]">
+        <a href="https://www.startingblocks.gov.au/find-child-care" target="_blank" rel="noreferrer" className="block text-ember hover:underline">
+          Check this service on StartingBlocks.gov.au ↗
+        </a>
+        <a href="#corrections" className="block text-mist hover:text-chalk">
+          Corrections and right of reply
+        </a>
+      </section>
+    </aside>
+  );
+}
+
+function About({ data, winText, onClose }: { data: AtlasData; winText: string; onClose: () => void }) {
+  const unplaced = Object.values(data.meta.services_unplaced).reduce((a, b) => a + b, 0);
+  return (
+    <div className="absolute inset-0 z-40 grid place-items-center bg-night/80 p-4 backdrop-blur" role="dialog" aria-modal="true" aria-label="Sources and method">
+      <div className="max-h-[85dvh] w-full max-w-[640px] overflow-y-auto rounded-md border border-edge bg-night p-7 text-[13px] leading-relaxed text-chalk/90">
+        <button onClick={onClose} className="float-right font-mono text-[11px] text-mist hover:text-chalk">
+          Close ✕
+        </button>
+        <h2 className="font-display text-[22px] font-semibold">Sources and method</h2>
+        <p className="mt-3">
+          Each point is an approved service on the National Registers, placed at the centre of its suburb. Street addresses are never shown: family day care can
+          operate from a home. {data.meta.services_placed.toLocaleString()} of {data.meta.services_total.toLocaleString()} services are placed;{" "}
+          {unplaced.toLocaleString()} have a suburb that does not match an ABS suburb name and are not drawn.
+        </p>
+        <p className="mt-3">
+          Enforcement actions are those published by state and territory regulatory authorities and the Australian Government Department of Education, {winText}.
+          Each is matched to a service by its service approval number where the register prints one, otherwise by name, and name matches are shown separately.
+          Registers differ in what they publish and for how long, so counts are not comparable between states.
+        </p>
+        <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">Attribution</h3>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-mist">
+          {data.meta.attribution.map((a) => (
+            <li key={a}>{a}</li>
+          ))}
+        </ul>
+        <h3 id="corrections" className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">
+          Corrections and right of reply
+        </h3>
+        <p className="mt-2 text-mist">
+          Providers can ask for a correction or add a reply to their record. [Process and contact to be confirmed before launch.]
+        </p>
+        <p className="mt-5 font-mono text-[11px] text-ember">Private prototype. Not for publication until legal review is complete.</p>
+      </div>
+    </div>
+  );
+}

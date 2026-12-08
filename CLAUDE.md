@@ -119,6 +119,10 @@ scrapers/             Collection scripts (Phase 2 onward)
 - Build provider groups: `python3 scrapers/build_provider_groups.py` (stage B providers to ABN, capped by `--max-calls`, default 1500; `--skip-lookup` rebuilds groups from `provider-abn.csv`)
 - Build group edges from the Modern Slavery Register: `python3 scrapers/build_msr_group_edges.py` (statement pages at least 2 s apart; raw MSR files stay in gitignored `data/raw/msr/`; `--no-fetch` rebuilds from local snapshots; `--refresh` re-snapshots pages; exit 2 leaves outputs unchanged when a page is missing)
 
+- Fetch ABS boundaries for the site map (CC BY 4.0, gitignored raw): `python3 scrapers/fetch_abs_boundaries.py`
+- Build the site map data: `python3 scrapers/build_site_data.py` (writes `site/public/data/`)
+- Site (private prototype, not deployed until legal review): `cd site && npm install && npm run dev`; static build with `npm run build` (output in `site/out/`)
+
 Add commands here only once the script exists.
 
 ## Writing style

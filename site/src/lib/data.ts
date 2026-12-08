@@ -1,0 +1,142 @@
+/** Types and loaders for the files that scrapers/build_site_data.py writes to public/data/. */
+
+export type Service = {
+  i: number;
+  se: string;
+  n: string | null; // null: withheld because it may name an individual
+  pr: string | null;
+  t: string | null;
+  sub: string;
+  sal: string;
+  st: string;
+  pc: string | null;
+  r: number; // 0 not rated, 1 SIR .. 5 Excellent
+  ri: string | null;
+  x: number;
+  y: number;
+  a: number; // published actions in the window
+  ak: number; // of which matched by approval number
+  a24: number;
+  la: string | null;
+  g: string | null;
+  live: boolean;
+  fdc: boolean;
+  pn: string | null;
+};
+
+export type State = {
+  code: string;
+  name: string;
+  rings: number[][];
+  services: number;
+  withActions24m: number;
+  withActionsWindow: number;
+};
+
+export type Suburb = { c: string; n: string; s: boolean; rings: number[][] };
+
+/** [date, action type, jurisdiction, matched by approval number (1) or name only (0), source URL] */
+export type Action = [string | null, string, string, 0 | 1, string | null];
+
+export type Provider = { n: string | null; c: number; states: string | null; g: string | null; pa: Action[] };
+export type Group = { name: string | null; abn: string; statement: string; period: string; members: string[] };
+
+export type Meta = {
+  built_at: string;
+  window: { start: string; end: string } | null;
+  services_total: number;
+  services_placed: number;
+  services_unplaced: Record<string, number>;
+  coverage: Record<string, string>;
+  ratings: Record<string, string>;
+  attribution: string[];
+};
+
+export type Atlas = {
+  services: Service[];
+  states: State[];
+  providers: Record<string, Provider>;
+  groups: Record<string, Group>;
+  actions: Record<string, Action[]>;
+  meta: Meta;
+};
+
+const base = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/data`;
+
+async function json<T>(name: string): Promise<T> {
+  const res = await fetch(`${base}/${name}`);
+  if (!res.ok) throw new Error(`${name}: ${res.status}`);
+  return res.json() as Promise<T>;
+}
+
+export async function loadAtlas(): Promise<Atlas> {
+  const [raw, states, providers, groups, actions, meta] = await Promise.all([
+    json<{ fields: string[]; rows: unknown[][] }>("services.json"),
+    json<State[]>("states.json"),
+    json<Record<string, Provider>>("providers.json"),
+    json<Record<string, Group>>("groups.json"),
+    json<Record<string, Action[]>>("actions.json"),
+    json<Meta>("meta.json"),
+  ]);
+  const services = raw.rows.map((row, i) => {
+    const s: Record<string, unknown> = { i };
+    raw.fields.forEach((f, k) => (s[f] = row[k]));
+    return s as Service;
+  });
+  return { services, states, providers, groups, actions, meta };
+}
+
+export const loadSuburbs = (state: string) => json<Suburb[]>(`suburbs-${state}.json`);
+
+export const RATING_LABEL: Record<number, string> = {
+  5: "Excellent",
+  4: "Exceeding NQS",
+  3: "Meeting NQS",
+  2: "Working Towards NQS",
+  1: "Significant Improvement Required",
+  0: "Not yet rated",
+};
+
+/** Ordinal blue ramp for ratings, validated for the dark surface (dataviz validator, --ordinal). */
+export const RATING_COLOUR: Record<number, string> = {
+  5: "#cce3fd",
+  4: "#84b9f3",
+  3: "#338ced",
+  2: "#2370cd",
+  1: "#1757ac",
+  0: "#5d5b56",
+};
+
+export const ACTION_LABEL: Record<string, string> = {
+  condition_imposed: "Condition imposed on approval",
+  approval_amended: "Approval amended",
+  approval_suspended: "Approval suspended",
+  approval_cancelled: "Approval cancelled",
+  compliance_notice: "Compliance notice",
+  compliance_direction: "Compliance direction",
+  emergency_action_notice: "Emergency action notice",
+  enforceable_undertaking: "Enforceable undertaking",
+  prohibition_notice: "Prohibition notice",
+  direction_to_exclude: "Direction to exclude",
+  infringement_notice: "Infringement notice",
+  show_cause_notice: "Show cause notice",
+  prosecution: "Prosecution",
+  ccs_sanction: "Child Care Subsidy sanction",
+  other: "Other published action",
+};
+
+export const JURISDICTION_LABEL: Record<string, string> = {
+  NSW: "NSW regulatory authority",
+  VIC: "Victorian regulatory authority",
+  QLD: "Queensland regulatory authority",
+  SA: "South Australian regulatory authority",
+  WA: "Western Australian regulatory authority",
+  TAS: "Tasmanian regulatory authority",
+  CTH: "Australian Government Department of Education",
+};
+
+export const fmtDate = (iso: string | null) => {
+  if (!iso) return "date not published";
+  const d = new Date(`${iso}T00:00:00`);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
+};
