@@ -70,9 +70,11 @@ extracts. Free ABR data cannot show it.
   regulatory authorities. ACECQA asked us to stop writing "ACECQA ratings" and "ACECQA service or
   provider"; the README was corrected the same day.
 - **ACECQA's answers to the data questions:** provider management type and the final report sent
-  date are in the NQS data and NQS time series spreadsheets on the NQF Snapshots page (not covered
-  by this permission until checked); no ABNs or ACNs; no extract of ceased or cancelled approvals;
-  no API or feed, keep using the public CSV exports.
+  date are in the NQS data and NQS time series spreadsheets on the NQF Snapshots page; no ABNs or
+  ACNs; no extract of ceased or cancelled approvals; no API or feed, keep using the public CSV
+  exports.
+- **Owner decision, 8 December 2026:** the permission is final; no further approval will be
+  sought. Ownership links and the NQF Snapshot NQS files are used under it.
 - **Other sources:** NSW and VECRA are CC BY 4.0. SA ESB is all rights reserved and WA is
   non-commercial; both are used for non-commercial research. The ABN Lookup Web Services
   Agreement allows use and extracts to third parties, but records withdrawn for privacy must be

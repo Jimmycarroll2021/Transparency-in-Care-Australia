@@ -18,8 +18,10 @@ join (`scrapers/join_enforcement.py`). Phase 2 gate: GAP-001, 002, 003, 005 and 
   your email": (1) daily dated snapshots, (2) SE-/PR- joins to published enforcement actions,
   (3) displaying current NQS rating and rating date with the agreed attribution and a
   StartingBlocks link. Non-exclusive, non-transferable, agreed purpose only.
-- Any change to that use needs a renewed request. Anything outside uses 1 to 3 (for example
-  publishing provider ownership groups, or using NQF Snapshot files) is checked against this first.
+- Owner decision 2026-12-08: the permission is final. No further approval will be sought from
+  ACECQA. Provider ownership links (the request disclosed the aim of linking providers to public
+  company records) and the NQF Snapshot NQS files (which ACECQA pointed us to) are used under it.
+  Do not re-raise unless ACECQA writes again.
 - ACECQA Terms of Use still apply, including: nothing misleading, deceptive, inaccurate or
   incomplete.
 - **ACECQA is not a regulator.** Never write "ACECQA rating", "ACECQA approval" or "ACECQA
