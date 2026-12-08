@@ -57,6 +57,8 @@ Western Australian content is used for non-commercial research under their terms
   the public data sources, and the gaps this project addresses.
 - [`docs/02-execution-plan.md`](docs/02-execution-plan.md): phases and workstreams.
 - [`docs/03-handover.md`](docs/03-handover.md): state, licence position, how to run it, open work.
+- [`docs/04-acecqa-ownership-request.md`](docs/04-acecqa-ownership-request.md): follow-up request on
+  provider ownership links and NQF Snapshot files (draft).
 - [`docs/02-acecqa-consent-request.md`](docs/02-acecqa-consent-request.md): the consent request sent
   to ACECQA on 30 October 2026.
 - [`research/`](research/): dated audits of every register (format, join keys, licence, window).
