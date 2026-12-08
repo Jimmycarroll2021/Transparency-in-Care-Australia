@@ -201,6 +201,21 @@ def suburb_key(name: str) -> str:
     return _NONWORD.sub("", name)
 
 
+_SB_LOC = re.compile(r"<loc>[^<]*/find-child-care/([0-9A-Z]{26})/([^<]+)</loc>")
+
+
+def startingblocks_pages() -> tuple[dict[str, list[str]], list[Path]]:
+    """Normalised service-name slug -> StartingBlocks page paths ('<public id>/<slug>'), from the
+    newest sitemap snapshot. Empty when no snapshot exists: the site then links to the search page."""
+    files = sorted((RAW_DIR / "startingblocks-sitemap").glob("*.xml"))
+    if not files:
+        return {}, []
+    pages: dict[str, list[str]] = defaultdict(list)
+    for public_id, slug in _SB_LOC.findall(files[-1].read_text(encoding="utf-8")):
+        pages[_NONWORD.sub("", slug.upper())].append(f"{public_id}/{slug}")
+    return pages, [files[-1]]
+
+
 def read_csv(path: Path) -> list[dict]:
     with path.open(newline="", encoding="utf-8") as fh:
         return list(csv.DictReader(fh))
@@ -282,6 +297,10 @@ def main() -> int:
         g["members"].append(e["provider_approval_number"])
         provider_group[e["provider_approval_number"]] = e["group_key"]
 
+    sb_pages, files = startingblocks_pages()
+    inputs += files
+    sb_linked = 0
+
     placed: list[dict] = []
     unplaced = Counter()
     per_suburb: dict[tuple[str, str], list[dict]] = defaultdict(list)
@@ -308,6 +327,10 @@ def main() -> int:
             total = to_int(r["actions_total"])
             pr = r["provider_approval_number"] or None
             prof = profile.get(pr or "", {})
+            # A StartingBlocks page only when the name matches exactly one page in the sitemap.
+            sb_match = sb_pages.get(_NONWORD.sub("", (r["service_name"] or "").upper()), [])
+            sb = sb_match[0] if r["service_name"] and len(sb_match) == 1 else None
+            sb_linked += sb is not None
             placed.append(
                 {
                     "se": r["service_approval_number"],
@@ -332,6 +355,7 @@ def main() -> int:
                     "pn": None
                     if prof.get("name_withheld") == "true"
                     else (prof.get("legal_name") or None),
+                    "sb": sb,
                 }
             )
 
@@ -432,6 +456,7 @@ def main() -> int:
         "live",
         "fdc",
         "pn",
+        "sb",
     ]
     dump(
         "services.json",
@@ -455,6 +480,7 @@ def main() -> int:
         "services_total": len(by_service),
         "services_placed": len(placed),
         "services_unplaced": dict(unplaced),
+        "startingblocks_linked": sb_linked,
         "enforcement_source": acecqa_meta.get("raw_inputs") or acecqa_meta.get("inputs"),
         "coverage": coverage,
         "ratings": {v: k for k, v in RATING_CODES.items()},
@@ -477,11 +503,13 @@ def main() -> int:
         "services_placed": len(placed),
         "services_unplaced": dict(unplaced),
         "duplicate_suburb_names_in_state": sum(1 for v in duplicates.values() if v > 1),
+        "startingblocks_linked": sb_linked,
     }
     (PROCESSED_DIR / "site-data.provenance.json").write_text(json.dumps(prov, indent=2) + "\n")
     print(
         f"placed {len(placed)} of {len(by_service)} services; unplaced by state: {dict(unplaced)}"
     )
+    print(f"StartingBlocks page linked for {sb_linked} of {len(placed)} placed services")
     for p in sorted(SITE_DATA.iterdir()):
         print(f"  {p.name}: {p.stat().st_size / 1e6:.2f} MB")
     return 0

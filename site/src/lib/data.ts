@@ -22,6 +22,7 @@ export type Service = {
   live: boolean;
   fdc: boolean;
   pn: string | null;
+  sb: string | null; // StartingBlocks page path '<public id>/<slug>', matched by service name
 };
 
 export type State = {

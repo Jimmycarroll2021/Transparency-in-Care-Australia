@@ -14,6 +14,7 @@ import {
   type State,
   type Suburb,
 } from "@/lib/data";
+import { CORRECTIONS_EMAIL, STARTINGBLOCKS } from "@/lib/config";
 
 const EMBER = "232, 131, 58";
 const CHALK = "239, 236, 230";
@@ -947,11 +948,26 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
       </section>
 
       <section className="mt-6 space-y-1.5 border-t border-edge pt-4 text-[12px]">
-        <a href="https://www.startingblocks.gov.au/find-child-care" target="_blank" rel="noreferrer" className="block text-ember hover:underline">
-          Check this service on StartingBlocks.gov.au ↗
-        </a>
-        <a href="#corrections" className="block text-mist hover:text-chalk">
-          Corrections and right of reply
+        {s.sb ? (
+          <>
+            <a href={`${STARTINGBLOCKS}/${s.sb}`} target="_blank" rel="noreferrer" className="block text-ember hover:underline">
+              This service on StartingBlocks.gov.au ↗
+            </a>
+            <p className="text-[11px] text-mist">The authoritative record. Linked by service name; check the approval number {s.se} on that page.</p>
+          </>
+        ) : (
+          <>
+            <a href={STARTINGBLOCKS} target="_blank" rel="noreferrer" className="block text-ember hover:underline">
+              Find this service on StartingBlocks.gov.au ↗
+            </a>
+            <p className="text-[11px] text-mist">The authoritative record. Search for {s.n ? `"${s.n}"` : "the service"} in {s.sub} {s.pc ?? ""}.</p>
+          </>
+        )}
+        <a
+          href={CORRECTIONS_EMAIL ? `mailto:${CORRECTIONS_EMAIL}?subject=${encodeURIComponent(`Correction or reply: ${s.se}`)}` : "#corrections"}
+          className="block pt-2 text-mist hover:text-chalk"
+        >
+          Corrections and right of reply{CORRECTIONS_EMAIL ? ` (${CORRECTIONS_EMAIL})` : ""}
         </a>
       </section>
     </aside>
@@ -975,6 +991,8 @@ function About({ data, winText, onClose }: { data: AtlasData; winText: string; o
         <p className="mt-3">
           Enforcement actions are those published by state and territory regulatory authorities and the Australian Government Department of Education, {winText}.
           Each is matched to a service by its service approval number where the register prints one, otherwise by name, and name matches are shown separately.
+          Links to StartingBlocks.gov.au, the authoritative record for each service, are made by service name where exactly one StartingBlocks page carries that
+          name; otherwise the link opens the StartingBlocks search.
           Registers differ in what they publish and for how long, so counts are not comparable between states.
         </p>
         <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">Attribution</h3>
@@ -987,7 +1005,19 @@ function About({ data, winText, onClose }: { data: AtlasData; winText: string; o
           Corrections and right of reply
         </h3>
         <p className="mt-2 text-mist">
-          Providers can ask for a correction or add a reply to their record. [Process and contact to be confirmed before launch.]
+          Providers can ask for a correction or add a reply to their record. Every fact here comes from a published record, so a correction usually means a matching
+          error or a record the regulator has since changed or withdrawn: tell us the service or provider approval number and what is wrong.{" "}
+          {CORRECTIONS_EMAIL ? (
+            <>
+              Email{" "}
+              <a href={`mailto:${CORRECTIONS_EMAIL}?subject=Correction%20or%20reply`} className="text-ember hover:underline">
+                {CORRECTIONS_EMAIL}
+              </a>
+              .
+            </>
+          ) : (
+            "[Contact to be confirmed before launch.]"
+          )}
         </p>
         <p className="mt-5 font-mono text-[11px] text-ember">Private prototype. Not for publication until legal review is complete.</p>
       </div>

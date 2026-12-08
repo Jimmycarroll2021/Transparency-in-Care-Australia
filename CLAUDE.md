@@ -27,7 +27,10 @@ join (`scrapers/join_enforcement.py`). Phase 2 gate: GAP-001, 002, 003, 005 and 
 - **ACECQA is not a regulator.** Never write "ACECQA rating", "ACECQA approval" or "ACECQA
   service/provider". Ratings and approvals are issued by state and territory regulatory
   authorities; ACECQA publishes them in the National Registers.
-- Phase 5 legal review is still required before any public site.
+- Legal review: the owner stated on 2026-12-08 that the Phase 5 legal review is done and approved.
+  Save the written advice to `data/evidence/` by script and note what it covered.
+- Owner decision 2026-12-08: South Australian enforcement data and name-only matches stay in the
+  site. Name-only matches are always shown as such, never as confirmed.
 NSW and VECRA data are CC BY 4.0; SA ESB is all rights reserved; WA is non-commercial only.
 
 Decision 2026-10-30: the owner keeps the repository public, including the committed ACECQA
@@ -120,6 +123,7 @@ scrapers/             Collection scripts (Phase 2 onward)
 - Build group edges from the Modern Slavery Register: `python3 scrapers/build_msr_group_edges.py` (statement pages at least 2 s apart; raw MSR files stay in gitignored `data/raw/msr/`; `--no-fetch` rebuilds from local snapshots; `--refresh` re-snapshots pages; exit 2 leaves outputs unchanged when a page is missing)
 
 - Fetch ABS boundaries for the site map (CC BY 4.0, gitignored raw): `python3 scrapers/fetch_abs_boundaries.py`
+- Snapshot the StartingBlocks sitemap (links only, gitignored raw): `python3 scrapers/fetch_startingblocks_sitemap.py`
 - Build the site map data: `python3 scrapers/build_site_data.py` (writes `site/public/data/`)
 - Site (private prototype, not deployed until legal review): `cd site && npm install && npm run dev`; static build with `npm run build` (output in `site/out/`)
 
