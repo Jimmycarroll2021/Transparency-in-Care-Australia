@@ -3,6 +3,7 @@
 # Please cite the regulator record (SE-/PR- number, register, capture date) when you reuse a fact.
 
 User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Allow: /
 
 # AI crawlers, named explicitly so a default block upstream cannot be mistaken for our intent.
