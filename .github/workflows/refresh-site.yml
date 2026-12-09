@@ -1,0 +1,90 @@
+name: refresh-site
+
+# Weekly refresh of everything the live site shows, so transparencyincare.org never drifts far
+# from the registers. Cloudflare Pages republishes automatically when this commits to main.
+#
+# What it does: re-reads the state enforcement registers (only new files are kept), rebuilds the
+# join against the latest daily ACECQA snapshot, rebuilds the site data, runs every test, and
+# commits only if all of that passes.
+#
+# What it cannot do (owner action):
+# - The Commonwealth register rejects scripts: save both pages from a browser about monthly and run
+#   `python3 scrapers/parse_cth_ccs_enforcement.py --current-file F --past-file G`.
+# - The ABN Lookup cache is local only, so 10 Commonwealth rows that need it stay unjoined here
+#   (recorded in the join report). Run reparse_offline.py locally with the cache to restore them.
+# A register that cannot be read this week (for example a 403) keeps its last complete snapshot;
+# the site shows each register's capture date.
+
+on:
+  schedule:
+    - cron: "41 20 * * 1" # Mondays 20:41 UTC, about 06:41 AEST Tuesday, after the daily snapshot
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: snapshot-acecqa # never run alongside the daily snapshot, which also commits to main
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt playwright
+      - run: python -m playwright install --with-deps chromium
+
+      - name: Rebuild National Registers outputs from the latest snapshot
+        run: python3 scrapers/snapshot_acecqa_registers.py --no-fetch && python3 scrapers/profile_providers.py
+
+      # Each register is read on its own; one failing does not stop the others.
+      - name: NSW register
+        continue-on-error: true
+        run: python3 scrapers/parse_nsw_enforcement.py
+      - name: Victorian register
+        continue-on-error: true
+        run: python3 scrapers/parse_vecra_enforcement.py
+      - name: Queensland register
+        continue-on-error: true
+        run: python3 scrapers/parse_qld_enforcement.py
+      - name: South Australian register
+        continue-on-error: true
+        run: python3 scrapers/parse_sa_enforcement.py
+      - name: Western Australian register
+        continue-on-error: true
+        run: python3 scrapers/parse_wa_enforcement.py
+      - name: Tasmanian register
+        continue-on-error: true
+        run: python3 scrapers/parse_tas_enforcement.py
+
+      - name: Join enforcement onto the National Registers
+        run: python3 scrapers/reparse_offline.py --allow-unrestored
+
+      - name: Site data
+        run: |
+          python3 scrapers/fetch_abs_boundaries.py
+          python3 scrapers/fetch_startingblocks_sitemap.py
+          python3 scrapers/build_site_data.py
+
+      - name: Tests
+        run: |
+          python3 .claude/hooks/validate_ledger.py data/gap-ledger.json
+          pytest -q
+
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/raw data/processed site/public/data
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "refresh: registers and site data $(date -u +%Y-%m-%d)"
+            git pull --rebase origin main
+            git push
+          fi

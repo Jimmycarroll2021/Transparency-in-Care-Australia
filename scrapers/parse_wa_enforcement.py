@@ -30,6 +30,7 @@ import argparse
 import asyncio
 import hashlib
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -429,7 +430,10 @@ async def fetch_all_wa_playwright() -> str:
     from playwright.async_api import async_playwright
 
     async with async_playwright() as p:
-        browser = await p.chromium.launch(headless=True)
+        # CHROMIUM_EXECUTABLE points at a preinstalled browser when Playwright's own download is
+        # absent or a different version (cloud sessions, CI).
+        exe = os.environ.get("CHROMIUM_EXECUTABLE") or None
+        browser = await p.chromium.launch(headless=True, executable_path=exe)
         # Identify the project honestly even through a real browser engine.
         page = await browser.new_page(user_agent=USER_AGENT)
 
@@ -444,6 +448,7 @@ async def fetch_all_wa_playwright() -> str:
 
         all_rows_html = []
         page_num = 1
+        expected: int | None = None  # "Records 1-15 of N" on the first result page
 
         while True:
             # Wait for any modal spinner/overlay to clear
@@ -469,44 +474,56 @@ async def fetch_all_wa_playwright() -> str:
                 len(all_rows_html),
             )
 
-            next_links = page.locator('a.cbResultSetNavigationLinks:has(img[src*="set7_next"])')
-            if await next_links.count() == 0 or not await next_links.first.is_visible():
-                break
+            if expected is None:
+                m = re.search(r"Records\s+[\d,]+\s*-\s*[\d,]+\s+of\s+([\d,]+)", html)
+                expected = int(m.group(1).replace(",", "")) if m else None
 
-            clicked = False
-            for attempt in range(3):
-                try:
-                    try:
-                        await page.wait_for_selector(".UILocker", state="hidden", timeout=5000)
-                    except Exception:
-                        pass
-                    await page.evaluate("""() => {
-                        const el = document.querySelector('a.cbResultSetNavigationLinks img[src*="set7_next"]');
-                        if (el && el.parentElement) {
-                            el.parentElement.click();
-                        }
-                    }""")
-                    await page.wait_for_timeout(800)
-                    await page.wait_for_load_state("networkidle")
-                    clicked = True
+            # Caspio names the link JumpToNext. It is a plain link (PageID=n) that the responsive
+            # layout can hide, so follow its address rather than clicking it.
+            href = None
+            for a in soup.find_all("a", class_="cbResultSetNavigationLinks"):
+                if a.get("data-cb-name") == "JumpToNext" or a.find(
+                    "img", src=re.compile("set7_next")
+                ):
+                    href = a.get("href")
                     break
-                except Exception as e:
-                    log.warning("retry %d clicking next page: %r", attempt + 1, e)
-                    await page.wait_for_timeout(1000)
-
-            if not clicked:
-                log.error("Failed to advance past page %d", page_num)
+            if not href:
                 break
-
+            await page.wait_for_timeout(1500)  # at least 1.5 s between requests to the same host
+            await page.goto(href, wait_until="networkidle")
             page_num += 1
+            moved = await page.content()
+            rng = re.search(r"Records\s+([\d,]+)\s*-", moved)
+            if rng and int(rng.group(1).replace(",", "")) <= len(all_rows_html) - len(data_rows):
+                raise RuntimeError(f"WA ECRU: page {page_num} did not advance; nothing written")
 
         await browser.close()
+
+        if expected is not None and len(all_rows_html) < expected:
+            # Never write a partial register: a short read would make actions vanish from the site.
+            raise RuntimeError(
+                f"WA ECRU: collected {len(all_rows_html)} rows but the register reports {expected}; "
+                "pagination failed, nothing written"
+            )
+        log.info("WA ECRU: collected %d of %s reported rows", len(all_rows_html), expected)
 
         full_html = (
             f"<!DOCTYPE html><html><head><title>WA ECRU All Enforcement Actions</title></head>"
             f'<body><table class="cbResultSetTable">{"".join(all_rows_html)}</table></body></html>'
         )
         return full_html
+
+
+# Raw snapshots are immutable, so a snapshot known to be incomplete is excluded here rather than
+# deleted. Each entry names the file and why it must not be parsed.
+INCOMPLETE_SNAPSHOTS = {
+    "2026-12-09T1816Z.html": "pagination failed after the Caspio markup changed: 15 of 946 rows",
+}
+
+
+def usable_snapshots() -> list[Path]:
+    """Local snapshots, oldest first, without the ones known to be incomplete."""
+    return [p for p in list_snapshots(SOURCE) if p.name not in INCOMPLETE_SNAPSHOTS]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -518,7 +535,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--force", action="store_true", help="write snapshot even if duplicate")
     args = ap.parse_args(argv)
 
-    snapshots = list_snapshots(SOURCE)
+    snapshots = usable_snapshots()
     snapshot_path: Path | None = None
 
     if args.skip_fetch:

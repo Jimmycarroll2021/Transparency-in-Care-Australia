@@ -1,16 +1,17 @@
 {
   "output": "data/processed/vecra-enforcement-actions.csv",
-  "written_at": "2026-10-31T11:32:29.627250+00:00",
-  "rows": 132,
+  "written_at": "2026-12-09T18:23:41.736619+00:00",
+  "rows": 142,
   "schema": "data/schemas/enforcement-action.schema.json",
   "raw_inputs": [
-    "data/raw/vecra-enforcement/2026-10-29T0720Z-january-march-2026.html",
-    "data/raw/vecra-enforcement/2026-10-29T0720Z-april-may-2026.html",
-    "data/raw/vecra-enforcement/2026-10-29T0720Z-june-2026.html",
-    "data/raw/vecra-enforcement/2026-10-29T0720Z-july-2026.html",
-    "data/raw/vecra-enforcement/2026-10-29T0720Z-august-2026.html",
-    "data/raw/vecra-enforcement/2026-10-29T0721Z-summary-table.html",
-    "data/raw/vecra-enforcement/2026-10-29T0720Z-index.html"
+    "data/raw/vecra-enforcement/2026-12-09T1809Z-january-march-2026.html",
+    "data/raw/vecra-enforcement/2026-12-09T1809Z-april-may-2026.html",
+    "data/raw/vecra-enforcement/2026-12-09T1809Z-june-2026.html",
+    "data/raw/vecra-enforcement/2026-12-09T1809Z-july-2026.html",
+    "data/raw/vecra-enforcement/2026-12-09T1809Z-august-2026.html",
+    "data/raw/vecra-enforcement/2026-12-09T1809Z-september-2026.html",
+    "data/raw/vecra-enforcement/2026-12-09T1809Z-summary-table.html",
+    "data/raw/vecra-enforcement/2026-12-09T1809Z-index.html"
   ],
   "notes": "VECRA published enforcement actions under the National Law, parsed from monthly HTML pages. Latest snapshot of each page. CC BY 4.0, (c) State Government of Victoria. Historical years 2020 to 2025 are PDF/Word files disallowed by robots.txt and are not included. legal_references is a JSON array.",
   "names_withheld": {

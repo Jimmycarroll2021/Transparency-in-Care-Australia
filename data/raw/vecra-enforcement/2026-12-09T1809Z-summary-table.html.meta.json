@@ -1,0 +1,14 @@
+{
+  "source": "vecra-enforcement",
+  "url": "https://www.vecra.vic.gov.au/enforcement-action-summary-table",
+  "final_url": "https://www.vecra.vic.gov.au/enforcement-action-summary-table",
+  "status": 200,
+  "fetched_at": "2026-12-09T18:09:23.267162+00:00",
+  "content_type": "text/html;charset=utf-8",
+  "last_modified": null,
+  "etag": null,
+  "bytes": 109033,
+  "sha256": "32a187efaa0c7d82074f1645bfe38a5110fff25f7826532c2b578dc6dde51b30",
+  "user_agent": "TransparencyInCareAustralia/0.1 (+https://github.com/Jimmycarroll2021/Transparency-in-Care-Australia; jimmisound@gmail.com)",
+  "page_slug": "summary-table"
+}

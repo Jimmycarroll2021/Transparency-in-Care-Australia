@@ -43,6 +43,11 @@ candidate lists can contain individuals' names.
 
 Phase 5 (public site) started 2026-12-09: `site/`, deployed to Cloudflare Pages at transparencyincare.org
 after the owner confirmed the legal review. Corrections and right of reply: hello@transparencyincare.org.
+Cloudflare Pages publishes `main` automatically. `.github/workflows/refresh-site.yml` re-reads the
+registers, rebuilds the join and site data and commits weekly. Known gaps (2026-12-09): the WA Caspio
+register no longer paginates for the collector (it refuses to write a partial register, so WA stays at
+its last complete snapshot); TAS answers 403; CTH needs a manual browser save; 10 CTH rows need the
+local ABN Lookup cache.
 
 Phase plan:
 1. Gap validation (now): `/validate-gap`
