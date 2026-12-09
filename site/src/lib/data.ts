@@ -47,6 +47,7 @@ export type Group = { name: string | null; abn: string; statement: string; perio
 export type Meta = {
   built_at: string;
   window: { start: string; end: string } | null;
+  captured: { ratings: string | null; registers: Record<string, string> };
   services_total: number;
   services_placed: number;
   services_unplaced: Record<string, number>;

@@ -1,0 +1,14 @@
+{
+  "source": "nsw-enforcement",
+  "url": "https://education.nsw.gov.au/early-childhood-education/regulation-and-compliance/compliance-and-enforcement-actions/register-of-published-enforcement-actions",
+  "final_url": "https://www.nsw.gov.au/departments-and-agencies/early-learning-commission/how-we-monitor-sector/compliance-oversight/enforcement-actions-register",
+  "status": 200,
+  "fetched_at": "2026-12-09T18:08:38.010676+00:00",
+  "content_type": "text/html; charset=utf-8",
+  "last_modified": "Wed, 09 Dec 2026 17:23:52 GMT",
+  "etag": "W/\"1796837032\"",
+  "bytes": 149395,
+  "sha256": "7ec267ddc1f38742e2f10080e8b9264cd159955d62cc5d9108fea8ffdedccc49",
+  "user_agent": "TransparencyInCareAustralia/0.1 (+https://github.com/Jimmycarroll2021/Transparency-in-Care-Australia; jimmisound@gmail.com)",
+  "role": "index"
+}

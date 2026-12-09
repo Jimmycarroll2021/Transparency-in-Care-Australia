@@ -1,0 +1,13 @@
+{
+  "source": "qld-enforcement",
+  "url": "https://earlychildhood.qld.gov.au/regulation/compliance-and-enforcement/register-published-enforcement-actions",
+  "final_url": "https://earlychildhood.qld.gov.au/regulation/compliance-and-enforcement/register-published-enforcement-actions",
+  "status": 200,
+  "fetched_at": "2026-12-09T18:09:39.314864+00:00",
+  "content_type": "text/html; charset=utf-8",
+  "last_modified": "Wed, 09 Dec 2026 18:09:40 GMT",
+  "etag": "\"1796839781:dtagent10349261020121938C7D+\"",
+  "bytes": 252088,
+  "sha256": "ce8999e2b1bea9a4ac46ab8d261042946e81ecb1ea6274126829e2893d983421",
+  "user_agent": "TransparencyInCareAustralia/0.1 (+https://github.com/Jimmycarroll2021/Transparency-in-Care-Australia; jimmisound@gmail.com)"
+}
