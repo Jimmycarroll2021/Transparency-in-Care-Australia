@@ -1,6 +1,6 @@
 {
   "output": "site/public/data/",
-  "written_at": "2026-12-09T10:38:17.880989+00:00",
+  "written_at": "2026-12-09T18:25:39.617857+00:00",
   "inputs": [
     {
       "path": "data/raw/abs-boundaries/STE_GEN/2026-12-08T0633Z.geojson",
@@ -72,11 +72,11 @@
     },
     {
       "path": "data/processed/enforcement-by-service.csv",
-      "sha256": "9c0741f19414583f7edd45fe60094b558a30cfbc70f5294b52cae21aa3e8ca93"
+      "sha256": "ed59b1ea658169d24e48a50065307d831e226e1b825d9c7890d18508421f0e13"
     },
     {
       "path": "data/processed/provider-profile.csv",
-      "sha256": "34583837c557f900b830d40d17340f1afa3bf26e9fafc7c81e557ae2112deaa2"
+      "sha256": "08adaaa7ece21ec31aab04d6a7ff1aa4fd89098ce3a68c1d3ab0849de68657be"
     },
     {
       "path": "data/processed/provider-group-heads-msr.csv",
@@ -92,10 +92,10 @@
     },
     {
       "path": "data/processed/enforcement-actions-all.csv",
-      "sha256": "37aa05b907cab3b1d5bef40eba15290c1845f8aad7ae6ece18e95e6b0deef6d0"
+      "sha256": "c7887a9798542f896afd94434245e3fd8fe83fa6a1ba64fff540d2de0e9e676e"
     }
   ],
-  "services_placed": 17863,
+  "services_placed": 17895,
   "services_unplaced": {
     "QLD": 208,
     "NT": 11,
@@ -103,12 +103,12 @@
     "NSW": 54,
     "ACT": 5,
     "TAS": 3,
-    "SA": 10,
-    "WA": 36,
-    "(none)": 45
+    "SA": 11,
+    "WA": 37,
+    "(none)": 44
   },
   "duplicate_suburb_names_in_state": 142,
-  "startingblocks_linked": 14189,
+  "startingblocks_linked": 14305,
   "services_with_actions_not_placed": 92,
-  "actions_on_services_not_placed": 159
+  "actions_on_services_not_placed": 155
 }

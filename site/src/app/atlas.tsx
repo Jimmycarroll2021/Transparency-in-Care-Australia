@@ -622,7 +622,7 @@ export function Atlas() {
       />
 
       {/* Left panel */}
-      <aside className="pointer-events-none absolute inset-y-0 left-0 flex w-full max-w-[380px] flex-col gap-5 p-5 md:p-7">
+      <aside className="pointer-events-none absolute inset-y-0 left-0 flex w-full max-w-[380px] flex-col gap-5 overflow-y-auto p-5 md:pointer-events-auto md:p-7">
         <header className="pointer-events-auto enter">
           <p className="font-mono text-[11px] tracking-[0.18em] text-ember uppercase">Independent · non-commercial · public records</p>
           <h1 className="mt-2 font-display text-[28px] leading-[1.05] font-semibold tracking-tight">Transparency in Care</h1>
@@ -769,6 +769,14 @@ export function Atlas() {
               Differences between states mostly reflect what each regulator publishes, not how services perform. Absence of a published action is not evidence of
               safety.
             </p>
+            {data && (
+              <p className="mt-2 font-mono text-[10px] text-mist/80">
+                Ratings captured {fmtDate(data.meta.captured.ratings)}.{" "}
+                {focus && data.meta.captured.registers[focus]
+                  ? `${focus} register captured ${fmtDate(data.meta.captured.registers[focus])}.`
+                  : "Register dates under Sources and method."}
+              </p>
+            )}
             {focus && data?.meta.coverage[focus] && <p className="mt-2 text-[11px] leading-snug text-mist/80">{data.meta.coverage[focus]}</p>}
           </section>
         )}
@@ -897,7 +905,8 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
           {s.ri && <span className="text-[12px] text-mist">issued {s.ri}</span>}
         </p>
         <p className="mt-1 text-[11px] leading-snug text-mist">
-          Rated by the {s.st} regulatory authority. Source: Australian Children&apos;s Education and Care Quality Authority (ACECQA), National Registers.
+          Rated by the {s.st} regulatory authority. Source: Australian Children&apos;s Education and Care Quality Authority (ACECQA), National Registers,
+          captured {fmtDate(data.meta.captured.ratings)}.
         </p>
       </section>
 
@@ -934,7 +943,8 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
                 </span>
               </p>
               <p className="mt-1 text-[11px] text-mist">
-                {JURISDICTION_LABEL[a[2]] ?? a[2]} · {a[3] ? "matched by approval number" : "matched by name only"}
+                {JURISDICTION_LABEL[a[2]] ?? a[2]} · {a[3] ? "matched by approval number" : "matched by name only"} · captured{" "}
+                {fmtDate(data.meta.captured.registers[a[2]] ?? null)}
               </p>
               {a[4] && (
                 <a href={a[4]} target="_blank" rel="noreferrer" className="mt-1 inline-block text-[11px] text-ember underline-offset-2 hover:underline">
@@ -1020,6 +1030,21 @@ function About({ data, winText, onClose }: { data: AtlasData; winText: string; o
           name; otherwise the link opens the StartingBlocks search.
           Registers differ in what they publish and for how long, so counts are not comparable between states.
         </p>
+        <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">When each source was captured</h3>
+        <ul className="mt-2 space-y-0.5 text-mist">
+          <li>NQS ratings and approved services (National Registers): {fmtDate(data.meta.captured.ratings)}</li>
+          {Object.entries(data.meta.captured.registers)
+            .sort()
+            .map(([j, d]) => (
+              <li key={j}>
+                {JURISDICTION_LABEL[j] ?? j} enforcement register: {fmtDate(d)}
+              </li>
+            ))}
+        </ul>
+        <p className="mt-2 text-mist">
+          A register&apos;s date is when its newest published file was captured. Registers are checked again each week; an older date means the regulator
+          has published nothing new since, or that its site could not be read.
+        </p>
         <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">Attribution</h3>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-mist">
           {data.meta.attribution.map((a) => (
@@ -1045,7 +1070,7 @@ function About({ data, winText, onClose }: { data: AtlasData; winText: string; o
           )}
         </p>
         <p className="mt-5 font-mono text-[11px] text-mist">
-          An independent, non-commercial project. Not affiliated with any government agency or regulator. Data built {data.meta.built_at.slice(0, 10)}.
+          An independent, non-commercial project. Not affiliated with any government agency or regulator.
         </p>
       </div>
     </div>

@@ -488,6 +488,18 @@ def main() -> int:
         dump(f"suburbs-{st}.json", subs)
 
     acecqa_meta = json.loads((PROCESSED_DIR / "enforcement-by-service.provenance.json").read_text())
+
+    # Capture dates: when each source was last read. Shown on the site beside its values.
+    registers: dict[str, str] = {}
+    for a in actions_rows:
+        if a.get("captured_at") and a.get("jurisdiction"):
+            day = a["captured_at"][:10]
+            registers[a["jurisdiction"]] = max(registers.get(a["jurisdiction"], ""), day)
+    services_prov = json.loads(
+        (PROCESSED_DIR / "acecqa-services-latest.provenance.json").read_text()
+    )
+    stamp = re.search(r"(\d{4}-\d{2}-\d{2})T\d{4}Z", " ".join(services_prov.get("raw_inputs", [])))
+    captured = {"ratings": stamp.group(1) if stamp else None, "registers": registers}
     coverage = {}
     for r in by_service:
         if r["coverage_note"] and r["state"] and r["state"] not in coverage:
@@ -495,6 +507,7 @@ def main() -> int:
     meta = {
         "built_at": datetime.now(timezone.utc).isoformat(),
         "window": {"start": window[0], "end": window[1]} if window else None,
+        "captured": captured,
         "services_total": len(by_service),
         "services_placed": len(placed),
         "services_unplaced": dict(unplaced),

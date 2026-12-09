@@ -1,81 +1,81 @@
 {
-  "generated_at": "2026-10-31T08:18:30.908018+00:00",
+  "generated_at": "2026-12-09T18:25:09.925049+00:00",
   "inputs": {
     "providers_file": "data/processed/acecqa-providers-latest.csv",
     "services_file": "data/processed/acecqa-services-latest.csv",
-    "provider_rows": 10076,
-    "service_rows": 18191,
-    "snapshot_last_modified_providers": "Fri, 30 Oct 2026 19:24:49 GMT",
-    "snapshot_last_modified_services": "Fri, 30 Oct 2026 19:24:47 GMT",
+    "provider_rows": 10047,
+    "service_rows": 18222,
+    "snapshot_last_modified_providers": "Tue, 08 Dec 2026 19:30:57 GMT",
+    "snapshot_last_modified_services": "Tue, 08 Dec 2026 19:30:55 GMT",
     "raw_inputs": [
       "data/processed/acecqa-providers-latest.csv",
-      "data/raw/acecqa-providers/2026-10-30T2257Z.csv.gz",
-      "data/raw/acecqa-providers/2026-10-30T2257Z.csv.gz.meta.json",
+      "data/raw/acecqa-providers/2026-12-09T0405Z.csv.gz",
+      "data/raw/acecqa-providers/2026-12-09T0405Z.csv.gz.meta.json",
       "data/processed/acecqa-services-latest.csv",
-      "data/raw/acecqa-services/2026-10-30T2257Z.csv.gz",
-      "data/raw/acecqa-services/2026-10-30T2257Z.csv.gz.meta.json"
+      "data/raw/acecqa-services/2026-12-09T0405Z.csv.gz",
+      "data/raw/acecqa-services/2026-12-09T0405Z.csv.gz.meta.json"
     ]
   },
   "window_note": "Point-in-time counts from the ACECQA register snapshot named above, not a time series. Denominator for every share: providers in the providers file, or services in the services file.",
-  "providers_total": 10076,
-  "services_total": 18191,
-  "services_linked_to_a_provider_row": 18191,
+  "providers_total": 10047,
+  "services_total": 18222,
+  "services_linked_to_a_provider_row": 18222,
   "services_with_no_provider_approval_number": 0,
   "entity_form_counts": {
-    "company": 4872,
-    "incorporated_association": 2107,
+    "company": 4881,
+    "incorporated_association": 2090,
     "cooperative": 61,
-    "government": 571,
-    "trust_or_trustee": 1206,
-    "church_or_religious": 129,
-    "likely_individual": 756,
-    "unknown": 374
+    "government": 570,
+    "trust_or_trustee": 1209,
+    "church_or_religious": 126,
+    "likely_individual": 743,
+    "unknown": 367
   },
   "entity_form_share_of_providers": {
-    "company": 0.4835,
-    "incorporated_association": 0.2091,
+    "company": 0.4858,
+    "incorporated_association": 0.208,
     "cooperative": 0.0061,
     "government": 0.0567,
-    "trust_or_trustee": 0.1197,
-    "church_or_religious": 0.0128,
-    "likely_individual": 0.075,
-    "unknown": 0.0371
+    "trust_or_trustee": 0.1203,
+    "church_or_religious": 0.0125,
+    "likely_individual": 0.074,
+    "unknown": 0.0365
   },
   "entity_form_service_counts": {
-    "company": 9841,
-    "incorporated_association": 3028,
+    "company": 9834,
+    "incorporated_association": 3033,
     "cooperative": 66,
-    "government": 1605,
-    "trust_or_trustee": 1452,
-    "church_or_religious": 1079,
-    "likely_individual": 510,
-    "unknown": 610
+    "government": 1642,
+    "trust_or_trustee": 1454,
+    "church_or_religious": 1080,
+    "likely_individual": 507,
+    "unknown": 606
   },
   "entity_form_share_of_services": {
-    "company": 0.541,
-    "incorporated_association": 0.1665,
+    "company": 0.5397,
+    "incorporated_association": 0.1664,
     "cooperative": 0.0036,
-    "government": 0.0882,
+    "government": 0.0901,
     "trust_or_trustee": 0.0798,
     "church_or_religious": 0.0593,
-    "likely_individual": 0.028,
-    "unknown": 0.0335
+    "likely_individual": 0.0278,
+    "unknown": 0.0333
   },
-  "likely_individual_providers_names_withheld": 756,
-  "providers_names_withheld_total": 2212,
-  "providers_with_no_services_in_services_table": 2875,
+  "likely_individual_providers_names_withheld": 743,
+  "providers_names_withheld_total": 2185,
+  "providers_with_no_services_in_services_table": 2860,
   "providers_by_service_count_band": {
-    "0": 2875,
-    "1": 5629,
-    "10-24": 117,
-    "2-4": 1178,
+    "0": 2860,
+    "1": 5598,
+    "10-24": 115,
+    "2-4": 1191,
     "25+": 75,
-    "5-9": 202
+    "5-9": 208
   },
-  "providers_operating_in_more_than_one_state": 146,
+  "providers_operating_in_more_than_one_state": 147,
   "service_type_distribution": {
-    "Centre-Based Care": 17833,
-    "Family Day Care": 358
+    "Centre-Based Care": 17870,
+    "Family Day Care": 352
   },
   "management_type": {
     "available": false,
@@ -103,7 +103,7 @@
       "legal_name": "Camp Australia Pty Limited",
       "trading_name": null,
       "entity_form": "company",
-      "service_count": 388,
+      "service_count": 390,
       "states_operated_in": "ACT|NSW|NT|QLD|SA|VIC|WA"
     },
     {
@@ -119,7 +119,7 @@
       "legal_name": "TEAM HOLIDAY PTY LTD",
       "trading_name": null,
       "entity_form": "company",
-      "service_count": 281,
+      "service_count": 282,
       "states_operated_in": "ACT|NSW|QLD|VIC"
     },
     {
@@ -127,7 +127,7 @@
       "legal_name": "G8 Education Limited",
       "trading_name": null,
       "entity_form": "company",
-      "service_count": 280,
+      "service_count": 279,
       "states_operated_in": "NSW|QLD|SA|VIC|WA"
     },
     {
@@ -135,8 +135,8 @@
       "legal_name": "OSHCLUB PTY LTD",
       "trading_name": "OSHCLUB PTY LTD",
       "entity_form": "company",
-      "service_count": 233,
-      "states_operated_in": "ACT|NSW|QLD|VIC|WA"
+      "service_count": 234,
+      "states_operated_in": "ACT|NSW|QLD|SA|VIC|WA"
     },
     {
       "provider_approval_number": "PR-40001112",
@@ -155,11 +155,19 @@
       "states_operated_in": "QLD"
     },
     {
+      "provider_approval_number": "PR-00005345",
+      "legal_name": "Department of Education",
+      "trading_name": "Department of Education",
+      "entity_form": "government",
+      "service_count": 161,
+      "states_operated_in": "NSW"
+    },
+    {
       "provider_approval_number": "PR-00000823",
       "legal_name": "Guardian Community Early Learning Centres Pty Ltd",
       "trading_name": null,
       "entity_form": "company",
-      "service_count": 154,
+      "service_count": 153,
       "states_operated_in": "ACT|NSW|QLD|SA|VIC"
     },
     {
@@ -171,19 +179,11 @@
       "states_operated_in": "VIC"
     },
     {
-      "provider_approval_number": "PR-00005345",
-      "legal_name": "Department of Education",
-      "trading_name": "Department of Education",
-      "entity_form": "government",
-      "service_count": 125,
-      "states_operated_in": "NSW"
-    },
-    {
       "provider_approval_number": "PR-00001030",
       "legal_name": "Helping Hands Network Pty Ltd",
       "trading_name": null,
       "entity_form": "company",
-      "service_count": 104,
+      "service_count": 103,
       "states_operated_in": "NSW|QLD|WA"
     },
     {
@@ -199,7 +199,7 @@
       "legal_name": "UNITING (VICTORIA AND TASMANIA) LIMITED",
       "trading_name": null,
       "entity_form": "church_or_religious",
-      "service_count": 89,
+      "service_count": 90,
       "states_operated_in": "TAS|VIC"
     },
     {
@@ -247,16 +247,8 @@
       "legal_name": "Department of Education and Training",
       "trading_name": "Department of Education and Training",
       "entity_form": "government",
-      "service_count": 73,
+      "service_count": 74,
       "states_operated_in": "NT"
-    },
-    {
-      "provider_approval_number": "PR-00004699",
-      "legal_name": "Only About Children Pty Ltd",
-      "trading_name": "Only About Children Pty Ltd",
-      "entity_form": "company",
-      "service_count": 69,
-      "states_operated_in": "NSW|QLD|VIC"
     },
     {
       "provider_approval_number": "PR-00007250",
@@ -267,11 +259,19 @@
       "states_operated_in": "ACT|NSW|NT|QLD|VIC|WA"
     },
     {
+      "provider_approval_number": "PR-00004699",
+      "legal_name": "Only About Children Pty Ltd",
+      "trading_name": "Only About Children Pty Ltd",
+      "entity_form": "company",
+      "service_count": 68,
+      "states_operated_in": "NSW|QLD|VIC"
+    },
+    {
       "provider_approval_number": "PR-00000533",
       "legal_name": "The Young Men's Christian Association of Brisbane",
       "trading_name": null,
       "entity_form": "incorporated_association",
-      "service_count": 66,
+      "service_count": 67,
       "states_operated_in": "QLD"
     },
     {
@@ -291,20 +291,20 @@
       "states_operated_in": "NSW"
     },
     {
-      "provider_approval_number": "PR-40000259",
-      "legal_name": "State of Queensland (Acting through Department of Education)",
-      "trading_name": "State of Queensland (Acting through Department of Education)",
-      "entity_form": "government",
-      "service_count": 57,
-      "states_operated_in": "QLD"
-    },
-    {
       "provider_approval_number": "PR-00001946",
       "legal_name": "Victorian YMCA Community Programming Pty Ltd",
       "trading_name": null,
       "entity_form": "company",
       "service_count": 56,
       "states_operated_in": "VIC"
+    },
+    {
+      "provider_approval_number": "PR-40000259",
+      "legal_name": "State of Queensland (Acting through Department of Education)",
+      "trading_name": "State of Queensland (Acting through Department of Education)",
+      "entity_form": "government",
+      "service_count": 56,
+      "states_operated_in": "QLD"
     },
     {
       "provider_approval_number": "PR-40004334",
@@ -325,7 +325,7 @@
   ],
   "top_30_note": "Providers whose names are withheld are excluded from this list by design. Service count is approved services on the register on the snapshot date, out of the services_total above. A large count does not by itself indicate any compliance concern.",
   "row_level_logs": {
-    "provider_with_no_services_in_services_table": 2875
+    "provider_with_no_services_in_services_table": 2860
   },
   "caveat": "entity_form is heuristic. Absence of a flag is not evidence of safety."
 }
