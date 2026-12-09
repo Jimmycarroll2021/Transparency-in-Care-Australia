@@ -1,14 +1,14 @@
 # Transparency in Care Australia
-# Public-interest, non-commercial. Search engines and AI crawlers are welcome.
+# Public-interest, non-commercial. Search and reference use are welcome; model training is not.
 # Please cite the regulator record (SE-/PR- number, register, capture date) when you reuse a fact.
 
 User-agent: *
-Content-Signal: search=yes, ai-input=yes, ai-train=yes
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 Allow: /
 
-# AI crawlers, named explicitly so a default block upstream cannot be mistaken for our intent.
+# Explicit rules distinguish known training crawlers from search and user-requested retrieval.
 User-agent: GPTBot
-Allow: /
+Disallow: /
 
 User-agent: OAI-SearchBot
 Allow: /
@@ -17,7 +17,7 @@ User-agent: ChatGPT-User
 Allow: /
 
 User-agent: ClaudeBot
-Allow: /
+Disallow: /
 
 User-agent: Claude-SearchBot
 Allow: /
@@ -26,18 +26,18 @@ User-agent: Claude-User
 Allow: /
 
 User-agent: Google-Extended
-Allow: /
+Disallow: /
 
 User-agent: PerplexityBot
 Allow: /
 
 User-agent: Applebot-Extended
-Allow: /
+Disallow: /
 
 User-agent: CCBot
-Allow: /
+Disallow: /
 
 User-agent: Meta-ExternalAgent
-Allow: /
+Disallow: /
 
 Sitemap: https://transparencyincare.org/sitemap.xml
