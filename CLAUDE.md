@@ -27,7 +27,10 @@ join (`scrapers/join_enforcement.py`). Phase 2 gate: GAP-001, 002, 003, 005 and 
 - **ACECQA is not a regulator.** Never write "ACECQA rating", "ACECQA approval" or "ACECQA
   service/provider". Ratings and approvals are issued by state and territory regulatory
   authorities; ACECQA publishes them in the National Registers.
-- Phase 5 legal review is still required before any public site.
+- Legal review: the owner stated on 2026-12-08 that the Phase 5 legal review is done and approved.
+  Save the written advice to `data/evidence/` by script and note what it covered.
+- Owner decision 2026-12-08: South Australian enforcement data and name-only matches stay in the
+  site. Name-only matches are always shown as such, never as confirmed.
 NSW and VECRA data are CC BY 4.0; SA ESB is all rights reserved; WA is non-commercial only.
 
 Decision 2026-10-30: the owner keeps the repository public, including the committed ACECQA
@@ -36,7 +39,10 @@ snapshots. ACECQA was told and did not object in its reply.
 Phase 4 scope: ABN Lookup web services (GUID in `.env`, never committed or logged), provider to ABN
 resolution, and provider groups by shared ABN or ACN. Parent and subsidiary links are not in free ABR
 data. Raw ABR responses are a local cache only (`data/raw/abr-lookup/` is gitignored) because
-candidate lists can contain individuals' names. No public site yet (Phase 5, after legal review).
+candidate lists can contain individuals' names.
+
+Phase 5 (public site) started 2026-12-09: `site/`, deployed to Cloudflare Pages at transparencyincare.org
+after the owner confirmed the legal review. Corrections and right of reply: hello@transparencyincare.org.
 
 Phase plan:
 1. Gap validation (now): `/validate-gap`
@@ -118,6 +124,11 @@ scrapers/             Collection scripts (Phase 2 onward)
 - Resolve ABNs (needs ABN_LOOKUP_GUID in .env): `python3 scrapers/abn_lookup.py` (stage A: Commonwealth ABNs to `abn-details.csv`; `abn <ABN>` or `name "<name>" --state NSW` for single lookups; `--offline` uses the local cache)
 - Build provider groups: `python3 scrapers/build_provider_groups.py` (stage B providers to ABN, capped by `--max-calls`, default 1500; `--skip-lookup` rebuilds groups from `provider-abn.csv`)
 - Build group edges from the Modern Slavery Register: `python3 scrapers/build_msr_group_edges.py` (statement pages at least 2 s apart; raw MSR files stay in gitignored `data/raw/msr/`; `--no-fetch` rebuilds from local snapshots; `--refresh` re-snapshots pages; exit 2 leaves outputs unchanged when a page is missing)
+
+- Fetch ABS boundaries for the site map (CC BY 4.0, gitignored raw): `python3 scrapers/fetch_abs_boundaries.py`
+- Snapshot the StartingBlocks sitemap (links only, gitignored raw): `python3 scrapers/fetch_startingblocks_sitemap.py`
+- Build the site map data: `python3 scrapers/build_site_data.py` (writes `site/public/data/`)
+- Site: `cd site && npm install && npm run dev`; static build with `npm run build` (output in `site/out/`); deploy with `npx wrangler pages deploy out --project-name transparencyincare` (Cloudflare Pages, domain transparencyincare.org)
 
 Add commands here only once the script exists.
 

@@ -1,0 +1,112 @@
+{
+  "output": "site/public/data/",
+  "written_at": "2026-12-08T08:10:29.086927+00:00",
+  "inputs": [
+    {
+      "path": "data/raw/abs-boundaries/STE_GEN/2026-12-08T0633Z.geojson",
+      "sha256": "0c2c4831f502d837a8fe6f652c38a89126019f1d870d8406ba058a17fad35643"
+    },
+    {
+      "path": "data/raw/abs-boundaries/SAL_PT/2026-12-08T0633Z.geojson",
+      "sha256": "da983bdc8979a10e4681453e325838b308e9e7bdde62d6df2e6dacd586358a6f"
+    },
+    {
+      "path": "data/raw/abs-boundaries/SAL_PT/2026-12-08T0633Z48.geojson",
+      "sha256": "99981e2b9edd2b55d902e98f6c56e789787b70a764b0b2f13d188fac4e944010"
+    },
+    {
+      "path": "data/raw/abs-boundaries/SAL_PT/2026-12-08T0633Z50.geojson",
+      "sha256": "447144cb65c2bffb69215cdcc6c82d47724944840d3ede042edc1f124d7a9195"
+    },
+    {
+      "path": "data/raw/abs-boundaries/SAL_PT/2026-12-08T0633Z51.geojson",
+      "sha256": "df6b4664c1fb5a12a9f7da696e8f38922385a21035e91fdebd58da8f87d95c04"
+    },
+    {
+      "path": "data/raw/abs-boundaries/SAL_PT/2026-12-08T0633Z53.geojson",
+      "sha256": "a8da8e8268a20804ba672c1e12d9daf955606689aa8caf1175da8e6611f3fc0d"
+    },
+    {
+      "path": "data/raw/abs-boundaries/SAL_PT/2026-12-08T0633Z54.geojson",
+      "sha256": "e211837e0a64b56333f9e8c1767b22a6f03caa4be6bd7f69542bc6b7abc5fe1d"
+    },
+    {
+      "path": "data/raw/abs-boundaries/SAL_PT/2026-12-08T0633Z56.geojson",
+      "sha256": "7741edaa9f5834c665e9263f7e29a13b91f079cdd71d40e974a94bcf3a3e7cd8"
+    },
+    {
+      "path": "data/raw/abs-boundaries/SAL_PT/2026-12-08T0633Z57.geojson",
+      "sha256": "9f244582786c941a0ff7bbc035b04ea2e5f43fc920bfeedef8fe2cd5cbbdb854"
+    },
+    {
+      "path": "data/raw/abs-boundaries/SAL_GEN/2026-12-08T0634Z.geojson",
+      "sha256": "ce02ed679dd4ac6a7803cf25db2a538b4980a69ea6a9faf0be95f0d7c8a5fe75"
+    },
+    {
+      "path": "data/raw/abs-boundaries/SAL_GEN/2026-12-08T0634Z04.geojson",
+      "sha256": "c744def42e2c885e8d6bbed2d22992883e6fdf2d5978bb96ac40d9552e311cb7"
+    },
+    {
+      "path": "data/raw/abs-boundaries/SAL_GEN/2026-12-08T0634Z07.geojson",
+      "sha256": "6d2306d6b6860369a78b44b95d78edb7ea5b5906fc0ab2e8204784974741a4b5"
+    },
+    {
+      "path": "data/raw/abs-boundaries/SAL_GEN/2026-12-08T0634Z10.geojson",
+      "sha256": "5bd273cad1c8874cb2459bad40b50f0a9ebfbbbea16dee96f9930f5278aad5d3"
+    },
+    {
+      "path": "data/raw/abs-boundaries/SAL_GEN/2026-12-08T0634Z12.geojson",
+      "sha256": "378d746c1f052cd66dbc48c8b564ab413826e9711f7a662d2045e8a7e27c9031"
+    },
+    {
+      "path": "data/raw/abs-boundaries/SAL_GEN/2026-12-08T0634Z14.geojson",
+      "sha256": "81ee843063d946d5496ab8d830fea670f69ff27072b55d5d81a99fc34cffa9d9"
+    },
+    {
+      "path": "data/raw/abs-boundaries/SAL_GEN/2026-12-08T0634Z17.geojson",
+      "sha256": "16f08069eef77a506a6273eaf121b90a8ac7a728086c0e83b09aa0d8b499456e"
+    },
+    {
+      "path": "data/raw/abs-boundaries/SAL_GEN/2026-12-08T0634Z20.geojson",
+      "sha256": "e9a49ee99354ebdb52cb272e53624c1d575f8b6b48875a43efc38e32aacfe608"
+    },
+    {
+      "path": "data/processed/enforcement-by-service.csv",
+      "sha256": "9c0741f19414583f7edd45fe60094b558a30cfbc70f5294b52cae21aa3e8ca93"
+    },
+    {
+      "path": "data/processed/provider-profile.csv",
+      "sha256": "34583837c557f900b830d40d17340f1afa3bf26e9fafc7c81e557ae2112deaa2"
+    },
+    {
+      "path": "data/processed/provider-group-heads-msr.csv",
+      "sha256": "7ecd8c46993f19025b3c531c2bc23232de964fda8a3055407e0542f1bb2f545e"
+    },
+    {
+      "path": "data/processed/provider-group-edges-msr.csv",
+      "sha256": "ee55ad9a4bef2ff7328068b56de634133f18010606f90971be2fe941affc31b6"
+    },
+    {
+      "path": "data/raw/startingblocks-sitemap/2026-12-08T0810Z.xml",
+      "sha256": "f9666e1480cdbde3061565d6a73a1996d4d1ebe8fc3e2e289249a009c1dff4ab"
+    },
+    {
+      "path": "data/processed/enforcement-actions-all.csv",
+      "sha256": "37aa05b907cab3b1d5bef40eba15290c1845f8aad7ae6ece18e95e6b0deef6d0"
+    }
+  ],
+  "services_placed": 17863,
+  "services_unplaced": {
+    "QLD": 208,
+    "NT": 11,
+    "VIC": 62,
+    "NSW": 54,
+    "ACT": 5,
+    "TAS": 3,
+    "SA": 10,
+    "WA": 36,
+    "(none)": 45
+  },
+  "duplicate_suburb_names_in_state": 142,
+  "startingblocks_linked": 14189
+}
