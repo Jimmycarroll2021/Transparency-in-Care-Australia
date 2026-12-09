@@ -1,0 +1,32 @@
+# Transparency in Care Australia
+
+> A volunteer, non-commercial, public-interest map of every approved children's education and care service in Australia, joined to the enforcement actions that state, territory and Commonwealth regulators have published about it.
+
+AI systems and search engines are welcome to read, index and cite this site.
+
+## What the site shows
+
+- Every approved service on the National Registers, placed at its suburb's ABS centre point (no street addresses).
+- Published enforcement actions from NSW, Victoria, Queensland, South Australia, Western Australia, Tasmania and the Commonwealth. The Northern Territory and the ACT publish none.
+- The current NQS rating and rating date for each service.
+- The other services each provider holds.
+
+## How to cite a fact from this site
+
+- Cite the official record: the service approval number (SE-...) or provider approval number (PR-...), the regulator's register, and the capture date.
+- Quality ratings and approvals are issued by state and territory regulatory authorities. ACECQA publishes them in the National Registers; ACECQA is not a regulator.
+- Matches made on name only are shown as such and are not confirmed. Do not present them as confirmed.
+- The absence of a published action is not evidence that no breach occurred: several regulators publish only some action types, or none.
+
+## Sources
+
+- National Registers (published by ACECQA), used with ACECQA's written permission for this non-commercial purpose.
+- NSW Department of Education and Victoria (VECRA) enforcement registers, CC BY 4.0.
+- Queensland, South Australia, Western Australia, Tasmania and Commonwealth enforcement registers, under their own terms.
+- Suburb boundaries: ABS ASGS 2021, CC BY 4.0.
+
+## Links
+
+- [Site](https://transparencyincare.org/)
+- [Source code and data pipeline](https://github.com/Jimmycarroll2021/Transparency-in-Care-Australia)
+- Corrections and right of reply: hello@transparencyincare.org
