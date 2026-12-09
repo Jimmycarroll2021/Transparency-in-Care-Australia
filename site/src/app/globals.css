@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+/* Palette and type follow the FAIRas site (Buyer-Reality repo): night surface, chalk ink, ember accent. */
+:root {
+  --night: #0b0b0c;
+  --chalk: #efece6;
+  --mist: #9a978f;
+  --edge: #24231f;
+  --ember: #e8833a;
+}
+
+@theme inline {
+  --color-night: var(--night);
+  --color-chalk: var(--chalk);
+  --color-mist: var(--mist);
+  --color-edge: var(--edge);
+  --color-ember: var(--ember);
+  --font-display: var(--font-display-face), "Liberation Sans", sans-serif;
+  --font-mono: var(--font-mono-face), ui-monospace, monospace;
+  --font-sans: var(--font-public-sans), "Liberation Sans", sans-serif;
+}
+
+html,
+body {
+  background: var(--night);
+  color: var(--chalk);
+  font-family: var(--font-sans), "Liberation Sans", sans-serif;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.45em);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.enter {
+  animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: var(--delay, 0s);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter {
+    animation: none;
+  }
+}

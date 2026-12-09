@@ -40,3 +40,9 @@ data/.reparse.lock
 # Correspondence full copies: staff names, addresses and confidentiality notices stay local.
 # The committed record in data/evidence/ carries the sha256 of each full copy.
 data/evidence/private/
+
+# ABS boundary pages (CC BY 4.0): large and reproducible with scrapers/fetch_abs_boundaries.py
+data/raw/abs-boundaries/
+
+# StartingBlocks sitemap (links only): large and reproducible with scrapers/fetch_startingblocks_sitemap.py
+data/raw/startingblocks-sitemap/
