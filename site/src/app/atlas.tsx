@@ -620,7 +620,7 @@ export function Atlas() {
       {/* Left panel */}
       <aside className="pointer-events-none absolute inset-y-0 left-0 flex w-full max-w-[380px] flex-col gap-5 p-5 md:p-7">
         <header className="pointer-events-auto enter">
-          <p className="font-mono text-[11px] tracking-[0.18em] text-ember uppercase">Private prototype · not for publication</p>
+          <p className="font-mono text-[11px] tracking-[0.18em] text-ember uppercase">Independent · non-commercial · public records</p>
           <h1 className="mt-2 font-display text-[28px] leading-[1.05] font-semibold tracking-tight">Transparency in Care</h1>
           <p className="mt-2 text-[14px] leading-snug text-mist">
             Every approved children&apos;s education and care service in Australia, with the enforcement actions regulators have published about it.
@@ -1019,7 +1019,9 @@ function About({ data, winText, onClose }: { data: AtlasData; winText: string; o
             "[Contact to be confirmed before launch.]"
           )}
         </p>
-        <p className="mt-5 font-mono text-[11px] text-ember">Private prototype. Not for publication until legal review is complete.</p>
+        <p className="mt-5 font-mono text-[11px] text-mist">
+          An independent, non-commercial project. Not affiliated with any government agency or regulator. Data built {data.meta.built_at.slice(0, 10)}.
+        </p>
       </div>
     </div>
   );

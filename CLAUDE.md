@@ -39,7 +39,10 @@ snapshots. ACECQA was told and did not object in its reply.
 Phase 4 scope: ABN Lookup web services (GUID in `.env`, never committed or logged), provider to ABN
 resolution, and provider groups by shared ABN or ACN. Parent and subsidiary links are not in free ABR
 data. Raw ABR responses are a local cache only (`data/raw/abr-lookup/` is gitignored) because
-candidate lists can contain individuals' names. No public site yet (Phase 5, after legal review).
+candidate lists can contain individuals' names.
+
+Phase 5 (public site) started 2026-12-09: `site/`, deployed to Cloudflare Pages at transparencyincare.org
+after the owner confirmed the legal review. Corrections and right of reply: hello@transparencyincare.org.
 
 Phase plan:
 1. Gap validation (now): `/validate-gap`
@@ -125,7 +128,7 @@ scrapers/             Collection scripts (Phase 2 onward)
 - Fetch ABS boundaries for the site map (CC BY 4.0, gitignored raw): `python3 scrapers/fetch_abs_boundaries.py`
 - Snapshot the StartingBlocks sitemap (links only, gitignored raw): `python3 scrapers/fetch_startingblocks_sitemap.py`
 - Build the site map data: `python3 scrapers/build_site_data.py` (writes `site/public/data/`)
-- Site (private prototype, not deployed until legal review): `cd site && npm install && npm run dev`; static build with `npm run build` (output in `site/out/`)
+- Site: `cd site && npm install && npm run dev`; static build with `npm run build` (output in `site/out/`); deploy with `npx wrangler pages deploy out --project-name transparencyincare` (Cloudflare Pages, domain transparencyincare.org)
 
 Add commands here only once the script exists.
 
