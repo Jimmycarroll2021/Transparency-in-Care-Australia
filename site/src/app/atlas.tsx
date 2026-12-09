@@ -27,6 +27,9 @@ type Mode = "enforcement" | "rating";
 type Camera = { cx: number; cy: number; k: number };
 type Filter = { centre: boolean; fdc: boolean; flaggedOnly: boolean };
 
+/** The ISO date one year before an ISO date. */
+const yearBefore = (iso: string) => `${Number(iso.slice(0, 4)) - 1}${iso.slice(4)}`;
+
 const ease = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
@@ -364,12 +367,13 @@ export function Atlas() {
       const r = nodeRadius(c.k);
       const { mode, filter, selected, hoverIdx } = view.current;
 
-      // Pulses on services with published actions in the last 24 months.
+      // Pulses on services whose latest action was issued in the 12 months to the window end.
       if (mode === "enforcement" && elapsed > INTRO * 0.8 && !still) {
+        const recentFrom = data.meta.window ? yearBefore(data.meta.window.end) : "9999";
         const [vx0, vy0] = toWorld(0, 0);
         const [vx1, vy1] = toWorld(w, h);
         for (const s of data.services) {
-          if (s.a24 === 0 || !visible(s, filter)) continue;
+          if (!s.la || s.la < recentFrom || s.a === 0 || !visible(s, filter)) continue;
           if (s.x < vx0 || s.x > vx1 || s.y < vy0 || s.y > vy1) continue;
           const phase = ((now / 1000) * 0.45 + ((s.i * 0.618) % 1)) % 1;
           const [x, y] = toScreen(s.x, s.y);
@@ -590,7 +594,7 @@ export function Atlas() {
       flagged: scope.filter((s) => s.a > 0).length,
       byNumber: scope.filter((s) => s.ak > 0).length,
       nameOnly: scope.filter((s) => s.a > 0 && s.ak === 0).length,
-      recent: scope.filter((s) => s.a24 > 0).length,
+      ever: scope.filter((s) => s.at > 0).length,
       rated: scope.filter((s) => s.r > 0).length,
       ratings: [5, 4, 3, 2, 1, 0].map((r) => scope.filter((s) => s.r === r).length),
     };
@@ -689,7 +693,7 @@ export function Atlas() {
                 <span className="inline-block h-2 w-2" style={{ background: `rgba(${CHALK},0.35)` }} /> No action published in the window
               </li>
               <li className="flex items-center gap-2 text-mist">
-                <span className="inline-block h-2.5 w-2.5 rounded-full border border-ember/60" /> Pulsing: action in the last 24 months
+                <span className="inline-block h-2.5 w-2.5 rounded-full border border-ember/60" /> Pulsing: latest action in the final 12 months of the window
               </li>
             </ul>
           ) : (
@@ -735,8 +739,8 @@ export function Atlas() {
               <span className="text-[16px] font-normal text-mist"> of {totals.services.toLocaleString()} services</span>
             </p>
             <p className="mt-1.5 text-[12px] leading-snug text-mist">
-              have at least one published enforcement action, {winText}. {totals.byNumber.toLocaleString()} matched by approval number,{" "}
-              {totals.nameOnly.toLocaleString()} by name only.
+              have at least one published enforcement action issued {winText}. {totals.byNumber.toLocaleString()} matched by approval number,{" "}
+              {totals.nameOnly.toLocaleString()} by name only. {totals.ever.toLocaleString()} have an action on file from any date.
             </p>
             {!focus && data && (
               <table className="mt-3 w-full text-[11px]">
@@ -832,11 +836,14 @@ function HoverService({ s, winText }: { s: Service; winText: string }) {
         <dd>
           {s.a > 0 ? (
             <span className="text-ember">
-              {s.a} published{s.ak < s.a ? `, ${s.a - s.ak} by name only` : ""}
+              {s.a} in the window{s.ak < s.a ? `, ${s.a - s.ak} by name only` : ""}
             </span>
+          ) : s.at > 0 ? (
+            "None in the window"
           ) : (
             "None published"
           )}
+          {s.at > s.a ? <span className="text-mist"> ({s.at - s.a} other on file)</span> : null}
         </dd>
       </dl>
       <p className="mt-2 text-[10px] leading-snug text-mist">{winText}. Click for detail and the provider&apos;s other services.</p>
@@ -855,6 +862,10 @@ function HoverState({ st, winText }: { st: State; winText: string }) {
       <p className="mt-2 font-mono text-[10px] text-mist">Click to zoom in</p>
     </>
   );
+}
+
+function inWindow(date: string | null, w: { start: string; end: string } | null) {
+  return Boolean(date && w && date >= w.start && date <= w.end);
 }
 
 function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: AtlasData; winText: string; siblings: number; onClose: () => void }) {
@@ -904,12 +915,23 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
         {s.ak < s.a && (
           <p className="mt-1 text-[11px] text-mist">{s.a - s.ak} matched to this service by name only, not confirmed by approval number.</p>
         )}
+        {s.at > s.a && (
+          <p className="mt-1 text-[11px] text-mist">
+            {s.at - s.a} further published action{s.at - s.a === 1 ? "" : "s"} on file {s.an ? "issued outside the window or with no published date" : "issued outside the window"}, listed below for completeness.
+          </p>
+        )}
         <ul className="mt-3 space-y-2">
           {acts.map((a, i) => (
-            <li key={i} className="rounded border border-edge p-2.5 text-[12px]">
+            <li
+              key={i}
+              className={`rounded border border-edge p-2.5 text-[12px] ${inWindow(a[0], data.meta.window) ? "" : "opacity-60"}`}
+            >
               <p className="flex justify-between gap-2">
                 <span>{ACTION_LABEL[a[1]] ?? a[1]}</span>
-                <span className="shrink-0 font-mono text-[10px] text-mist">{fmtDate(a[0])}</span>
+                <span className="shrink-0 font-mono text-[10px] text-mist">
+                  {fmtDate(a[0])}
+                  {inWindow(a[0], data.meta.window) ? "" : a[0] ? " · outside window" : " · not counted"}
+                </span>
               </p>
               <p className="mt-1 text-[11px] text-mist">
                 {JURISDICTION_LABEL[a[2]] ?? a[2]} · {a[3] ? "matched by approval number" : "matched by name only"}
@@ -986,10 +1008,13 @@ function About({ data, winText, onClose }: { data: AtlasData; winText: string; o
         <p className="mt-3">
           Each point is an approved service on the National Registers, placed at the centre of its suburb. Street addresses are never shown: family day care can
           operate from a home. {data.meta.services_placed.toLocaleString()} of {data.meta.services_total.toLocaleString()} services are placed;{" "}
-          {unplaced.toLocaleString()} have a suburb that does not match an ABS suburb name and are not drawn.
+          {unplaced.toLocaleString()} have a suburb that does not match an ABS suburb name and are not drawn; between them they carry{" "}
+          {data.meta.actions_on_services_not_placed.toLocaleString()} published actions, which are not in the map&apos;s counts.
         </p>
         <p className="mt-3">
-          Enforcement actions are those published by state and territory regulatory authorities and the Australian Government Department of Education, {winText}.
+          Enforcement actions are those published by state and territory regulatory authorities and the Australian Government Department of Education. Counts and
+          flags use the issue date: an action counts when it was issued {winText}. Older actions still on a register are listed in a service&apos;s detail but not
+          counted.
           Each is matched to a service by its service approval number where the register prints one, otherwise by name, and name matches are shown separately.
           Links to StartingBlocks.gov.au, the authoritative record for each service, are made by service name where exactly one StartingBlocks page carries that
           name; otherwise the link opens the StartingBlocks search.

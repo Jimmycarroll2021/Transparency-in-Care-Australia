@@ -323,8 +323,6 @@ def main() -> int:
             x = cx + radius * math.cos(i * golden)
             y = cy + radius * math.sin(i * golden)
             window = window or (r["window_start"], r["window_end"])
-            by_name = to_int(r["actions_matched_by_name"])
-            total = to_int(r["actions_total"])
             pr = r["provider_approval_number"] or None
             prof = profile.get(pr or "", {})
             # A StartingBlocks page only when the name matches exactly one page in the sitemap.
@@ -345,10 +343,8 @@ def main() -> int:
                     "ri": r["acecqa_rating_issued"] or None,
                     "x": round(x, 1),
                     "y": round(y, 1),
-                    "a": total,
-                    "ak": total - by_name,  # matched by approval number
-                    "a24": to_int(r["actions_last_24_months"]),
-                    "la": r["last_action_date"] or None,
+                    # a, ak, at, an, la are set from the action list below, so that every count
+                    # matches the actions a service's detail panel shows.
                     "g": provider_group.get(pr or ""),
                     "live": r["spine_status"] == "current",
                     "fdc": "family day care" in (r["service_type"] or "").lower(),
@@ -375,12 +371,33 @@ def main() -> int:
             a["source_document"] or a["source_register"] or None,
         ]
         se = a["acecqa_service_approval_number"]
+        if not se and a["join_key_kind"] == "service_key_unlisted":
+            # The printed key names a service no longer in the current register: it joins to
+            # that service's stub row (spine_status not_in_current_register) by the same key.
+            se = a["service_approval_number"]
         if se:
             actions[se].append(rec)
         elif a["acecqa_provider_approval_number"]:
             provider_actions[a["acecqa_provider_approval_number"]].append(rec)
     for lst in list(actions.values()) + list(provider_actions.values()):
         lst.sort(key=lambda rec: rec[0] or "", reverse=True)
+
+    # Counts per service, from the same list the detail panel shows. "In the window" means the
+    # action's issue date falls inside the enforcement window (the last 24 months to window end).
+    ws, we = window or ("", "")
+    unlisted_services = 0
+    for svc in placed:
+        lst = actions.get(svc["se"], [])
+        in_window = [rec for rec in lst if rec[0] and ws <= rec[0] <= we]
+        svc["a"] = len(in_window)
+        svc["ak"] = sum(rec[3] for rec in in_window)  # matched by approval number
+        svc["at"] = len(lst)  # every published action on file, any date
+        svc["an"] = sum(1 for rec in lst if not rec[0])  # no issue date published
+        dated = [rec[0] for rec in lst if rec[0]]
+        svc["la"] = max(dated) if dated else None
+    placed_se = {svc["se"] for svc in placed}
+    orphaned = {se: len(lst) for se, lst in actions.items() if se not in placed_se}
+    unlisted_services = len(orphaned)
 
     # 4. Providers
     service_count = Counter(s["pr"] for s in placed if s["pr"])
@@ -408,8 +425,8 @@ def main() -> int:
                 "name": STATE_NAMES[st],
                 "rings": projected_rings(f["geometry"], tol=15, min_extent=40),
                 "services": len(svc),
-                "withActions24m": sum(1 for s in svc if s["a24"] > 0),
                 "withActionsWindow": sum(1 for s in svc if s["a"] > 0),
+                "withActionsEver": sum(1 for s in svc if s["at"] > 0),
             }
         )
     used_sal = {s["sal"] for s in placed}
@@ -450,7 +467,8 @@ def main() -> int:
         "y",
         "a",
         "ak",
-        "a24",
+        "at",
+        "an",
         "la",
         "g",
         "live",
@@ -481,6 +499,8 @@ def main() -> int:
         "services_placed": len(placed),
         "services_unplaced": dict(unplaced),
         "startingblocks_linked": sb_linked,
+        "services_with_actions_not_placed": unlisted_services,
+        "actions_on_services_not_placed": sum(orphaned.values()),
         "enforcement_source": acecqa_meta.get("raw_inputs") or acecqa_meta.get("inputs"),
         "coverage": coverage,
         "ratings": {v: k for k, v in RATING_CODES.items()},
@@ -504,6 +524,8 @@ def main() -> int:
         "services_unplaced": dict(unplaced),
         "duplicate_suburb_names_in_state": sum(1 for v in duplicates.values() if v > 1),
         "startingblocks_linked": sb_linked,
+        "services_with_actions_not_placed": unlisted_services,
+        "actions_on_services_not_placed": sum(orphaned.values()),
     }
     (PROCESSED_DIR / "site-data.provenance.json").write_text(json.dumps(prov, indent=2) + "\n")
     print(
