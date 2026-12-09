@@ -17,9 +17,12 @@ regulatory authorities, not by ACECQA. ACECQA publishes them in the National Reg
 
 | | |
 |---|---|
-| Enforcement actions collected | 3,543, from NSW, Victoria, Queensland, South Australia, Western Australia, Tasmania and the Commonwealth (NT and the ACT publish none) |
+| Enforcement actions collected | 3,543, from NSW, Victoria, Queensland, South Australia, Western Australia, Tasmania and the Commonwealth |
 | Joined to an approved service or provider on the National Registers | 91.5 per cent; every remaining row carries a stated reason |
 | Providers resolved to an ABN | 901 of the 1,210 with the largest footprint or any enforcement action |
+
+These collection figures describe the pipeline snapshot, not all regulator publications.
+The [ACT regulator publishes an Enforcement Actions Register](https://www.act.gov.au/education-and-training/education-service-providers/regulating-early-childhood-education-and-care/enforcement-actions-register). [Quality Education and Care NT directs readers to Starting Blocks](https://education.nt.gov.au/committees-regulators-and-advisory-groups/quality-education-and-care-nt/enforcement-action-taken-by-regulatory-authority) for its published actions.
 
 ## How data is collected
 
