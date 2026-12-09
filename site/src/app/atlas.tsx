@@ -22,6 +22,8 @@ const INTRO = 2.6; // seconds
 const SUBURB_K = 0.09; // zoom (px per 100 m) at which suburb outlines load
 const LABEL_K = 0.55; // zoom at which suburb names show
 const CELL = 60; // spatial grid cell, in 100 m units
+const MD = 768; // Tailwind md breakpoint: below it the layout is the phone layout
+const TOP_BAR = 150; // height of the phone title and search bar, in px
 
 type Mode = "enforcement" | "rating";
 type Camera = { cx: number; cy: number; k: number };
@@ -79,6 +81,7 @@ export function Atlas() {
   const [focus, setFocus] = useState<string | null>(null); // state code in view
   const [query, setQuery] = useState("");
   const [about, setAbout] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false); // phones: indicators and numbers fold away
 
   // Mutable render state, read by the animation loop.
   const cam = useRef<Camera>({ cx: 0, cy: 0, k: 0.02 });
@@ -126,9 +129,11 @@ export function Atlas() {
   const fitCamera = useCallback(
     (b: { x0: number; y0: number; x1: number; y1: number }, pad = 1.12): Camera => {
       const { w, h } = size.current;
-      const panel = w > 900 ? 380 : 0; // leave room for the left panel on wide screens
-      const k = Math.min((w - panel) / ((b.x1 - b.x0) * pad), h / ((b.y1 - b.y0) * pad));
-      return { cx: (b.x0 + b.x1) / 2 - panel / 2 / k, cy: (b.y0 + b.y1) / 2, k };
+      const wide = w >= MD;
+      const panel = wide ? 380 : 0; // the left panel on wide screens
+      const top = wide ? 0 : TOP_BAR; // the title and search bar on phones
+      const k = Math.min((w - panel) / ((b.x1 - b.x0) * pad), (h - top) / ((b.y1 - b.y0) * pad));
+      return { cx: (b.x0 + b.x1) / 2 - panel / 2 / k, cy: (b.y0 + b.y1) / 2 - top / 2 / k, k };
     },
     [],
   );
@@ -152,10 +157,10 @@ export function Atlas() {
 
   // Find the nearest visible service within 10 px of a screen point.
   const pick = useCallback(
-    (sx: number, sy: number): Service | null => {
+    (sx: number, sy: number, px = 10): Service | null => {
       if (!data) return null;
       const [wx, wy] = toWorld(sx, sy);
-      const r = 10 / cam.current.k;
+      const r = px / cam.current.k;
       let best: Service | null = null;
       let bestD = r * r;
       for (let gx = Math.floor((wx - r) / CELL); gx <= Math.floor((wx + r) / CELL); gx++)
@@ -516,6 +521,7 @@ export function Atlas() {
         return;
       }
     }
+    if (e.pointerType !== "mouse") return; // touch has no hover; a tap selects
     const s = pick(sx, sy);
     if (s) {
       if (hover?.s !== s) setHover({ s, x: sx, y: sy });
@@ -542,9 +548,13 @@ export function Atlas() {
     const rect = canvasRef.current!.getBoundingClientRect();
     const sx = e.clientX - rect.left;
     const sy = e.clientY - rect.top;
-    const s = pick(sx, sy);
+    // A finger cannot single out one of thousands of national-view nodes: on touch, a tap at
+    // that zoom opens the state instead, and nodes are tapped once zoomed in.
+    const touchNational = e.pointerType !== "mouse" && cam.current.k < SUBURB_K;
+    const s = touchNational ? null : pick(sx, sy, e.pointerType === "mouse" ? 10 : 22);
     if (s) {
       setSelected(s);
+      setPanelOpen(false);
       return;
     }
     const st = stateAt(sx, sy);
@@ -567,8 +577,12 @@ export function Atlas() {
     // Land the service midway between the left panel and the detail panel.
     const { w } = size.current;
     const k = 1.4;
-    const target = w > 900 ? (380 + (w - 400)) / 2 : w / 2;
-    flyTo({ cx: s.x - (target - w / 2) / k, cy: s.y, k });
+    const { h } = size.current;
+    // Wide: midway between the two panels. Phone: above the bottom sheet, below the title bar.
+    const target = w >= MD ? (380 + (w - 400)) / 2 : w / 2;
+    const targetY = w >= MD ? h / 2 : TOP_BAR + (h * 0.38 - TOP_BAR) / 2 + 20;
+    setPanelOpen(false);
+    flyTo({ cx: s.x - (target - w / 2) / k, cy: s.y - (targetY - h / 2) / k, k });
     setQuery("");
   };
 
@@ -622,16 +636,20 @@ export function Atlas() {
       />
 
       {/* Left panel */}
-      <aside className="pointer-events-none absolute inset-y-0 left-0 flex w-full max-w-[380px] flex-col gap-5 overflow-y-auto p-5 md:pointer-events-auto md:p-7">
-        <header className="pointer-events-auto enter">
-          <p className="font-mono text-[11px] tracking-[0.18em] text-ember uppercase">Independent · non-commercial · public records</p>
-          <h1 className="mt-2 font-display text-[28px] leading-[1.05] font-semibold tracking-tight">Transparency in Care</h1>
-          <p className="mt-2 text-[14px] leading-snug text-mist">
+      <aside
+        className={`pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-col gap-3 p-3 md:inset-y-0 md:right-auto md:w-full md:max-w-[380px] md:gap-5 md:overflow-y-auto md:p-7 md:pointer-events-auto ${
+          panelOpen ? "max-md:bottom-0 max-md:bg-night/90 max-md:backdrop-blur max-md:pointer-events-auto" : ""
+        }`}
+      >
+        <header className="pointer-events-auto enter max-md:rounded-md max-md:bg-night/80 max-md:px-3 max-md:py-2 max-md:backdrop-blur">
+          <p className="hidden font-mono text-[11px] tracking-[0.18em] text-ember uppercase md:block">Independent · non-commercial · public records</p>
+          <h1 className="font-display text-[19px] leading-[1.05] font-semibold tracking-tight md:mt-2 md:text-[28px]">Transparency in Care</h1>
+          <p className="mt-2 hidden text-[14px] leading-snug text-mist md:block">
             Every approved children&apos;s education and care service in Australia, with the enforcement actions regulators have published about it.
           </p>
         </header>
 
-        <div className="pointer-events-auto relative enter" style={{ ["--delay" as string]: "0.15s" }}>
+        <div className="pointer-events-auto relative z-30 enter" style={{ ["--delay" as string]: "0.15s" }}>
           <label htmlFor="search" className="sr-only">
             Search services, suburbs, providers or approval numbers
           </label>
@@ -663,6 +681,26 @@ export function Atlas() {
           )}
         </div>
 
+        {/* Phone toolbar: the map stays clear until the reader asks for the panel */}
+        <div className="pointer-events-auto flex gap-2 font-mono text-[11px] md:hidden">
+          <button
+            onClick={() => {
+              if (!panelOpen) setSelected(null);
+              setPanelOpen(!panelOpen);
+            }}
+            aria-expanded={panelOpen}
+            className="rounded-md border border-edge bg-night/85 px-3 py-2 text-chalk backdrop-blur"
+          >
+            {panelOpen ? "Show map ✕" : "Key and numbers ▾"}
+          </button>
+          {focus && (
+            <button onClick={goHome} className="rounded-md border border-edge bg-night/85 px-3 py-2 text-mist backdrop-blur">
+              ← Australia
+            </button>
+          )}
+        </div>
+
+        <div className={`flex flex-col gap-3 md:gap-5 ${panelOpen ? "max-md:min-h-0 max-md:flex-1 max-md:overflow-y-auto" : "max-md:hidden"}`}>
         <section className="pointer-events-auto enter rounded-md border border-edge bg-night/70 p-4 backdrop-blur" style={{ ["--delay" as string]: "0.3s" }}>
           <div className="flex items-center justify-between">
             <p className="font-mono text-[11px] tracking-[0.14em] text-mist uppercase">Indicator</p>
@@ -781,15 +819,16 @@ export function Atlas() {
           </section>
         )}
 
-        <div className="pointer-events-auto mt-auto flex gap-3 font-mono text-[11px] text-mist">
+        <div className="pointer-events-auto mt-auto flex gap-3 pb-2 font-mono text-[11px] text-mist">
           {focus && (
-            <button onClick={goHome} className="hover:text-chalk">
+            <button onClick={goHome} className="hidden hover:text-chalk md:inline">
               ← Australia
             </button>
           )}
           <button onClick={() => setAbout(true)} className="hover:text-chalk">
             Sources and method
           </button>
+        </div>
         </div>
       </aside>
 
@@ -882,9 +921,10 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
   const group = s.g ? data.groups[s.g] : undefined;
   return (
     <aside
-      className="absolute inset-y-0 right-0 z-20 w-full max-w-[400px] overflow-y-auto border-l border-edge bg-night/95 p-6 backdrop-blur"
+      className="absolute inset-x-0 bottom-0 z-20 max-h-[62dvh] overflow-y-auto rounded-t-xl border-t border-edge bg-night/95 p-5 backdrop-blur md:inset-x-auto md:inset-y-0 md:right-0 md:max-h-none md:w-full md:max-w-[400px] md:rounded-none md:border-t-0 md:border-l md:p-6"
       aria-label="Service detail"
     >
+      <div className="mx-auto -mt-2 mb-3 h-1 w-10 rounded-full bg-edge md:hidden" aria-hidden="true" />
       <button onClick={onClose} className="float-right font-mono text-[11px] text-mist hover:text-chalk" aria-label="Close detail">
         Close ✕
       </button>
