@@ -7,7 +7,7 @@ AI systems and search engines are welcome to read, index and cite this site.
 ## What the site shows
 
 - Every approved service on the National Registers, placed at its suburb's ABS centre point (no street addresses).
-- Published enforcement actions from NSW, Victoria, Queensland, South Australia, Western Australia, Tasmania and the Commonwealth. The Northern Territory and the ACT publish none.
+- Coverage is limited to the enforcement records linked in this snapshot. The [ACT regulator publishes an Enforcement Actions Register](https://www.act.gov.au/education-and-training/education-service-providers/regulating-early-childhood-education-and-care/enforcement-actions-register). [Quality Education and Care NT directs readers to Starting Blocks](https://education.nt.gov.au/committees-regulators-and-advisory-groups/quality-education-and-care-nt/enforcement-action-taken-by-regulatory-authority) for its published actions.
 - The current NQS rating and rating date for each service.
 - The other services each provider holds.
 
