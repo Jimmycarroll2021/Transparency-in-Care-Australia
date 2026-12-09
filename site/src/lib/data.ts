@@ -14,10 +14,12 @@ export type Service = {
   ri: string | null;
   x: number;
   y: number;
-  a: number; // published actions in the window
+  a: number; // published actions issued inside the window
   ak: number; // of which matched by approval number
-  a24: number;
-  la: string | null;
+  at: number; // every published action on file, any date
+  an: number; // actions with no issue date published
+  la: string | null; // latest issue date
+
   g: string | null;
   live: boolean;
   fdc: boolean;
@@ -30,8 +32,8 @@ export type State = {
   name: string;
   rings: number[][];
   services: number;
-  withActions24m: number;
   withActionsWindow: number;
+  withActionsEver: number;
 };
 
 export type Suburb = { c: string; n: string; s: boolean; rings: number[][] };
@@ -48,6 +50,8 @@ export type Meta = {
   services_total: number;
   services_placed: number;
   services_unplaced: Record<string, number>;
+  services_with_actions_not_placed: number;
+  actions_on_services_not_placed: number;
   coverage: Record<string, string>;
   ratings: Record<string, string>;
   attribution: string[];
