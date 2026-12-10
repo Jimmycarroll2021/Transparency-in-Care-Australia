@@ -1,16 +1,16 @@
 {
   "output": "data/processed/wa-enforcement-actions.csv",
-  "written_at": "2026-12-09T18:23:42.348792+00:00",
-  "rows": 931,
+  "written_at": "2026-12-10T03:24:25.023189+00:00",
+  "rows": 946,
   "schema": null,
   "raw_inputs": [
-    "data/raw/wa-enforcement/2026-10-29T0842Z.html"
+    "data/raw/wa-enforcement/2026-12-10T0322Z.html"
   ],
   "notes": null,
   "names_withheld": {
     "rule": "trading, service and business names withheld when they may name an individual, and free text repeating a withheld name (scrapers.common.withhold_person_named_names)",
     "counts": {
-      "service_name": 188
+      "service_name": 191
     }
   }
 }

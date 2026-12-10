@@ -1,6 +1,6 @@
 {
   "output": "data/processed/spine-unlisted.csv",
-  "written_at": "2026-12-09T18:24:41.234559+00:00",
+  "written_at": "2026-12-10T03:25:05.729586+00:00",
   "rows": 513,
   "schema": null,
   "raw_inputs": [
@@ -66,8 +66,9 @@
     "data/raw/vecra-enforcement/2026-12-09T1809Z-september-2026.html",
     "data/raw/vecra-enforcement/2026-12-09T1809Z-summary-table.html",
     "data/raw/vecra-enforcement/2026-12-09T1809Z-index.html",
-    "data/raw/wa-enforcement/2026-10-29T0842Z.html",
+    "data/raw/wa-enforcement/2026-12-10T0322Z.html",
     "data/processed/enforcement-actions-all.csv",
+    "data/raw/wa-enforcement/2026-10-29T0842Z.html",
     "data/raw/acecqa-services/2026-10-30T2257Z.csv.gz",
     "data/raw/acecqa-services/2026-10-30T2257Z.csv.gz.meta.json",
     "data/raw/acecqa-providers/2026-10-30T2257Z.csv.gz",
