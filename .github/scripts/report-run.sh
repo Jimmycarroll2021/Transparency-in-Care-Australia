@@ -25,7 +25,7 @@ case "$mode" in
       echo "Added a comment to issue #$number."
     else
       gh api "repos/$REPO/issues" -f title="$TITLE" \
-        -f body="The scheduled job did not finish on $today, so the live site was not updated by this run. Each later run that does not finish adds a comment here, and the issue is closed by the next run that succeeds. Run log: $RUN_URL" > /dev/null
+        -f body="The scheduled job did not finish on $today. The run log names the step that failed; anything an earlier step pushed stays published. Each later run that does not finish adds a comment here, and the issue is closed by the next run that succeeds. Run log: $RUN_URL" > /dev/null
       echo "Opened an issue."
     fi
     ;;

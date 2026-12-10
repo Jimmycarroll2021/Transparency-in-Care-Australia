@@ -20,8 +20,10 @@ name: snapshot-acecqa
 # rebuild by this job or the weekly one.
 #
 # Caveat: GitHub-hosted runners may receive HTTP 403 from acecqa.gov.au (Cloudflare bot
-# protection). If the issue stays open for three days, the project owner should run
-# `python3 scrapers/snapshot_acecqa_registers.py` from their own machine and commit the result.
+# protection). The run then still rebuilds from the newest committed snapshot when asked or when an
+# earlier run did not finish, and is reported as failing. If the issue stays open for three days,
+# the project owner should run `python3 scrapers/snapshot_acecqa_registers.py` from their own
+# machine, commit the result, and run this job by hand with "rebuild" ticked.
 # The job never retries with altered headers; it uses the project's honest User-Agent only.
 
 on:
@@ -39,7 +41,9 @@ permissions:
   issues: write
 
 concurrency:
-  group: snapshot-acecqa
+  # A run started on another branch skips its job, so it gets a group of its own and can never
+  # take the place of a main run waiting in this one.
+  group: ${{ github.ref == 'refs/heads/main' && 'snapshot-acecqa' || format('snapshot-acecqa-{0}', github.ref) }}
   cancel-in-progress: false
 
 env:
@@ -60,13 +64,18 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - name: Snapshot ACECQA registers
-        run: python3 scrapers/snapshot_acecqa_registers.py
-      - name: Archive the snapshot
-        id: changed
+      - name: Set the commit author
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Snapshot ACECQA registers
+        id: fetch
+        continue-on-error: true # a refused or failed download still lets an asked-for rebuild run
+        run: python3 scrapers/snapshot_acecqa_registers.py
+      - name: Archive the snapshot
+        id: changed
+        if: steps.fetch.outcome == 'success'
+        run: |
           # Only a new raw snapshot counts as a change. The two provenance files are rewritten on
           # every run, because the tables they describe are not committed and are always rebuilt;
           # they are committed only alongside a new snapshot.
@@ -88,17 +97,24 @@ jobs:
           ASKED: ${{ inputs.rebuild }}
         run: |
           # Rebuild after a new snapshot, when asked, or when an earlier run did not finish (its
-          # issue is still open), so that a failed rebuild is tried again the next day.
-          unfinished=$(bash .github/scripts/report-run.sh status)
-          if [ "$NEW" = true ] || [ "$ASKED" = true ] || [ "$unfinished" = open ]; then
-            echo "rebuild=true" >> "$GITHUB_OUTPUT"
+          # issue is still open), so that a failed rebuild is tried again the next day. When the
+          # open issues cannot be read, rebuild: it is safe to repeat.
+          if [ "$NEW" = true ] || [ "$ASKED" = true ]; then
+            rebuild=true
+          elif ! unfinished=$(bash .github/scripts/report-run.sh status); then
+            echo "::warning::Could not read the open issues; rebuilding to be safe."
+            rebuild=true
+          elif [ "$unfinished" = open ]; then
+            rebuild=true
           else
-            echo "rebuild=false" >> "$GITHUB_OUTPUT"
+            rebuild=false
             echo "Nothing to rebuild."
           fi
+          echo "rebuild=$rebuild" >> "$GITHUB_OUTPUT"
       - name: Rebuild the join and site data
         if: steps.plan.outputs.rebuild == 'true'
         run: |
+          python3 scrapers/snapshot_acecqa_registers.py --no-fetch
           python3 scrapers/profile_providers.py
           python3 scrapers/reparse_offline.py --allow-unrestored
           python3 scrapers/build_site_data.py
@@ -117,6 +133,11 @@ jobs:
             git commit -m "site data: ratings $(date -u +%Y-%m-%d)"
             bash .github/scripts/push-to-main.sh
           fi
+      - name: Fail the run when the registers could not be read
+        if: steps.fetch.outcome == 'failure'
+        run: |
+          echo "::error::The National Registers could not be downloaded or the download was refused. The step log says why."
+          exit 1
       - name: Report a run that failed or was cancelled
         if: failure() || cancelled()
         env:

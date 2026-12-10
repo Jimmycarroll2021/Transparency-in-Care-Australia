@@ -57,8 +57,8 @@ log = logging.getLogger("scrapers.acecqa")
 BASE = "https://www.acecqa.gov.au/sites/default/files/national-registers"
 GZIP_LEVEL = 9
 MAX_NULL_LOG_LINES = 20
-# The registers barely move from day to day: across the 41 daily snapshots to 2026-12-09 the
-# largest fall in rows between two snapshots was 0.04% for services and 0.46% for providers. A
+# The registers barely move from day to day: across the 41 services and 35 providers snapshots to
+# 2026-12-09, the largest fall in rows from one snapshot to the next was 0.04% and 0.46%. A
 # download with under 95% of the last archived row count is therefore far likelier to be cut
 # short than a real change. The site rebuilds from each new snapshot, so it is refused.
 SHRINK_FLOOR = 0.95

@@ -24,10 +24,11 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib import robotparser
 from urllib.parse import unquote, urlsplit
 
 import httpx
+
+from scrapers._robotparser import RobotFileParser
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 RAW_DIR = PROJECT_ROOT / "data" / "raw"
@@ -50,7 +51,7 @@ log = logging.getLogger("scrapers")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
 _last_request_at: dict[str, float] = {}
-_robots: dict[str, robotparser.RobotFileParser | None] = {}
+_robots: dict[str, RobotFileParser | None] = {}
 _crawl_delay: dict[str, float] = {}
 
 
@@ -74,21 +75,29 @@ def _host(url: str) -> str:
 def _robots_lines(text: str) -> list[str]:
     """The lines of a robots.txt file without its blank lines.
 
-    A blank line does not end a group of rules (RFC 9309), but urllib.robotparser before Python
-    3.13 treated it as the end of one and dropped the rules that followed. www.nsw.gov.au lists
-    `Disallow: /sites/default/files/noindex/` after a blank line, so on Python 3.12 that folder
-    read as allowed and the weekly job fetched from it on 2026-12-10. Without blank lines every
-    Python version gives the same reading, the one the site means."""
+    A blank line does not end a group of rules (RFC 9309). The parser used here
+    (scrapers/_robotparser.py, CPython 3.13's) already reads it that way; the parser in Python 3.12
+    did not, and on 2026-12-10 it read www.nsw.gov.au's `Disallow: /sites/default/files/noindex/`,
+    listed after a blank line, as allowed. Removing blank lines keeps any parser on the safe side."""
     return [line for line in text.splitlines() if line.strip()]
 
 
-def _load_robots(url: str, user_agent: str | None = None) -> robotparser.RobotFileParser | None:
+def _disallow_everything() -> RobotFileParser:
+    rp = RobotFileParser()
+    rp.disallow_all = True
+    return rp
+
+
+def _load_robots(url: str, user_agent: str | None = None) -> RobotFileParser | None:
+    """The host's robots.txt rules, read once per run, following RFC 9309 section 2.3.1:
+    a 200 answer is parsed; a 4xx answer means there are none to honour (None); a 5xx answer or a
+    request that fails means the file is unreachable, and everything is treated as disallowed."""
     host = _host(url)
     if host in _robots:
         return _robots[host]
     parts = urlsplit(url)
     robots_url = f"{parts.scheme}://{parts.netloc}/robots.txt"
-    rp = robotparser.RobotFileParser()
+    rp = RobotFileParser()
     ua = user_agent or USER_AGENT
     try:
         resp = httpx.get(
@@ -97,27 +106,41 @@ def _load_robots(url: str, user_agent: str | None = None) -> robotparser.RobotFi
             timeout=TIMEOUT_SECONDS,
             follow_redirects=True,
         )
-        if resp.status_code == 200:
-            rp.parse(_robots_lines(resp.text))
-            delay = rp.crawl_delay(AGENT_TOKEN) or rp.crawl_delay("*")
-            if delay:
-                _crawl_delay[host] = float(delay)
-            _robots[host] = rp
-        else:
-            # No robots.txt (404) or blocked (403): nothing to honour beyond our own delay.
-            _robots[host] = None
-    except httpx.HTTPError as exc:  # pragma: no cover - network dependent
-        log.warning("robots.txt fetch failed for %s: %s", host, exc)
+    except httpx.HTTPError as exc:  # network dependent
+        log.warning(
+            "robots.txt could not be read for %s (%s); treated as disallowing everything",
+            host,
+            type(exc).__name__,
+        )
+        _robots[host] = _disallow_everything()
+        return _robots[host]
+    if resp.status_code == 200:
+        rp.parse(_robots_lines(resp.text))
+        delay = rp.crawl_delay(AGENT_TOKEN) or rp.crawl_delay("*")
+        if delay:
+            _crawl_delay[host] = float(delay)
+        _robots[host] = rp
+    elif resp.status_code >= 500:
+        log.warning(
+            "robots.txt for %s answered HTTP %s; treated as disallowing everything",
+            host,
+            resp.status_code,
+        )
+        _robots[host] = _disallow_everything()
+    else:
+        # No robots.txt (404) or not available to us (403): nothing to honour beyond our delay.
         _robots[host] = None
     return _robots[host]
 
 
 def robots_allows(url: str, user_agent: str | None = None) -> bool:
     """Whether the host's robots.txt lets this project read `url`: allowed for our own agent
-    token and for "*". True when the host serves no robots.txt that can be read.
+    token and for "*". True when the host answers 4xx for its robots.txt (there is none); False
+    when the file cannot be reached (a 5xx answer or a failed request).
 
-    fetch() applies this itself. A collector that reads a page some other way, such as through a
-    browser, must ask before it starts."""
+    fetch() applies this itself, to the address asked for and to every address a redirect goes
+    through. A collector that reads a page some other way, such as through a browser, must ask
+    before it starts."""
     rp = _load_robots(url, user_agent=user_agent)
     return rp is None or (rp.can_fetch(AGENT_TOKEN, url) and rp.can_fetch("*", url))
 
@@ -185,6 +208,14 @@ def fetch(
                 follow_redirects=True,
             )
             resp.raise_for_status()
+            if not allow_disallowed:
+                # A redirect can lead to another host, or to a path its robots.txt disallows.
+                for hop in [*getattr(resp, "history", []), resp]:
+                    hop_url = str(getattr(hop, "url", url))
+                    if hop_url != url and not robots_allows(hop_url, user_agent=ua):
+                        raise RobotsDisallowed(
+                            shown(f"robots.txt disallows {hop_url} (a redirect from {url})")
+                        )
             return Fetched(
                 url=url,
                 final_url=str(resp.url),

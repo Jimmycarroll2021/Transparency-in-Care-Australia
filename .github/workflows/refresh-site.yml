@@ -40,7 +40,9 @@ permissions:
   issues: write
 
 concurrency:
-  group: snapshot-acecqa # never run alongside the daily snapshot, which also commits to main
+  # Never run alongside the daily snapshot, which also commits to main. A run started on another
+  # branch skips its job, so it gets a group of its own and cannot take a main run's place.
+  group: ${{ github.ref == 'refs/heads/main' && 'snapshot-acecqa' || format('snapshot-acecqa-{0}', github.ref) }}
   cancel-in-progress: false
 
 env:
@@ -61,7 +63,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt playwright
-      - run: python -m playwright install --with-deps chromium
+      - name: Install the browser for the WA register
+        continue-on-error: true # only the WA step needs it; without it WA alone is not refreshed
+        timeout-minutes: 10
+        run: python -m playwright install --with-deps chromium
 
       # The collectors' name rules read the National Registers tables, which are not committed.
       - name: Build the National Registers tables from the latest snapshot
@@ -145,6 +150,7 @@ jobs:
 
       - name: Register health
         if: always()
+        continue-on-error: true # a report: an API error here must not mark a published run as failed
         env:
           GH_TOKEN: ${{ github.token }}
           OUTCOMES: >-

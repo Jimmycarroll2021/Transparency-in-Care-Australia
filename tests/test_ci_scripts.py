@@ -403,3 +403,40 @@ def test_nothing_is_pushed_when_main_changed_a_file_this_run_committed(repos):
 
     assert done.returncode != 0
     assert git(origin, "rev-parse", "main") == moved
+
+
+def test_nothing_is_pushed_when_main_changed_other_lines_of_a_file_this_run_changed(repos):
+    # Git would merge these without a conflict, giving a file that neither side built.
+    origin, runner, other = repos
+    lines = "".join(f"row {i}\n" for i in range(40))
+    commit(other, "data/processed/rows.csv", lines, "a table")
+    git(other, "push", "-q")
+    git(runner, "pull", "-q", "--rebase", "origin", "main")
+    commit(other, "data/processed/rows.csv", lines.replace("row 2\n", "row 2 corrected\n"), "fix")
+    git(other, "push", "-q")
+    moved = git(origin, "rev-parse", "main")
+    commit(
+        runner, "data/processed/rows.csv", lines.replace("row 37\n", "row 37 rebuilt\n"), "rebuilt"
+    )
+
+    done = push_to_main(runner)
+
+    assert done.returncode == 1
+    assert "Nothing was pushed" in done.stdout
+    assert "data/processed/rows.csv" in done.stdout
+    assert git(origin, "rev-parse", "main") == moved
+
+
+def test_with_no_commit_of_its_own_a_conflicting_uncommitted_change_is_refused(repos):
+    # The fast-forward path: the run committed nothing, but rewrote a file main also changed.
+    origin, runner, other = repos
+    commit(other, "data/processed/table.json", '{"written_at": "sunday"}\n', "someone else")
+    git(other, "push", "-q")
+    moved = git(origin, "rev-parse", "main")
+    (runner / "data/processed/table.json").write_text('{"written_at": "tuesday"}\n')
+
+    done = push_to_main(runner)
+
+    assert done.returncode == 1
+    assert git(origin, "rev-parse", "main") == moved
+    assert "tuesday" in (runner / "data/processed/table.json").read_text()  # nothing lost

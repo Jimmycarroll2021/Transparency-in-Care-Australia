@@ -59,10 +59,13 @@ Scheduled jobs. Both commit to `main`, so both publish:
 - The jobs' shell steps are in `.github/scripts/`, tested by `tests/test_ci_scripts.py`.
 
 Collector rules, for the state and Commonwealth enforcement collectors:
-- robots.txt is honoured, and read the same way on every Python version (`common._robots_lines`).
-  `common.fetch` applies it. A collector that reads a page some other way, such as through a
-  browser, asks `common.robots_allows` before it starts. A refusal is treated like a page that
-  could not be fetched.
+- robots.txt is honoured as RFC 9309 reads it, on every Python version: `scrapers/_robotparser.py` is
+  CPython 3.13's parser, vendored because the jobs run Python 3.12, whose parser misread
+  www.nsw.gov.au and acecqa.gov.au. A robots.txt that answers 5xx or cannot be reached means
+  everything is disallowed; a 4xx answer means there is nothing to honour. `common.fetch` checks the
+  address asked for and every address a redirect goes through. A collector that reads a page some
+  other way, such as through a browser, asks `common.robots_allows` before it starts. A refusal is
+  treated like a page that could not be fetched.
 - A fetched page is checked before it is archived. A page that is not the register, is cut short
   or cannot be parsed is never written to `data/raw/`. A page with under half the rows of the last
   good copy is refused unless rerun with `--accept-shrink` (only after checking the live register).
@@ -88,7 +91,7 @@ Known gaps (2026-12-10). Only VIC, QLD and SA refresh on their own:
   old education.nsw.gov.au address; one file checked on 2026-12-10 was still served there.
 - WA: the register's rows are served by a Caspio host whose robots.txt disallows every address.
   The collector honours that from 2026-12-10, so WA keeps its 2026-12-10 copy (946 actions) and is
-  listed every week. Both WA snapshots were read through that host before the check existed.
+  listed every week. All four WA snapshots (two complete reads) were read through that host before the check existed.
 - NSW and WA need an owner decision: ask each regulator for permission or a feed (save the reply
   with `save_consent_evidence.py`), or add a manual import of browser-saved files.
 - TAS answers 403 to the collector, so it keeps its 2026-10-29 copy.

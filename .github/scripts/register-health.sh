@@ -75,7 +75,7 @@ close_others "$title" "The registers not refreshed changed on $today: now $list.
 if awk -F'\t' -v t="$title" '$2 == t {found = 1} END {exit !found}' <<< "$issues"; then
   echo "An open issue already reports this set of registers."
 else
-  body="The weekly job could not refresh these registers on $today:"$'\n\n'"$detail"$'\n'"Each keeps its last good snapshot, and the site shows each register's capture date, so nothing wrong was published. The step log gives the reason. This issue stays open while the same registers are affected. It is closed when the set changes or every register is refreshed."$'\n\n'"Run log: $RUN_URL"
+  body="The weekly job could not refresh these registers on $today:"$'\n\n'"$detail"$'\n'"Each keeps its last good snapshot, and the site shows each register's capture date. An action a regulator has removed since that date may still be shown. The step log gives the reason. This issue stays open while the same registers are affected. It is closed when the set changes or every register is refreshed."$'\n\n'"Run log: $RUN_URL"
   gh api "repos/$REPO/issues" -f title="$title" -f body="$body" > /dev/null
   echo "Opened an issue."
 fi
