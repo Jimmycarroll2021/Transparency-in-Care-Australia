@@ -21,7 +21,27 @@ Privacy:
 Natural persons (sole traders / individuals / certified supervisors) have their names
 withheld at ingest and INDIVIDUAL_NOTE added.
 
-Run: python3 scrapers/parse_wa_enforcement.py [--skip-fetch] [--force]
+Snapshot safety (scrapers/common.py): a read of the register is checked in memory before it is
+written to data/raw. A read that stops part way (the register answers a bot check or an error
+page to every retry of a search, reports no rows at all as when it serves the empty search form,
+or gives slices that do not add up, or a page never loads), one that is not the assembled
+register table, one whose rows the parser cannot read in full
+(page_problem), one whose rows differ from the total the register reported, or one with fewer
+than half the rows of the last good snapshot is never written; --accept-shrink archives the last
+kind after checking on the live register that the actions were really removed. A refused read
+keeps the last good snapshot: the outputs are rebuilt from it and the run exits 4. The same
+happens, before any browser is started, when the robots.txt of the host that serves the
+register's rows disallows automated reading (ROBOTS_DISALLOWS). The snapshot
+parsed, and the one whose rows order the next read's searches (load_hints), is always the newest
+usable one, so a bad file already on disk, or one whose sidecar does not record when it was
+captured, is skipped with a warning and a provenance note.
+Exit codes: 0 done; 1 the read was refused or stopped and no usable snapshot exists (nothing
+written), or a row failed the schema; 2 no usable local snapshot for --skip-fetch; 3 an
+interrupted reparse_offline run; 4 the read was refused or stopped and the outputs were rebuilt
+from the last good snapshot. Any other error (a coding error, Playwright not installed) still
+stops the run with a traceback.
+
+Run: python3 scrapers/parse_wa_enforcement.py [--skip-fetch] [--force] [--accept-shrink]
 """
 
 from __future__ import annotations
@@ -33,7 +53,10 @@ import json
 import os
 import re
 import sys
+from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
 
@@ -42,6 +65,7 @@ if __package__ in (None, ""):
 
 from scrapers import common
 from scrapers.common import (
+    EXIT_KEPT_LAST_GOOD,
     PROJECT_ROOT,
     RAW_DIR,
     USER_AGENT,
@@ -49,11 +73,14 @@ from scrapers.common import (
     ensure_person_names,
     list_snapshots,
     log,
+    newest_usable,
     normalise_pr,
     normalise_se,
     note_withheld_subject,
     printed_fingerprint,
     refuse_if_reparse_incomplete,
+    shrink_problem,
+    skipped_snapshots,
     utc_now,
     withhold_free_text,
     withhold_prose_naming_people,
@@ -341,6 +368,43 @@ def _get_field(raw_texts: list[str], label: str, default_idx: int) -> str:
     return ""
 
 
+# The labelled cells of a result row, in the order the register prints them. Every row of every
+# snapshot in data/raw/wa-enforcement/ has these six cells, each starting with its label.
+# parse_wa_html_table reads a cell by its label, and by its position only when the label is missing.
+ROW_LABELS = (
+    "Year of action",
+    "Date of action",
+    "Provider (provider number)",
+    "Service name",
+    "Compliance action type",
+    "Post code",
+)
+
+
+def _printed_rows(table) -> tuple[int, list[list[str]]]:
+    """(rows the results table prints, the printed cells of each row parse_wa_html_table makes a
+    record of). A printed row is a <tr> with a <td>. The parser skips a row with fewer than five
+    cells, or with no action type, provider or service. Reads only: it notes no name in memory,
+    so page_problem counts rows with it and always agrees with the parser."""
+    printed = 0
+    readable: list[list[str]] = []
+    for tr in table.find_all("tr"):
+        tds = tr.find_all("td")
+        if not tds:
+            continue
+        printed += 1
+        if len(tds) < 5:
+            continue
+        raw_texts = [td.get_text(separator=" ", strip=True) for td in tds]
+        if (
+            _get_field(raw_texts, "Compliance action type", 4)
+            or _get_field(raw_texts, "Provider (provider number)", 2)
+            or _get_field(raw_texts, "Service name", 3)
+        ):
+            readable.append(raw_texts)
+    return printed, readable
+
+
 def parse_wa_html_table(html_content: str, source_snapshot: str, captured_at: str) -> list[dict]:
     soup = BeautifulSoup(html_content, "html.parser")
     table = soup.find("table", class_="cbResultSetTable")
@@ -348,24 +412,13 @@ def parse_wa_html_table(html_content: str, source_snapshot: str, captured_at: st
         return []
 
     rows = []
-    data_trs = [tr for tr in table.find_all("tr") if tr.find_all("td")]
-
-    for tr in data_trs:
-        tds = tr.find_all("td")
-        if len(tds) < 5:
-            continue
-
-        raw_texts = [td.get_text(separator=" ", strip=True) for td in tds]
-
+    for raw_texts in _printed_rows(table)[1]:
         year_raw = _get_field(raw_texts, "Year of action", 0)
         date_raw = _get_field(raw_texts, "Date of action", 1)
         prov_raw = _get_field(raw_texts, "Provider (provider number)", 2)
         srv_raw = _get_field(raw_texts, "Service name", 3)
         action_raw = _get_field(raw_texts, "Compliance action type", 4)
-        postcode_raw = _get_field(raw_texts, "Post code", 5) if len(tds) > 5 else ""
-
-        if not action_raw and not prov_raw and not srv_raw:
-            continue
+        postcode_raw = _get_field(raw_texts, "Post code", 5) if len(raw_texts) > 5 else ""
 
         date_iso = parse_wa_date(date_raw)
         action_type, type_note = map_wa_action_type(action_raw)
@@ -510,12 +563,15 @@ class Hints:
         return first, [pc for pc in self.all_postcodes if pc not in set(first)]
 
 
-def load_hints() -> Hints:
+def load_hints(snapshot: Path | None) -> Hints:
+    """Search hints from `snapshot`, the newest usable snapshot (select_snapshot: the same choice
+    --skip-fetch parses), and candidate postcodes from the latest ACECQA register. With no usable
+    snapshot the hints hold the ACECQA postcodes only. A short or bad newest file must never feed
+    the hints: rows that print no postcode would become unreachable and every later read refused."""
     hints = Hints()
     seen: dict[str, None] = {}
-    snaps = usable_snapshots()
-    if snaps:
-        soup = BeautifulSoup(snaps[-1].read_text(encoding="utf-8"), "html.parser")
+    if snapshot is not None:
+        soup = BeautifulSoup(snapshot.read_text(encoding="utf-8"), "html.parser")
         for tr in soup.find_all("tr"):
             if not tr.find_all("td"):
                 continue
@@ -546,7 +602,9 @@ def load_hints() -> Hints:
                             break
                 if found:
                     hints.no_postcode.setdefault(f["year"], []).append(found)
-    registers = [p for p in list_snapshots("acecqa-services") if p.name.endswith(".csv.gz")]
+    registers = [
+        p for p in list_snapshots("acecqa-services", base_dir=RAW_DIR) if p.name.endswith(".csv.gz")
+    ]
     if registers:
         import csv
         import gzip
@@ -668,7 +726,93 @@ async def _read_year(search, action_types: list[str], hints: Hints, y: str, tota
     return year_rows
 
 
-async def fetch_all_wa_playwright() -> str:
+ASSEMBLED_TITLE = "WA ECRU All Enforcement Actions"
+
+
+def assemble_register_html(rows: list[str]) -> str:
+    """The snapshot of one complete read: every result row the register reported, in one results
+    table. page_problem checks a snapshot against this layout."""
+    return (
+        f"<!DOCTYPE html><html><head><title>{ASSEMBLED_TITLE}</title></head>"
+        f'<body><table class="cbResultSetTable">{"".join(rows)}</table></body></html>'
+    )
+
+
+@dataclass(frozen=True)
+class RegisterRead:
+    """One complete read of the register through its search form, held in memory until checked."""
+
+    html: str  # assemble_register_html of every row read
+    total: int  # the total the register reported for the unfiltered search
+    status: int = 200  # every search answered HTTP 200: any other answer is refused while reading
+    final_url: str = CASPIO_DIRECT_URL  # where the rows were read from
+
+
+class SearchAnswers:
+    """What the register last answered to a search: its HTTP status, final URL (without query or
+    fragment), and the size and sha256 of its text as UTF-8. Never the text, which can name
+    individuals. When a read fails part way, main logs these in the refusal line so that it says
+    what the register was serving; they stay None while no search has been answered."""
+
+    def __init__(self) -> None:
+        self.answered = 0
+        self.status: int | None = None
+        self.final_url: str | None = None
+        self.bytes: int | None = None
+        self.sha256: str | None = None
+
+    def record(self, status: int, final_url: str, text: str) -> None:
+        data = text.encode("utf-8")
+        self.answered += 1
+        self.status = status
+        self.final_url = urlsplit(final_url)._replace(query="", fragment="").geturl()
+        self.bytes = len(data)
+        self.sha256 = hashlib.sha256(data).hexdigest()
+
+
+async def search_with_retries(
+    values: dict[str, str], *, post, reopen, wait, answers: SearchAnswers
+) -> tuple[int, list[str]]:
+    """One search of the register: (the total it reports, the result rows as HTML).
+
+    `post(values)` sends the search form with `values` over its own fields and returns (HTTP
+    status, final URL, answer text); `reopen()` loads a fresh page and session; `wait(ms)` pauses.
+    Every answer is recorded in `answers`. Up to len(RETRY_PAUSES_MS) attempts; raises
+    IncompleteRegister when every attempt fails, so an answer that is not the register's (a bot
+    check, an error page, a non-200 status) is never read as an empty result."""
+    last: Exception | None = None
+    for attempt, pause in enumerate(RETRY_PAUSES_MS):
+        await wait(1500 + pause)  # at least 1.5 s between requests
+        try:
+            if attempt:
+                await reopen()  # a fresh page and session before trying again
+            status, final_url, text = await post(values)
+            answers.record(status, final_url, text)
+            if status != 200:
+                raise IncompleteRegister(f"WA ECRU: search answered HTTP {status}")
+            return parse_search_response(text)
+        except Exception as exc:  # the register hiccups: retry, then give up loudly
+            last = exc
+            log.warning("WA search failed (attempt %d): %r", attempt + 1, str(exc)[:160])
+    raise IncompleteRegister(f"WA ECRU: search failed after retries: {last}") from last
+
+
+async def read_register(search, action_types: list[str], hints_from: Path | None) -> RegisterRead:
+    """The whole register read through `search` (search_with_retries on the live form) and checked
+    against every total it reports (collect_register), held in memory: nothing is written here.
+    `hints_from` is the newest usable snapshot (select_snapshot), whose rows order the searches.
+    Raises IncompleteRegister when the register cannot be read in full."""
+    rows, total = await collect_register(
+        search, action_types, load_hints(hints_from), utc_now().year
+    )
+    log.info("WA ECRU: collected all %d rows the register reports", total)
+    return RegisterRead(html=assemble_register_html(rows), total=total)
+
+
+async def fetch_all_wa_playwright(hints_from: Path | None, answers: SearchAnswers) -> RegisterRead:
+    """Read the whole register (about 500 searches) into memory through a headless browser;
+    nothing is written here. Each answer is recorded in `answers` (search_with_retries). Raises
+    IncompleteRegister, or a Playwright error (a page that never loads), when it cannot."""
     from playwright.async_api import async_playwright
 
     async with async_playwright() as p:
@@ -712,55 +856,320 @@ async def fetch_all_wa_playwright() -> str:
         await open_form()
         action_types = list(state["types"])
 
+        async def post(values: dict[str, str]) -> tuple[int, str, str]:
+            """Replay the form's own submission with `values`: (HTTP status, final URL, text)."""
+            status, final_url, text = await page.evaluate(
+                """async ([url, fields]) => {
+                    const fd = new FormData();
+                    for (const [k, v] of fields) fd.append(k, v);
+                    const r = await fetch(url + '?rnd=' + Date.now(),
+                        {method: 'POST', body: fd, credentials: 'include'});
+                    return [r.status, r.url, await r.text()];
+                }""",
+                [CASPIO_DIRECT_URL, [[k, values.get(k, v)] for k, v in state["form"]]],
+            )
+            return status, final_url, text
+
         async def search(values: dict[str, str]) -> tuple[int, list[str]]:
-            last: Exception | None = None
-            for attempt, pause in enumerate(RETRY_PAUSES_MS):
-                await page.wait_for_timeout(1500 + pause)  # at least 1.5 s between requests
-                try:
-                    if attempt:
-                        await open_form()  # a fresh page and session before trying again
-                    status, text = await page.evaluate(
-                        """async ([url, fields]) => {
-                            const fd = new FormData();
-                            for (const [k, v] of fields) fd.append(k, v);
-                            const r = await fetch(url + '?rnd=' + Date.now(),
-                                {method: 'POST', body: fd, credentials: 'include'});
-                            return [r.status, await r.text()];
-                        }""",
-                        [CASPIO_DIRECT_URL, [[k, values.get(k, v)] for k, v in state["form"]]],
-                    )
-                    if status != 200:
-                        raise IncompleteRegister(f"WA ECRU: search answered HTTP {status}")
-                    return parse_search_response(text)
-                except Exception as exc:  # the register hiccups: retry, then give up loudly
-                    last = exc
-                    log.warning("WA search failed (attempt %d): %r", attempt + 1, str(exc)[:160])
-            raise IncompleteRegister(f"WA ECRU: search failed after retries: {last}") from last
+            return await search_with_retries(
+                values, post=post, reopen=open_form, wait=page.wait_for_timeout, answers=answers
+            )
 
         try:
-            rows, total = await collect_register(search, action_types, load_hints(), utc_now().year)
+            return await read_register(search, action_types, hints_from)
         finally:
             await browser.close()
-        log.info("WA ECRU: collected all %d rows the register reports", total)
 
-        full_html = (
-            f"<!DOCTYPE html><html><head><title>WA ECRU All Enforcement Actions</title></head>"
-            f'<body><table class="cbResultSetTable">{"".join(rows)}</table></body></html>'
-        )
-        return full_html
 
+# ---------------------------------------------------------------------------
+# Snapshot safety: which reads may become the usable snapshot (scrapers/common.py)
+# ---------------------------------------------------------------------------
 
 # Raw snapshots are immutable, so a snapshot known to be incomplete is excluded here rather than
-# deleted. Each entry names the file and why it must not be parsed.
+# deleted. Each entry names the file and why it must not be parsed. Both were written before reads
+# were checked, and the checks below now refuse each of them on their own (no rows; 15 rows
+# against 931), so the list is kept as a record and should not need to grow.
 INCOMPLETE_SNAPSHOTS = {
     "2026-12-09T1816Z.html": "pagination failed after the Caspio markup changed: 15 of 946 rows",
     "2026-12-10T0134Z.html": "search responses were misread as empty: 0 of 946 rows",
 }
 
+# Markers, verified on every snapshot in data/raw/wa-enforcement/ (2026-10-29T0842Z,
+# 2026-12-09T1816Z, 2026-12-10T0134Z and 2026-12-10T0322Z). A snapshot is the table this collector
+# assembles from the register's search answers (assemble_register_html): the <title>
+# ASSEMBLED_TITLE, one results table (class cbResultSetTable) holding result rows only, and the
+# closing </html> at the end. Every row of the two complete snapshots (931 and 946 rows) has the
+# six labelled cells of ROW_LABELS, and parse_wa_html_table makes a record of every row. Rows are
+# required: the whole register is never empty (hundreds of actions since 2013, and collect_register
+# refuses an empty register). A single search slice can be empty (no action in 2014), but a slice
+# is never a snapshot.
+UNIT = "register"  # the register is read as one assembled table: one unit
 
-def usable_snapshots() -> list[Path]:
-    """Local snapshots, oldest first, without the ones known to be incomplete."""
-    return [p for p in list_snapshots(SOURCE) if p.name not in INCOMPLETE_SNAPSHOTS]
+# Why a snapshot or a read is not used: fixed phrases (with counts at most), never page text, which
+# can name individuals. A file that is not the assembled register table at all ...
+NOT_REGISTER_PAGE = "not the register page: no assembled register title"
+NO_RESULTS_TABLE = "not the register page: no results table"
+# ... is told apart from the register's table when it ends early or the parser cannot read it.
+CUT_SHORT = "register page cut short: no closing html tag"
+NO_ROWS = "register page the parser cannot read: no rows"
+LABELS_MISSING = (
+    "register page the parser cannot read: a row without the six labelled cells it reads"
+)
+# A snapshot is used only with a sidecar recording when it was captured: captured_at is read from
+# it and never invented (a sidecar can be missing when a write was interrupted).
+SIDECAR_MISSING = "snapshot sidecar missing"
+SIDECAR_UNREADABLE = "snapshot sidecar could not be read"
+NO_CAPTURE_TIME = "snapshot sidecar has no capture time"
+NOT_AVAILABLE = "n/a"  # in the refusal line, for a read that failed before any answer
+# The register's rows are served by the Caspio host, not by wa.gov.au. On 2026-12-10 that host's
+# robots.txt was `User-agent: *` / `Disallow: /`. The project honours robots.txt
+# (.claude/rules/data-pipeline.md), and the browser does not pass through common.fetch, so the
+# collector asks before it starts one.
+ROBOTS_DISALLOWS = "robots.txt on the register's data host disallows automated reading"
+_CLOSING_HTML = re.compile(r"</html\s*>\s*\Z", re.IGNORECASE)
+
+
+def _rows_skipped(skipped: int, printed: int) -> str:
+    return f"register page the parser cannot read: {skipped} of {printed} rows skipped"
+
+
+def _total_differs(rows: int, total: int) -> str:
+    return f"rows differ from the register's total: {rows} read, {total} reported"
+
+
+def _read_failed(exc: BaseException) -> str:
+    return f"register read failed ({type(exc).__name__})"
+
+
+def _judge_html(html: str) -> tuple[str | None, int]:
+    """(page_problem's reason, the number of rows parse_wa_html_table reads). Reads only."""
+    soup = BeautifulSoup(html, "html.parser")
+    title = soup.title.get_text(" ", strip=True) if soup.title is not None else ""
+    if " ".join(title.split()) != ASSEMBLED_TITLE:
+        return NOT_REGISTER_PAGE, 0
+    if not _CLOSING_HTML.search(html):
+        return CUT_SHORT, 0
+    table = soup.find("table", class_="cbResultSetTable")
+    if table is None:
+        return NO_RESULTS_TABLE, 0
+    printed, readable = _printed_rows(table)
+    if printed == 0:
+        return NO_ROWS, 0
+    if len(readable) < printed:
+        return _rows_skipped(printed - len(readable), printed), len(readable)
+    labels = [label.lower() + ":" for label in ROW_LABELS]
+    for cells in readable:
+        lowered = [c.lower() for c in cells]
+        if not all(any(c.startswith(label) for c in lowered) for label in labels):
+            return LABELS_MISSING, len(readable)
+    return None, len(readable)
+
+
+def page_problem(html: str) -> str | None:
+    """Why `html` cannot be used as a snapshot of the register, as a short fixed phrase, or None.
+
+    'not the register page: ...' when the assembled register's title or its results table is
+    missing. 'register page cut short: ...' when the document does not end with </html>. 'register
+    page the parser cannot read: ...' when those markers are there but the table has no rows, has
+    rows parse_wa_html_table skips, or has a row without the six labelled cells (the parser would
+    read such a cell by its position, and could misread it without failing). Pure: it reads and
+    judges, and never writes, logs or notes a name in memory."""
+    return _judge_html(html)[0]
+
+
+def capture_time(meta: dict) -> str | None:
+    """The sidecar's fetched_at, as written, when it is an ISO 8601 time with a zone; else None."""
+    value = meta.get("fetched_at")
+    if not isinstance(value, str):
+        return None
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    return value if parsed.tzinfo is not None else None
+
+
+def _sidecar(path: Path) -> tuple[dict, str | None]:
+    """(a snapshot's sidecar, why it cannot be used or None). Reads only. A snapshot whose
+    sidecar is missing, cannot be read or records no capture time is never parsed: the rows'
+    captured_at would otherwise be the time of the parse, a capture date that never happened."""
+    meta_path = Path(f"{path}.meta.json")
+    if not meta_path.exists():
+        return {}, SIDECAR_MISSING
+    try:
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}, SIDECAR_UNREADABLE
+    if not isinstance(meta, dict):
+        return {}, SIDECAR_UNREADABLE
+    return meta, None if capture_time(meta) is not None else NO_CAPTURE_TIME
+
+
+def candidate_snapshots() -> list[Path]:
+    """Every WA snapshot on disk, oldest first. select_snapshot decides which may be parsed."""
+    return [p for p in list_snapshots(SOURCE, base_dir=RAW_DIR) if p.suffix == ".html"]
+
+
+class _Snapshots:
+    """The snapshots on disk (oldest first), each judged read-only at most once per run."""
+
+    def __init__(self, paths: list[Path]) -> None:
+        self.paths = paths
+        self._judged: dict[Path, tuple[str | None, int]] = {}
+
+    def judge(self, path: Path) -> tuple[str | None, int]:
+        """(why the snapshot is not valid, or None; its rows). Valid: not in INCOMPLETE_SNAPSHOTS,
+        a readable sidecar with its capture time, no page_problem, and as many rows as the
+        register total its sidecar records (recorded since reads are checked). The shrink check
+        is apart (problem)."""
+        if path not in self._judged:
+            self._judged[path] = self._judge(path)
+        return self._judged[path]
+
+    @staticmethod
+    def _judge(path: Path) -> tuple[str | None, int]:
+        known = INCOMPLETE_SNAPSHOTS.get(path.name)
+        if known is not None:
+            return f"known incomplete snapshot: {known}", 0
+        meta, sidecar_problem = _sidecar(path)
+        if sidecar_problem is not None:
+            return sidecar_problem, 0
+        try:
+            reason, rows = _judge_html(path.read_text(encoding="utf-8"))
+        except Exception as exc:  # a file the parser cannot read is a problem, not a crash
+            return f"could not be parsed ({type(exc).__name__})", 0
+        total = meta.get("register_total")
+        if reason is None and type(total) is int and rows != total:
+            reason = _total_differs(rows, total)
+        return reason, rows
+
+    def previous_valid(self, path: Path) -> Path | None:
+        """The next older valid snapshot: the base of the shrink check for `path`."""
+        for older in reversed(self.paths[: self.paths.index(path)]):
+            if self.judge(older)[0] is None:
+                return older
+        return None
+
+    def problem(self, path: Path) -> str | None:
+        """The selection check (pure): valid, and not below the shrink floor of the next older
+        valid snapshot, unless its sidecar records "shrink_accepted": true."""
+        reason, rows = self.judge(path)
+        if reason is not None:
+            return reason
+        if _sidecar(path)[0].get("shrink_accepted") is True:
+            return None
+        previous = self.previous_valid(path)
+        return None if previous is None else shrink_problem(rows, self.judge(previous)[1])
+
+    def select(self) -> tuple[Path | None, list[dict[str, str]]]:
+        """The newest usable snapshot (None when none is) and the newer ones skipped as unusable."""
+        before = len(skipped_snapshots())
+        chosen = newest_usable(self.paths, self.problem, source=SOURCE, unit=UNIT)
+        skipped = [s for s in skipped_snapshots()[before:] if s["source"] == SOURCE]
+        return chosen, skipped
+
+
+def select_snapshot(
+    candidates: list[Path] | None = None,
+) -> tuple[Path | None, list[dict[str, str]]]:
+    """The newest usable snapshot among `candidates` (default candidate_snapshots()) and the newer
+    snapshots skipped as unusable, each logged as a warning by common.newest_usable."""
+    return _Snapshots(candidate_snapshots() if candidates is None else candidates).select()
+
+
+def _judge_read(
+    read: RegisterRead, snapshots: _Snapshots, last_good: Path | None, *, accept_shrink: bool
+) -> tuple[str | None, int, bool]:
+    """(why the read is refused, or None; its rows; whether a shrink was accepted). Runs before
+    anything is written: the rows are counted in memory and must equal the register's total."""
+    try:
+        reason, rows = _judge_html(read.html)
+    except Exception as exc:  # a read the parser cannot handle is refused, not a crash
+        return f"could not be parsed ({type(exc).__name__})", 0, False
+    if reason is None and rows != read.total:
+        reason = _total_differs(rows, read.total)
+    if reason is not None:
+        return reason, rows, False
+    previous = None if last_good is None else snapshots.judge(last_good)[1]
+    shrunk = shrink_problem(rows, previous)
+    if shrunk is None:
+        return None, rows, False
+    if not accept_shrink:
+        return shrunk, rows, False
+    log.warning(
+        "%s %s: %d rows against %d in the last good snapshot; archived (--accept-shrink)",
+        SOURCE,
+        UNIT,
+        rows,
+        previous,
+    )
+    return None, rows, True
+
+
+def _archive(read: RegisterRead, rows: int, shrink_accepted: bool) -> Path:
+    """Write a checked read to data/raw/wa-enforcement/<stamp>.html with its sidecar."""
+    html_content = read.html
+    stamp = common.utc_stamp()
+    out_path = common._unique_path(RAW_DIR / SOURCE, stamp, "html")
+    out_path.write_text(html_content, encoding="utf-8")
+
+    # Write metadata sidecar
+    meta = {
+        "source": SOURCE,
+        "url": INDEX_URL,
+        "final_url": INDEX_URL,
+        "status": 200,
+        "fetched_at": utc_now().isoformat(),
+        "content_type": "text/html;charset=utf-8",
+        "last_modified": None,
+        "etag": None,
+        "bytes": len(html_content.encode("utf-8")),
+        "sha256": hashlib.sha256(html_content.encode("utf-8")).hexdigest(),
+        "user_agent": USER_AGENT,
+        # Checked before writing: every row was read, as many as the register reported.
+        "register_total": read.total,
+        "rows_parsed": rows,
+    }
+    if shrink_accepted:
+        meta["shrink_accepted"] = True
+    Path(f"{out_path}.meta.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+    log.info("snapshot %s (%d bytes)", out_path.relative_to(PROJECT_ROOT), len(html_content))
+    return out_path
+
+
+def _skipped_note(skipped: list[dict[str, str]]) -> list[str]:
+    """A provenance note naming each newer snapshot skipped as unusable, with its reason."""
+    if not skipped:
+        return []
+    listed = "; ".join(f"{s['file']} ({s['reason']})" for s in skipped)
+    return [f"Newer snapshots skipped as unusable: {listed}."]
+
+
+def _read_failures() -> tuple[type[Exception], ...]:
+    """The exceptions that mean the register could not be read in full, so the read is refused
+    like a bad one: IncompleteRegister (a bot check or an error page answered to every retry of a
+    search, a register that reports no rows at all, or slices that do not add up) and Playwright's
+    own errors (a page that never loads, a timeout). Anything else, such as a coding error or a
+    missing Playwright install, still fails loudly with a traceback."""
+    try:
+        from playwright.async_api import Error as PlaywrightError
+    except ImportError:  # the read cannot start without Playwright: that ImportError propagates
+        return (IncompleteRegister,)
+    return (IncompleteRegister, PlaywrightError)
+
+
+def _refused_answer(read: RegisterRead | None, answers: SearchAnswers) -> tuple[str, ...]:
+    """(HTTP status, bytes, final_url, sha256[:12]) for the refusal line, never page text: of the
+    assembled read when the read finished, else of the register's last answer, else n/a. The last
+    answer's URL was chosen by the server, so it goes through the shared URL rule."""
+    if read is not None:
+        data = read.html.encode("utf-8")
+        digest = hashlib.sha256(data).hexdigest()[:12]
+        return str(read.status), str(len(data)), read.final_url, digest
+    if not answers.answered:
+        return (NOT_AVAILABLE,) * 4
+    final_url = common.redact_urls(answers.final_url) or NOT_AVAILABLE
+    return str(answers.status), str(answers.bytes), final_url, str(answers.sha256)[:12]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -768,57 +1177,112 @@ def main(argv: list[str] | None = None) -> int:
         return 3
     ensure_person_names()  # in-memory names for the prose rule (Codex round 3)
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--skip-fetch", action="store_true", help="parse newest local snapshot")
+    ap.add_argument(
+        "--skip-fetch", action="store_true", help="parse the newest usable local snapshot"
+    )
     ap.add_argument("--force", action="store_true", help="write snapshot even if duplicate")
+    ap.add_argument(
+        "--accept-shrink",
+        action="store_true",
+        help="archive a read with fewer than half the rows of the last good snapshot, after "
+        "checking on the live register that the actions were really removed",
+    )
     args = ap.parse_args(argv)
 
-    snapshots = usable_snapshots()
-    snapshot_path: Path | None = None
+    snapshots = _Snapshots(candidate_snapshots())
+    notes: list[str] = []
+    outcome = 0
 
     if args.skip_fetch:
-        if not snapshots:
+        if args.accept_shrink:
+            log.warning("--accept-shrink applies to a fetched read only; ignored with --skip-fetch")
+        if not snapshots.paths:
             log.error("no local %s snapshot found; run without --skip-fetch", SOURCE)
             return 2
-        snapshot_path = snapshots[-1]
+        snapshot_path, skipped = snapshots.select()
+        if snapshot_path is None:
+            log.error(
+                "no usable %s snapshot among %d on disk; nothing written",
+                SOURCE,
+                len(snapshots.paths),
+            )
+            return 2
+        notes += _skipped_note(skipped)
     else:
-        log.info("launching Playwright to scrape WA Caspio database...")
-        html_content = asyncio.run(fetch_all_wa_playwright())
-        stamp = common.utc_stamp()
-        out_path = common._unique_path(RAW_DIR / SOURCE, stamp, "html")
-        out_path.write_text(html_content, encoding="utf-8")
+        # The newest usable snapshot orders the read's searches and is the shrink guard's base.
+        last_good, skipped = snapshots.select()
+        answers = SearchAnswers()
+        failures = _read_failures()
+        read: RegisterRead | None = None
+        if not common.robots_allows(CASPIO_DIRECT_URL):
+            # No browser is started and nothing is requested from the data host. The register is
+            # treated like one that could not be read: the last good snapshot is kept.
+            reason, rows_read, shrink_accepted = ROBOTS_DISALLOWS, 0, False
+        else:
+            log.info("launching Playwright to scrape WA Caspio database...")
+            try:
+                read = asyncio.run(fetch_all_wa_playwright(last_good, answers))
+            except failures as exc:
+                # The read stopped: the register answered a bot check or an error page to every
+                # retry of a search, reported no rows at all (the empty search form), gave slices
+                # that did not add up, or a page never loaded. Nothing was written, and the read
+                # is refused like a bad one. The detail logged is our own message (years,
+                # postcodes, counts) or Playwright's, never an answer's text; a URL in it goes
+                # through the shared URL rule.
+                reason, rows_read, shrink_accepted = _read_failed(exc), 0, False
+                log.warning(
+                    "%s %s: the read stopped after %d search answers: %r",
+                    SOURCE,
+                    UNIT,
+                    answers.answered,
+                    (common.redact_urls(str(exc)) or "")[:160],
+                )
+            else:
+                reason, rows_read, shrink_accepted = _judge_read(
+                    read, snapshots, last_good, accept_shrink=args.accept_shrink
+                )
+        if reason is None:
+            snapshot_path = _archive(read, rows_read, shrink_accepted)
+        else:
+            status, size, final_url, digest = _refused_answer(read, answers)
+            log.error(
+                "%s %s: read refused, not written to data/raw: %s "
+                "(HTTP %s, %s bytes, final_url %s, sha256 %s)",
+                SOURCE,
+                UNIT,
+                reason,
+                status,
+                size,
+                final_url,
+                digest,
+            )
+            if last_good is None:
+                log.error("no usable %s snapshot to fall back on; nothing written", SOURCE)
+                return 1
+            log.warning("%s: keeping the last good snapshot %s", SOURCE, last_good.name)
+            notes.append(
+                f"Register read refused, not archived ({reason}); "
+                f"last good snapshot {last_good.name} used."
+            )
+            notes += _skipped_note(skipped)
+            snapshot_path, outcome = last_good, EXIT_KEPT_LAST_GOOD
 
-        # Write metadata sidecar
-        meta = {
-            "source": SOURCE,
-            "url": INDEX_URL,
-            "final_url": INDEX_URL,
-            "status": 200,
-            "fetched_at": utc_now().isoformat(),
-            "content_type": "text/html;charset=utf-8",
-            "last_modified": None,
-            "etag": None,
-            "bytes": len(html_content.encode("utf-8")),
-            "sha256": hashlib.sha256(html_content.encode("utf-8")).hexdigest(),
-            "user_agent": USER_AGENT,
-        }
-        Path(f"{out_path}.meta.json").write_text(
-            json.dumps(meta, indent=2) + "\n", encoding="utf-8"
-        )
-        log.info("snapshot %s (%d bytes)", out_path.relative_to(PROJECT_ROOT), len(html_content))
-        snapshot_path = out_path
-
-    captured_at = utc_now().isoformat()
-    meta_path = Path(f"{snapshot_path}.meta.json")
-    if meta_path.exists():
-        try:
-            meta = json.loads(meta_path.read_text(encoding="utf-8"))
-            captured_at = meta.get("fetched_at", captured_at)
-        except Exception:
-            pass
+    # From the sidecar only, never the time of this run. Every snapshot parsed here was selected
+    # with a capture time (_sidecar) or has just been archived with one, so this refusal is a
+    # guard: a snapshot whose capture time cannot be read again is not published (fail closed).
+    captured_at = capture_time(_sidecar(snapshot_path)[0])
+    if captured_at is None:
+        log.error("no capture time recorded for %s; nothing written", snapshot_path.name)
+        return 1
 
     content = snapshot_path.read_text(encoding="utf-8")
     rows = parse_wa_html_table(content, snapshot_path.name, captured_at)
     log.info("parsed %d enforcement action rows from WA ECRU", len(rows))
+    if not rows:
+        # Not reached for a usable snapshot (page_problem requires rows), but an empty table must
+        # never replace the last outputs: fail closed.
+        log.error("no enforcement rows parsed from %s; nothing written", snapshot_path.name)
+        return 1
 
     if SCHEMA_PATH.exists():
         import jsonschema
@@ -835,8 +1299,14 @@ def main(argv: list[str] | None = None) -> int:
                 return 1
 
     out_rows = [{**r, "legal_references": json.dumps(r["legal_references"])} for r in rows]
-    write_processed(OUTPUT_NAME, out_rows, fieldnames=COLUMNS, raw_inputs=[snapshot_path])
-    return 0
+    write_processed(
+        OUTPUT_NAME,
+        out_rows,
+        fieldnames=COLUMNS,
+        raw_inputs=[snapshot_path],
+        notes=" ".join(notes) or None,
+    )
+    return outcome
 
 
 if __name__ == "__main__":

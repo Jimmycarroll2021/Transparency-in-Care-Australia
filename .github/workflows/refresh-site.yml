@@ -7,14 +7,28 @@ name: refresh-site
 # join against the latest daily ACECQA snapshot, rebuilds the site data, runs every test, and
 # commits only if all of that passes.
 #
+# A register that cannot be read this week keeps its last good snapshot: collectors check a page
+# before saving it and never save a bad one. Register steps use continue-on-error so one register
+# cannot stop the others. The "Register health" step then keeps one open issue naming the
+# registers that were not refreshed: it posts only when that set changes, and closes the issue
+# when every register is refreshed. Fresh register snapshots are committed before the join, so
+# they are archived even if a later step fails.
+#
+# A run that fails or is cancelled (join, site data, tests, commit, or the time limit) opens one
+# issue, and later failures add a comment to it. The next run that succeeds closes it.
+#
 # What it cannot do (owner action):
 # - The Commonwealth register rejects scripts: save both pages from a browser about monthly and run
-#   `python3 scrapers/parse_cth_ccs_enforcement.py --current-file F --past-file G`.
+#   `python3 scrapers/parse_cth_ccs_enforcement.py --current-file F --past-file G`. Register health
+#   lists CTH once the newest saved copy is more than 35 days old.
+# - The NSW register moved to www.nsw.gov.au, whose robots.txt disallows the folder holding its
+#   PDFs. The collector honours that, so NSW keeps its last copies and is listed every week.
+# - The WA register's rows are served by a Caspio host whose robots.txt disallows every address.
+#   The collector honours that too, so WA keeps its last copy and is listed every week.
+#   NSW and WA each need the owner to get permission or a feed from the regulator.
 # - The ABN Lookup cache is local only, so 10 Commonwealth rows that need it stay unjoined here
-#   (recorded in the join report). Run reparse_offline.py locally with the cache to restore them.
-# A register that cannot be read this week (for example a 403) keeps its last complete snapshot;
-# the site shows each register's capture date. Register steps use continue-on-error, so a red
-# cross never shows on them: read the step log to see whether a register was actually read.
+#   (recorded in the join report). A join restored on the owner's machine lasts only until the next
+#   rebuild by this job or the daily one.
 
 on:
   schedule:
@@ -23,52 +37,98 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
-  group: snapshot-acecqa # never run alongside the daily snapshot, which also commits to main
+  # Never run alongside the daily snapshot, which also commits to main. A run started on another
+  # branch skips its job, so it gets a group of its own and cannot take a main run's place.
+  group: ${{ github.ref == 'refs/heads/main' && 'snapshot-acecqa' || format('snapshot-acecqa-{0}', github.ref) }}
   cancel-in-progress: false
+
+env:
+  REPO: ${{ github.repository }}
+  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+  TITLE: Weekly job is failing (refresh-site)
 
 jobs:
   refresh:
+    if: github.ref == 'refs/heads/main' # this job commits to main
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tests/test_qld_fine_differential.py reads an earlier commit
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt playwright
-      - run: python -m playwright install --with-deps chromium
+      - name: Install the browser for the WA register
+        continue-on-error: true # only the WA step needs it; without it WA alone is not refreshed
+        timeout-minutes: 10
+        run: python -m playwright install --with-deps chromium
 
-      - name: Rebuild National Registers outputs from the latest snapshot
+      # The collectors' name rules read the National Registers tables, which are not committed.
+      - name: Build the National Registers tables from the latest snapshot
         run: python3 scrapers/snapshot_acecqa_registers.py --no-fetch && python3 scrapers/profile_providers.py
 
-      # Each register is read on its own; one failing does not stop the others.
+      # Each register is read on its own; one failing does not stop the others. Each has its own
+      # time limit, so a register that hangs fails alone instead of cancelling the whole job.
       - name: NSW register
+        id: nsw
         continue-on-error: true
+        timeout-minutes: 20
         run: python3 scrapers/parse_nsw_enforcement.py
       - name: Victorian register
+        id: vic
         continue-on-error: true
+        timeout-minutes: 15
         run: python3 scrapers/parse_vecra_enforcement.py
       - name: Queensland register
+        id: qld
         continue-on-error: true
+        timeout-minutes: 10
         run: python3 scrapers/parse_qld_enforcement.py
       - name: South Australian register
+        id: sa
         continue-on-error: true
+        timeout-minutes: 15
         run: python3 scrapers/parse_sa_enforcement.py
       - name: Western Australian register
+        id: wa
         continue-on-error: true
+        timeout-minutes: 45 # about 17 minutes when the register answers every search first time
         run: python3 scrapers/parse_wa_enforcement.py
       - name: Tasmanian register
+        id: tas
         continue-on-error: true
+        timeout-minutes: 10
         run: python3 scrapers/parse_tas_enforcement.py
 
+      - name: Archive the register snapshots read this week
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/raw
+          if git diff --cached --quiet; then
+            echo "No new register snapshots."
+          else
+            git commit -m "snapshot: registers $(date -u +%Y-%m-%d)"
+          fi
+          # What the collectors wrote to data/processed is put back: the join below rebuilds all of
+          # it from the snapshots. The tree is then clean, so bringing in main cannot conflict.
+          git checkout -- data/processed
+          bash .github/scripts/push-to-main.sh
+
+      - name: Rebuild the National Registers tables after bringing in main
+        run: python3 scrapers/snapshot_acecqa_registers.py --no-fetch && python3 scrapers/profile_providers.py
       - name: Join enforcement onto the National Registers
         run: python3 scrapers/reparse_offline.py --allow-unrestored
 
       # ABS boundaries are static (ASGS 2021) and committed, so they are not fetched here.
       - name: StartingBlocks sitemap
         continue-on-error: true # without it, last run's links are carried forward
+        timeout-minutes: 10
         run: python3 scrapers/fetch_startingblocks_sitemap.py
       - name: Site data
         run: python3 scrapers/build_site_data.py
@@ -80,13 +140,31 @@ jobs:
 
       - name: Commit
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/raw data/processed site/public/data
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
             git commit -m "refresh: registers and site data $(date -u +%Y-%m-%d)"
-            git pull --rebase origin main
-            git push
+            bash .github/scripts/push-to-main.sh
           fi
+
+      - name: Register health
+        if: always()
+        continue-on-error: true # a report: an API error here must not mark a published run as failed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUTCOMES: >-
+            NSW=${{ steps.nsw.outcome }} VIC=${{ steps.vic.outcome }} QLD=${{ steps.qld.outcome }}
+            SA=${{ steps.sa.outcome }} WA=${{ steps.wa.outcome }} TAS=${{ steps.tas.outcome }}
+        run: bash .github/scripts/register-health.sh
+      - name: Report a run that failed or was cancelled
+        if: failure() || cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/report-run.sh failed
+      - name: Close the failure issue after a good run
+        if: success()
+        continue-on-error: true # the data is already published; a failed tidy-up is not a failed run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/report-run.sh ok

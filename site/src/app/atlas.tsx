@@ -23,7 +23,7 @@ const SUBURB_K = 0.09; // zoom (px per 100 m) at which suburb outlines load
 const LABEL_K = 0.55; // zoom at which suburb names show
 const CELL = 60; // spatial grid cell, in 100 m units
 const MD = 768; // Tailwind md breakpoint: below it the layout is the phone layout
-const TOP_BAR = 150; // height of the phone title and search bar, in px
+const TOP_BAR = 150; // phones: space above the map until the title, search and toolbar are measured
 
 type Mode = "enforcement" | "rating";
 type Camera = { cx: number; cy: number; k: number };
@@ -82,6 +82,9 @@ export function Atlas() {
   const [query, setQuery] = useState("");
   const [about, setAbout] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false); // phones: indicators and numbers fold away
+  const headerRef = useRef<HTMLElement>(null);
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  const topBar = useRef(TOP_BAR); // phones: bottom of the title, search and toolbar, measured
 
   // Mutable render state, read by the animation loop.
   const cam = useRef<Camera>({ cx: 0, cy: 0, k: 0.02 });
@@ -131,7 +134,7 @@ export function Atlas() {
       const { w, h } = size.current;
       const wide = w >= MD;
       const panel = wide ? 380 : 0; // the left panel on wide screens
-      const top = wide ? 0 : TOP_BAR; // the title and search bar on phones
+      const top = wide ? 0 : topBar.current; // the title, search and toolbar on phones
       const k = Math.min((w - panel) / ((b.x1 - b.x0) * pad), (h - top) / ((b.y1 - b.y0) * pad));
       return { cx: (b.x0 + b.x1) / 2 - panel / 2 / k, cy: (b.y0 + b.y1) / 2 - top / 2 / k, k };
     },
@@ -336,6 +339,9 @@ export function Atlas() {
       const rect = canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       size.current = { w: rect.width, h: rect.height, dpr };
+      // Phones: keep the map clear of the title, search and toolbar, whatever their height.
+      const bar = toolbarRef.current?.getBoundingClientRect();
+      if (bar && bar.bottom > 0) topBar.current = Math.round(bar.bottom - rect.top + 8);
       canvas.width = Math.round(rect.width * dpr);
       canvas.height = Math.round(rect.height * dpr);
       if (!flight.current && !view.current.focus) cam.current = fitCamera(bounds);
@@ -346,6 +352,7 @@ export function Atlas() {
     t0.current = performance.now() - (still ? INTRO * 1000 : 0);
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
+    if (headerRef.current) ro.observe(headerRef.current); // the title wraps differently once fonts load
     let frame = 0;
 
     const loop = (now: number) => {
@@ -580,7 +587,8 @@ export function Atlas() {
     const { h } = size.current;
     // Wide: midway between the two panels. Phone: above the bottom sheet, below the title bar.
     const target = w >= MD ? (380 + (w - 400)) / 2 : w / 2;
-    const targetY = w >= MD ? h / 2 : TOP_BAR + (h * 0.38 - TOP_BAR) / 2 + 20;
+    const bar = topBar.current;
+    const targetY = w >= MD ? h / 2 : bar + Math.max(h * 0.38 - bar, 40) / 2 + 20;
     setPanelOpen(false);
     flyTo({ cx: s.x - (target - w / 2) / k, cy: s.y - (targetY - h / 2) / k, k });
     setQuery("");
@@ -641,12 +649,44 @@ export function Atlas() {
           panelOpen ? "max-md:bottom-0 max-md:bg-night/90 max-md:backdrop-blur max-md:pointer-events-auto" : ""
         }`}
       >
-        <header className="pointer-events-auto enter max-md:rounded-md max-md:bg-night/80 max-md:px-3 max-md:py-2 max-md:backdrop-blur">
-          <p className="hidden font-mono text-[11px] tracking-[0.18em] text-ember uppercase md:block">Independent · non-commercial · public records</p>
-          <h1 className="font-display text-[19px] leading-[1.05] font-semibold tracking-tight md:mt-2 md:text-[28px]">Transparency in Care</h1>
-          <p className="mt-2 hidden text-[14px] leading-snug text-mist md:block">
-            Every approved children&apos;s education and care service in Australia, with the enforcement actions regulators have published about it.
+        <header ref={headerRef} className="pointer-events-auto enter max-md:rounded-md max-md:bg-night/85 max-md:px-3 max-md:py-2.5 max-md:backdrop-blur">
+          <p className="font-mono text-[10px] tracking-[0.14em] text-ember uppercase md:text-[11px] md:tracking-[0.18em]">
+            Independent · non-commercial · public records
           </p>
+          <h1 className="mt-1 font-display text-[20px] leading-[1.05] font-semibold tracking-tight md:mt-2 md:text-[28px]">Transparency in Care</h1>
+          <p className="mt-1.5 text-[13px] leading-snug text-chalk/85 md:mt-2 md:text-[14px] md:text-mist">
+            Approved childcare services across Australia on one map, with the enforcement actions this site has found in regulators&apos; published registers.
+          </p>
+          <button onClick={() => setAbout(true)} className="mt-2 hidden font-mono text-[11px] text-ember hover:underline md:inline">
+            About this site →
+          </button>
+          {/* Phones: the full key is folded away, so the header says what each mark means. Shown once
+              the data has loaded, so the window is never approximated. */}
+          {data && (
+            <div className="mt-2 space-y-0.5 text-[11.5px] leading-snug text-mist md:hidden">
+              {mode === "enforcement" ? (
+                <>
+                  <p>
+                    <span className="mr-1.5 inline-block h-2 w-2 rounded-full align-middle" style={{ background: `rgb(${EMBER})` }} aria-hidden="true" />
+                    Solid orange: an enforcement action issued {winText}, matched by approval number.
+                  </p>
+                  <p>
+                    <span className="mr-1.5 inline-block h-2 w-2 rounded-full border align-middle" style={{ borderColor: `rgb(${EMBER})` }} aria-hidden="true" />
+                    Orange ring: matched by name only, not confirmed.
+                  </p>
+                  <p>
+                    <span className="mr-1.5 inline-block h-1.5 w-1.5 align-middle" style={{ background: `rgba(${CHALK},0.45)` }} aria-hidden="true" />
+                    Grey: none found in the registers this site collects, which is not evidence that a service is safe.
+                  </p>
+                </>
+              ) : (
+                <p>
+                  Colours show each service&apos;s National Quality Standard rating, issued by its regulator and published in the National Registers, captured{" "}
+                  {fmtDate(data.meta.captured.ratings)}. The scale is under Key and numbers.
+                </p>
+              )}
+            </div>
+          )}
         </header>
 
         <div className="pointer-events-auto relative z-30 enter" style={{ ["--delay" as string]: "0.15s" }}>
@@ -661,7 +701,7 @@ export function Atlas() {
               if (e.key === "Enter" && results[0]) goTo(results[0]);
               if (e.key === "Escape") setQuery("");
             }}
-            placeholder="Search a service, suburb, provider or SE-/PR- number"
+            placeholder="Search a service, suburb or provider"
             className="w-full rounded-md border border-edge bg-night/80 px-3 py-2.5 font-mono text-[12px] text-chalk backdrop-blur placeholder:text-mist/70 focus:border-ember focus:outline-none"
             autoComplete="off"
           />
@@ -682,7 +722,10 @@ export function Atlas() {
         </div>
 
         {/* Phone toolbar: the map stays clear until the reader asks for the panel */}
-        <div className="pointer-events-auto flex gap-2 font-mono text-[11px] md:hidden">
+        <div ref={toolbarRef} className="pointer-events-auto flex flex-wrap gap-2 font-mono text-[11px] md:hidden">
+          <button onClick={() => setAbout(true)} className="rounded-md border border-ember/60 bg-night/85 px-3 py-2 text-chalk backdrop-blur">
+            About this site
+          </button>
           <button
             onClick={() => {
               if (!panelOpen) setSelected(null);
@@ -804,7 +847,7 @@ export function Atlas() {
               </table>
             )}
             <p className="mt-3 text-[11px] leading-snug text-mist/80">
-              Differences between states mostly reflect what each regulator publishes, not how services perform. Absence of a published action is not evidence of
+              Differences between states can reflect what each regulator publishes rather than how services perform. Absence of a published action is not evidence of
               safety.
             </p>
             {data && (
@@ -812,7 +855,7 @@ export function Atlas() {
                 Ratings captured {fmtDate(data.meta.captured.ratings)}.{" "}
                 {focus && data.meta.captured.registers[focus]
                   ? `${focus} register captured ${fmtDate(data.meta.captured.registers[focus])}.`
-                  : "Register dates under Sources and method."}
+                  : "Register dates under About this site."}
               </p>
             )}
             {focus && data?.meta.coverage[focus] && <p className="mt-2 text-[11px] leading-snug text-mist/80">{data.meta.coverage[focus]}</p>}
@@ -825,8 +868,8 @@ export function Atlas() {
               ← Australia
             </button>
           )}
-          <button onClick={() => setAbout(true)} className="hover:text-chalk">
-            Sources and method
+          <button onClick={() => setAbout(true)} className="hidden hover:text-chalk md:inline">
+            About this site, sources and method
           </button>
         </div>
         </div>
@@ -1049,13 +1092,50 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
 function About({ data, winText, onClose }: { data: AtlasData; winText: string; onClose: () => void }) {
   const unplaced = Object.values(data.meta.services_unplaced).reduce((a, b) => a + b, 0);
   return (
-    <div className="absolute inset-0 z-40 grid place-items-center bg-night/80 p-4 backdrop-blur" role="dialog" aria-modal="true" aria-label="Sources and method">
-      <div className="max-h-[85dvh] w-full max-w-[640px] overflow-y-auto rounded-md border border-edge bg-night p-7 text-[13px] leading-relaxed text-chalk/90">
+    <div className="absolute inset-0 z-40 grid place-items-center bg-night/80 p-4 backdrop-blur" role="dialog" aria-modal="true" aria-label="About this site">
+      <div className="max-h-[85dvh] w-full max-w-[640px] overflow-y-auto rounded-md border border-edge bg-night p-5 text-[13px] leading-relaxed text-chalk/90 md:p-7">
         <button onClick={onClose} className="float-right font-mono text-[11px] text-mist hover:text-chalk">
           Close ✕
         </button>
-        <h2 className="font-display text-[22px] font-semibold">Sources and method</h2>
+        <h2 className="font-display text-[22px] font-semibold">About this site</h2>
         <p className="mt-3">
+          Transparency in Care is an independent, non-commercial, public-interest website. It is not run by a government agency or a regulator, and it sells
+          nothing.
+        </p>
+
+        <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">What it shows</h3>
+        <p className="mt-2">
+          Children&apos;s education and care services approved under the National Quality Framework, such as long day care and family day care, as listed on
+          the National Registers. {data.meta.services_placed.toLocaleString()} of {data.meta.services_total.toLocaleString()} are on the map (see Sources and
+          method). For each service it shows the enforcement actions found in the registers listed under When each source was captured, its National Quality
+          Standard rating, and a link to its StartingBlocks.gov.au page where one matches its name, otherwise to the StartingBlocks search.
+        </p>
+
+        <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">Why it exists</h3>
+        <p className="mt-2">
+          Regulators publish selected enforcement actions on their own websites, each in its own format. This site brings together the records from the registers
+          it collects, with links to the regulators&apos; own records, so a parent, a journalist or a researcher can check a service quickly.
+        </p>
+
+        <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">How to read the map</h3>
+        <ul className="mt-2 list-disc space-y-1 pl-5">
+          <li>Solid orange: at least one enforcement action issued {winText}, matched to the service by its approval number.</li>
+          <li>Orange ring: matched by name only, so not confirmed.</li>
+          <li>
+            Grey: no action issued in that time in the registers this site collects. Some registers and years are not collected: see the note for each state.
+          </li>
+          <li>Tap or click a service to see it, each action with a link to the regulator&apos;s record, and its rating. Search finds a service, suburb, provider or approval number.</li>
+        </ul>
+
+        <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">What it does not tell you</h3>
+        <p className="mt-2">
+          A grey mark is not evidence that a service is safe. Regulators publish different things, for different lengths of time, so differences between states
+          can reflect what is published rather than how services perform, and counts are not comparable between states. Each action is shown under a common type
+          name, with a link to the regulator&apos;s record for its exact wording. A compliance notice, a prosecution and a conviction are different things.
+        </p>
+
+        <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">Sources and method</h3>
+        <p className="mt-2">
           Each point is an approved service on the National Registers, placed at the centre of its suburb. Street addresses are never shown: family day care can
           operate from a home. {data.meta.services_placed.toLocaleString()} of {data.meta.services_total.toLocaleString()} services are placed;{" "}
           {unplaced.toLocaleString()} have a suburb that does not match an ABS suburb name and are not drawn; between them they carry{" "}

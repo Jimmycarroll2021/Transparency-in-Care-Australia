@@ -37,10 +37,23 @@ subject is an individual". Over-withholding is the chosen failure direction. The
 also withheld if it repeats a word from the individual's name, and such words are redacted in the
 grounds text. Names are never logged; only counts are.
 
+Snapshot safety (scrapers/common.py): a page is checked before it is archived (page_problem). Its
+canonical link and heading must name the register of its role, it must end with </html>, the
+register view must show entries 1 to N of N with no filter set, and every one of the N entries
+must give a row. A page that fails, or one with fewer than half the rows of the last good copy
+of its role, is never written to data/raw; --accept-shrink archives the second kind after the
+owner has checked on the live register that the actions were really removed. The snapshot parsed
+for each role is always the newest usable one, so a bad file already on disk is skipped with a
+warning and named in the provenance notes. A role not given in a --current-file / --past-file
+run is parsed from its newest usable snapshot.
+
 Run: python3 scrapers/parse_cth_ccs_enforcement.py [--skip-fetch] [--current-file F]
-     [--past-file F]
-Exit code 2 means the pages were unreachable and nothing was written; 1 means pages were read
-but no register entries were recognised.
+     [--past-file F] [--accept-shrink]
+Exit codes: 0 done; 1 a page captured before (or refused now) has no usable snapshot, or no
+register entries were recognised, and the processed output was not written; 2 the pages were
+unreachable or a given file does not exist, and nothing was written; 3 an interrupted
+reparse_offline run; 4 a page was refused or could not be fetched, and the output was written
+from the last good snapshot of that page.
 """
 
 from __future__ import annotations
@@ -61,6 +74,7 @@ if __package__ in (None, ""):  # allow `python3 scrapers/parse_cth_ccs_enforceme
 
 from scrapers import common
 from scrapers.common import (
+    EXIT_KEPT_LAST_GOOD,
     PROJECT_ROOT,
     RAW_DIR,
     assign_record_ids,
@@ -68,9 +82,12 @@ from scrapers.common import (
     fetch,
     list_snapshots,
     log,
+    newest_usable,
     note_withheld_subject,
     printed_fingerprint,
     refuse_if_reparse_incomplete,
+    shrink_problem,
+    skipped_snapshots,
     withhold_free_text,
     withhold_prose_naming_people,
     write_processed,
@@ -432,7 +449,8 @@ def _entries(main: Tag) -> list[dict]:
 # ---------------------------------------------------------------------------
 
 
-def _build_row(entry: dict, *, role: str, page_url: str) -> dict | None:
+def _entry_fields(entry: dict) -> tuple[dict[str, str], list[str]]:
+    """(the first value printed for each known label, the other pairs as note text)."""
     fields: dict[str, str] = {}
     notes_extra: list[str] = []
     for label, value in entry["pairs"]:
@@ -443,6 +461,18 @@ def _build_row(entry: dict, *, role: str, page_url: str) -> dict | None:
             notes_extra.append(f"{label} (repeated): {value}")
         else:
             fields[key] = value
+    return fields, notes_extra
+
+
+def _gives_row(entry: dict) -> bool:
+    """True when _build_row makes a row of the entry: it skips an entry that prints no provider,
+    no type of sanction and no grounds. Builds nothing and notes no name."""
+    fields, _ = _entry_fields(entry)
+    return bool(fields.get("provider") or fields.get("sanction") or fields.get("grounds"))
+
+
+def _build_row(entry: dict, *, role: str, page_url: str, note_names: bool = True) -> dict | None:
+    fields, notes_extra = _entry_fields(entry)
 
     provider_raw = fields.get("provider", "")
     sanction_raw = fields.get("sanction", "")
@@ -563,7 +593,8 @@ def _build_row(entry: dict, *, role: str, page_url: str) -> dict | None:
     row["notes"] = "; ".join(notes) or None
     if withheld:
         withhold_free_text(row, tuple(withheld_markers))
-        note_withheld_subject(provider_raw)  # in-memory name set, never written
+        if note_names:
+            note_withheld_subject(provider_raw)  # in-memory name set, never written
     return row
 
 
@@ -587,13 +618,18 @@ def parse_page(
     page_url: str,
     captured_at: str = "",
     source_snapshot: str = "",
+    note_names: bool = True,
 ) -> list[dict]:
-    """Parse every register entry on one page. role is 'current' or 'past'."""
+    """Parse every register entry on one page. role is 'current' or 'past'.
+
+    note_names=False leaves the in-memory set of withheld subjects untouched, so a trial parse
+    (the check before a page is archived) changes nothing that a later parse of either page sees.
+    """
     soup = BeautifulSoup(html, "lxml")
     main = soup.find("main") or soup.body or soup
     rows: list[dict] = []
     for entry in _entries(main):
-        row = _build_row(entry, role=role, page_url=page_url)
+        row = _build_row(entry, role=role, page_url=page_url, note_names=note_names)
         if row is None:
             continue
         row["captured_at"] = captured_at
@@ -607,12 +643,277 @@ def parse_page(
 
 
 # ---------------------------------------------------------------------------
+# Snapshot safety: which pages may become the usable snapshot (scrapers/common.py)
+# ---------------------------------------------------------------------------
+
+# Markers verified on both genuine snapshots in data/raw/cth-ccs-enforcement/ (2026-10-29T0749Z,
+# current and past). Each page names itself: <link rel="canonical"> is the URL of its role
+# (PAGES[role]) and the only <h1> reads the heading of its role. Inside <main>, the register view
+# prints its own total, "Now showing 1 - 149 of 149 services." and "Now showing 1 - 87 of 87
+# services.", above one entry per service, and parse_page makes one row of each entry (149 and
+# 87). The view's filter form (year, sanction status, type of sanction, state) has its first
+# option, "- Any -" (value "All"), selected in every select. Both pages end with </html>.
+#
+# A filtered view (a state, a sanction type) or a paged view also prints "Now showing ... of N"
+# with N counted after the filter, so the count alone does not prove the page whole: the filter
+# state and "1 - N of N" are checked as well. A same-template page that is not the register (an
+# error page) can still give rows, so rows alone prove nothing either.
+REGISTER_HEADINGS = {
+    "current": "enforcement action register",
+    "past": "past enforcement action register",
+}
+_SHOWING = re.compile(
+    r"\bnow showing\s+(\d[\d,]*)\s*[-\N{EN DASH}\N{EM DASH}]\s*(\d[\d,]*)\s+of\s+(\d[\d,]*)",
+    re.IGNORECASE,
+)
+
+# Why a page is not used: fixed phrases, never page text (a page can name individuals). A page
+# that is not the register page of its role (a bot check, an error page, the other role's page)
+# is told apart from a register page cut short or one this parser cannot read in full.
+WRONG_PAGE = "not the {role} register page: no canonical link to the {role} register"
+OTHER_ROLE_PAGE = "not the {role} register page: it is the {other} register page"
+NO_HEADING = "not the {role} register page: no '{heading}' heading"
+CUT_SHORT = "register page cut short: no closing html tag"
+NO_MAIN = "register page the parser cannot read: no main content"
+NO_COUNT = "register page the parser cannot read: no 'Now showing 1 - N of N' count"
+PART_SHOWN = "register page incomplete: it shows entries {first} to {last} of {total}"
+FILTERED = "register page incomplete: a filter is applied"
+NO_ENTRIES = "register page lists no entries: an empty register is not accepted unchecked"
+COUNT_MISMATCH = (
+    "register page the parser cannot read: {found} entries found, the page says {total}"
+)
+ROWS_MISSING = "register page the parser cannot read: {missing} of {total} entries give no row"
+SIDECAR_UNREADABLE = "snapshot sidecar could not be read"
+
+# <stamp>-<role>.html as write_page_snapshot names a snapshot, or the same-minute forms of
+# common._unique_path, <stamp>-<role><SS>.html and <stamp>-<role><SS>-<n>.html. Anchored: a file
+# such as <stamp>-current-rejected.html, or one with other words before the role, is not a
+# snapshot of any role and is never parsed.
+_SNAPSHOT_NAME = re.compile(
+    r"^(?P<stamp>\d{4}-\d{2}-\d{2}T\d{4}Z)-(?P<role>"
+    + "|".join(map(re.escape, PAGES))
+    + r")(?:(?P<sec>\d{2})(?:-(?P<n>\d+))?)?\.html$"
+)
+
+
+def _filter_applied(main: Tag) -> bool:
+    """True when the register view's filter form shows a filter set: a select on an option other
+    than its first, "- Any -", or a filled text box. A page without the form has no filter state
+    to show; its count and entries are still checked."""
+    for form in main.select(".view-filters"):
+        for select in form.find_all("select"):
+            options = select.find_all("option")
+            for option in options:
+                if (
+                    option.has_attr("selected")
+                    and option is not options[0]
+                    and option.get("value") != "All"
+                ):
+                    return True
+        for box in form.find_all("input"):
+            kind = (box.get("type") or "text").lower()
+            if kind in {"text", "search", "number", "date"} and (box.get("value") or "").strip():
+                return True
+    return False
+
+
+def _judge_page(html: str, role: str) -> tuple[str | None, int]:
+    """(page_problem's reason, the number of rows parse_page makes of the page). Pure: it parses
+    the markup and counts, and never builds a row, notes a name, logs or writes."""
+    soup = BeautifulSoup(html, "lxml")
+    canonical = soup.find("link", rel="canonical")
+    href = (canonical.get("href") or "").strip().rstrip("/") if canonical else ""
+    if href != PAGES[role]:
+        other = next((r for r, url in PAGES.items() if r != role and href == url), None)
+        if other is not None:
+            return OTHER_ROLE_PAGE.format(role=role, other=other), 0
+        return WRONG_PAGE.format(role=role), 0
+    if not common.ends_with_closing_html(html):
+        return CUT_SHORT, 0
+    heading = REGISTER_HEADINGS[role]
+    if not any(_text(h1).casefold() == heading for h1 in soup.find_all("h1")):
+        return NO_HEADING.format(role=role, heading=heading), 0
+    main = soup.find("main")
+    if main is None:
+        return NO_MAIN, 0
+    shown = [m for header in main.select(".view-header") if (m := _SHOWING.search(_text(header)))]
+    if not shown:
+        return NO_COUNT, 0
+    first, last, total = (int(g.replace(",", "")) for g in shown[0].groups())
+    if first != 1 or last != total:
+        return PART_SHOWN.format(first=first, last=last, total=total), 0
+    if _filter_applied(main):
+        return FILTERED, 0
+    # Rows are required for both roles. The current page is a rolling 12-month register, so an
+    # empty one is possible in principle, but the markup of an empty view has never been seen
+    # [Verify This] (149 and 87 entries on 2026-10-29), and an empty page cannot be told apart
+    # from a page this parser cannot read. Refused, the last good copy is kept and the owner checks
+    # the live register.
+    if total < 1:
+        return NO_ENTRIES, 0
+    entries = _entries(main)
+    if len(entries) != total:
+        return COUNT_MISMATCH.format(found=len(entries), total=total), 0
+    rows = sum(1 for entry in entries if _gives_row(entry))
+    if rows != total:
+        return ROWS_MISSING.format(missing=total - rows, total=total), rows
+    return None, rows
+
+
+def page_problem(html: str, role: str) -> str | None:
+    """Why `html` cannot be used as the register page of `role` ('current' or 'past'), as a short
+    fixed phrase, or None.
+
+    "not the <role> register page" means the canonical link or the heading of that role's
+    register is missing (a bot check, an error page, the other role's page); "register page cut
+    short", "register page incomplete" and "register page the parser cannot read" mean the page is
+    the register but has no closing html tag, shows part of the register or a filtered view, or
+    has entries that do not add up to its own count or give no row. Pure: it reads and judges,
+    and never writes, logs or notes a name."""
+    return _judge_page(html, role)[0]
+
+
+def _snapshots_by_role() -> dict[str, list[Path]]:
+    """Each role's snapshots, oldest first. Only files named by the anchored pattern count, so a
+    file is never taken for a role because the role's name merely appears in it. Same-minute
+    files are ordered by write time: the plain name, then by seconds, then by counter."""
+    found: dict[str, list[tuple[tuple[str, int, int], Path]]] = {role: [] for role in PAGES}
+    ignored = 0
+    for path in list_snapshots(SOURCE, base_dir=RAW_DIR):
+        if path.suffix != ".html":
+            continue
+        m = _SNAPSHOT_NAME.match(path.name)
+        if m is None:
+            ignored += 1
+            continue
+        sec = -1 if m["sec"] is None else int(m["sec"])
+        found[m["role"]].append(((m["stamp"], sec, int(m["n"] or 0)), path))
+    if ignored:
+        # A count only: such a file name may hold anything, a person's name included.
+        log.warning(
+            "%d html files under data/raw/%s are not named like a snapshot of a role; ignored",
+            ignored,
+            SOURCE,
+        )
+    return {role: [path for _, path in sorted(items)] for role, items in found.items()}
+
+
+def _sidecar(path: Path) -> dict | None:
+    """A snapshot's sidecar: {} when there is none (as before), None when it cannot be read."""
+    meta_path = Path(f"{path}.meta.json")
+    if not meta_path.exists():
+        return {}
+    try:
+        meta = json.loads(meta_path.read_text())
+    except (OSError, ValueError):
+        return None
+    return meta if isinstance(meta, dict) else None
+
+
+def select_snapshot(
+    role: str, candidates: list[Path]
+) -> tuple[Path | None, int, list[dict[str, str]]]:
+    """(newest usable snapshot of `role` or None, its row count, newer snapshots skipped).
+
+    `candidates` are oldest first. A snapshot is usable when page_problem finds nothing, its
+    sidecar can be read, and its rows are not below the shrink floor of the next older snapshot
+    of the role that passes page_problem, unless its sidecar records "shrink_accepted": true
+    (archived with --accept-shrink). Each skipped file is logged and recorded by
+    common.newest_usable. Nothing is written; each file is read and judged at most once."""
+    judged: dict[Path, tuple[str | None, int]] = {}
+
+    def judge(path: Path) -> tuple[str | None, int]:
+        if path not in judged:
+            try:
+                html = path.read_text(encoding="utf-8", errors="replace")
+                judged[path] = _judge_page(html, role)
+            except Exception as exc:  # a file that cannot be read is a problem, not a crash
+                judged[path] = (f"could not be parsed ({type(exc).__name__})", 0)
+        return judged[path]
+
+    def problem(path: Path) -> str | None:
+        reason, rows = judge(path)
+        if reason is not None:
+            return reason
+        meta = _sidecar(path)
+        if meta is None:
+            return SIDECAR_UNREADABLE
+        if meta.get("shrink_accepted") is True:
+            return None
+        for older in reversed(candidates[: candidates.index(path)]):
+            older_reason, older_rows = judge(older)
+            if older_reason is None:
+                return shrink_problem(rows, older_rows)
+        return None
+
+    already = len(skipped_snapshots())
+    chosen = newest_usable(candidates, problem, source=SOURCE, unit=role)
+    skipped = skipped_snapshots()[already:]
+    return chosen, (judge(chosen)[1] if chosen is not None else 0), skipped
+
+
+def _skipped_note(role: str, skipped: list[dict[str, str]]) -> list[str]:
+    """A provenance note naming each newer snapshot of `role` skipped as unusable, and why."""
+    if not skipped:
+        return []
+    files = "; ".join(f"{s['file']} ({s['reason']})" for s in skipped)
+    return [f"Newer {role} snapshots skipped as unusable: {files}."]
+
+
+# The current page is a rolling register: an action leaves it about 12 months after it took
+# effect and new actions join it, so it legitimately shrinks and grows between saves. The shared
+# 50% floor (common.shrink_problem) still fits it. Losing half its rows between two saves would
+# take more than half of a year's actions expiring while almost none are published (149 entries
+# on 2026-10-29), while a filtered view whose filter the saved markup does not show, or a server
+# side change in what the register lists, prints a smaller total of its own that the count checks
+# in page_problem cannot catch. When the drop is real, the owner checks the live register and
+# archives the page with --accept-shrink. The past page accumulates the actions that left the
+# current page, so it should only grow.
+def _check_page(
+    fetched: common.Fetched,
+    role: str,
+    last_good: Path | None,
+    last_rows: int,
+    accept_shrink: bool,
+) -> tuple[str | None, bool]:
+    """(why a fetched or browser-saved page must not be archived, or None; whether a shrink below
+    the floor was accepted). Run on the bytes before anything is written."""
+    try:
+        reason, rows = _judge_page(fetched.text, role)
+    except Exception as exc:  # a page the parser cannot read is refused, not a crash
+        return f"could not be parsed ({type(exc).__name__})", False
+    if reason is not None:
+        return reason, False
+    shrink = shrink_problem(rows, last_rows if last_good is not None else None)
+    if shrink and not accept_shrink:
+        return shrink, False
+    # A page about to be archived must also parse without an error: once archived it is the
+    # newest usable snapshot, which every --skip-fetch run (reparse_offline) parses. The trial
+    # notes no name, so the output parse of each page sees the same names as before this check.
+    try:
+        parse_page(fetched.text, role=role, page_url=PAGES[role], note_names=False)
+    except Exception as exc:
+        return f"could not be parsed ({type(exc).__name__})", False
+    if shrink:
+        log.warning(
+            "%s %s page: %d rows against %d in the last good copy; archived (--accept-shrink)",
+            SOURCE,
+            role,
+            rows,
+            last_rows,
+        )
+    return None, bool(shrink)
+
+
+# ---------------------------------------------------------------------------
 # Snapshot and run
 # ---------------------------------------------------------------------------
 
 
-def write_page_snapshot(fetched: common.Fetched, stamp: str, role: str) -> Path:
-    """Write <stamp>-<role>.html plus sidecar. Never overwrites."""
+def write_page_snapshot(
+    fetched: common.Fetched, stamp: str, role: str, *, extra_meta: dict | None = None
+) -> Path:
+    """Write <stamp>-<role>.html plus sidecar (with `extra_meta` added). Never overwrites."""
     path = common._unique_path(RAW_DIR / SOURCE, f"{stamp}-{role}", "html")
     path.write_bytes(fetched.content)
     meta = {
@@ -629,6 +930,8 @@ def write_page_snapshot(fetched: common.Fetched, stamp: str, role: str) -> Path:
         "sha256": fetched.sha256,
         "user_agent": common.USER_AGENT,
     }
+    if extra_meta:
+        meta.update(extra_meta)
     Path(f"{path}.meta.json").write_text(json.dumps(meta, indent=2) + "\n")
     log.info("snapshot %s (%d bytes)", path.relative_to(PROJECT_ROOT), len(fetched.content))
     return path
@@ -649,15 +952,10 @@ def _fetched_from_file(file: Path, url: str) -> common.Fetched:
     )
 
 
-def _latest_by_role() -> dict[str, Path]:
-    latest: dict[str, Path] = {}
-    for p in list_snapshots(SOURCE):
-        if p.suffix != ".html":
-            continue
-        for role in PAGES:
-            if p.stem.endswith(f"-{role}") or f"-{role}" in p.stem:
-                latest[role] = p  # list is oldest first, so the newest wins
-    return latest
+BASE_NOTES = (
+    "Parsed from browser-saved pages (dt/dd entry layout). ABN is in notes as "
+    "'ccs_identifier: ABN ...'; individuals' names, and their ABNs, are withheld."
+)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -665,7 +963,9 @@ def main(argv: list[str] | None = None) -> int:
         return 3
     ensure_person_names()  # in-memory names for the prose rule (Codex round 3)
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--skip-fetch", action="store_true", help="parse the newest local snapshots")
+    ap.add_argument(
+        "--skip-fetch", action="store_true", help="parse the newest usable local snapshots"
+    )
     ap.add_argument(
         "--current-file",
         type=Path,
@@ -674,39 +974,137 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument(
         "--past-file", type=Path, help="HTML of the past registers page saved from a browser"
     )
+    ap.add_argument(
+        "--accept-shrink",
+        action="store_true",
+        help="archive a page with fewer than half the rows of the last good copy of its role, "
+        "after checking on the live register that the actions were really removed",
+    )
     args = ap.parse_args(argv)
 
-    paths: dict[str, Path] = {}
+    snaps = _snapshots_by_role()  # the copies on disk before this run writes anything
+    pages: dict[str, common.Fetched] = {}
+    attempted: list[str] = []  # roles this run tried to fetch or was given
+    how = ""
     if args.skip_fetch:
-        paths = _latest_by_role()
+        if args.current_file or args.past_file or args.accept_shrink:
+            log.warning(
+                "--current-file, --past-file and --accept-shrink are ignored with --skip-fetch"
+            )
     elif args.current_file or args.past_file:
-        stamp = common.utc_stamp()
-        for role, file in (("current", args.current_file), ("past", args.past_file)):
-            if file is None:
-                continue
+        how = "given"
+        files = [
+            (role, file)
+            for role, file in (("current", args.current_file), ("past", args.past_file))
+            if file is not None
+        ]
+        for role, file in files:  # every file is checked before any page is archived
             if not file.exists():
                 log.error("%s file not found: %s", role, file)
                 return 2
-            paths[role] = write_page_snapshot(_fetched_from_file(file, PAGES[role]), stamp, role)
+        stamp = common.utc_stamp()
+        for role, file in files:
+            attempted.append(role)
+            pages[role] = _fetched_from_file(file, PAGES[role])
     else:
+        how = "fetched"
         stamp = common.utc_stamp()
         for role, url in PAGES.items():
+            attempted.append(role)
             try:
-                fetched = fetch(url, retries=1)
+                pages[role] = fetch(url, retries=1)
             except (httpx.HTTPError, common.RobotsDisallowed) as exc:
                 log.error("%s page unreachable: %r", role, exc)
-                continue
-            paths[role] = write_page_snapshot(fetched, stamp, role)
+        if not pages:
+            log.error("no Commonwealth pages available; nothing written")
+            return 2
 
+    outcome = 0
+    paths: dict[str, Path] = {}
+    notes_extra: list[str] = []
+    refused: set[str] = set()
+    # Each page is judged before anything is written: a page with a problem never reaches
+    # data/raw, and its role is parsed from its last good snapshot instead.
+    for role, fetched in pages.items():
+        last_good, last_rows, skipped = select_snapshot(role, snaps[role])
+        reason, shrink_accepted = _check_page(
+            fetched, role, last_good, last_rows, args.accept_shrink
+        )
+        if reason is None:
+            paths[role] = write_page_snapshot(
+                fetched,
+                stamp,
+                role,
+                extra_meta={"shrink_accepted": True} if shrink_accepted else None,
+            )
+            continue
+        refused.add(role)
+        log.error(
+            "%s %s page: fetched page refused, not archived: %s "
+            "(HTTP %s, %d bytes, final_url %s, sha256 %s)",
+            SOURCE,
+            role,
+            reason,
+            fetched.status or "none, saved from a browser",
+            len(fetched.content),
+            fetched.final_url,
+            fetched.sha256[:12],
+        )
+        if last_good is None:
+            continue
+        log.warning("%s %s page: keeping the last good snapshot %s", SOURCE, role, last_good.name)
+        paths[role] = last_good
+        outcome = EXIT_KEPT_LAST_GOOD
+        notes_extra.append(
+            f"The {role} page {how} at {fetched.fetched_at} was refused and not archived "
+            f"({reason}); the last good snapshot {last_good.name} was used."
+        )
+        notes_extra.extend(_skipped_note(role, skipped))
+
+    # Every other role that has been captured is parsed from its newest usable snapshot: in
+    # --skip-fetch, a role whose page could not be fetched, and one not given in this run.
+    for role in PAGES:
+        if role in paths or role in refused or not snaps[role]:
+            continue
+        chosen, _, skipped = select_snapshot(role, snaps[role])
+        if chosen is None:
+            continue
+        paths[role] = chosen
+        if how == "fetched":
+            log.warning("%s %s page: keeping the last good snapshot %s", SOURCE, role, chosen.name)
+            outcome = EXIT_KEPT_LAST_GOOD
+            notes_extra.append(
+                f"The {role} page could not be fetched; the last good snapshot {chosen.name} "
+                "was used."
+            )
+        elif how == "given":
+            log.info("%s %s page not given; using the snapshot %s", SOURCE, role, chosen.name)
+            notes_extra.append(
+                f"The {role} page was not given in this run; its newest usable snapshot "
+                f"{chosen.name} was used."
+            )
+        notes_extra.extend(_skipped_note(role, skipped))
+
+    # Fail closed: a role captured before, or refused now, with no usable snapshot would vanish
+    # from the output without a trace, so nothing is written. A role never captured is reported
+    # as not captured, as before.
+    unusable = [role for role in PAGES if role not in paths and (snaps[role] or role in refused)]
+    if unusable:
+        log.error(
+            "no usable snapshot of the %s page under data/raw/%s; processed output not written",
+            " or ".join(unusable),
+            SOURCE,
+        )
+        return 1
     if not paths:
         log.error("no Commonwealth pages available; nothing written")
         return 2
 
+    paths = {role: paths[role] for role in PAGES if role in paths}  # current first, as before
     rows: list[dict] = []
     per_page: dict[str, int] = {}
     for role, path in paths.items():
-        meta_path = Path(f"{path}.meta.json")
-        meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
+        meta = _sidecar(path) or {}
         page_rows = parse_page(
             path.read_text(encoding="utf-8", errors="replace"),
             role=role,
@@ -731,10 +1129,11 @@ def main(argv: list[str] | None = None) -> int:
         FIELDNAMES,
         raw_inputs=list(paths.values()),
         schema=SCHEMA_PATH,
-        notes=(
-            "Parsed from browser-saved pages (dt/dd entry layout). ABN is in notes as "
-            "'ccs_identifier: ABN ...'; individuals' names, and their ABNs, are withheld."
-            + (f" Pages not captured: {', '.join(missing)}." if missing else "")
+        notes=" ".join(
+            [
+                BASE_NOTES + (f" Pages not captured: {', '.join(missing)}." if missing else ""),
+                *notes_extra,
+            ]
         ),
     )
     withheld = sum(1 for r in rows if WITHHELD_NOTE in (r["notes"] or ""))
@@ -750,7 +1149,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     log.info("action_type: %s", dict(Counter(r["action_type"] for r in rows)))
     log.info("%d rows parsed from %s", len(rows), ", ".join(paths))
-    return 0
+    if outcome == EXIT_KEPT_LAST_GOOD:
+        log.warning("a page was not refreshed; its last good snapshot was used (exit %d)", outcome)
+    return outcome
 
 
 if __name__ == "__main__":

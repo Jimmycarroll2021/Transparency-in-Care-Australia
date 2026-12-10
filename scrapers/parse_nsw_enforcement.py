@@ -3,22 +3,42 @@
 Source: NSW Department of Education, CC BY 4.0 (see research/2026-10-29-register-enforcement-nsw-vic-qld-cth.md).
 Attribution: (c) State of New South Wales (Department of Education).
 
-Run: python3 scrapers/parse_nsw_enforcement.py [--force] [--skip-fetch]
+Snapshot safety (scrapers/common.py): every fetched page is checked before it is archived. An index
+page that is not the register (a bot check, an error page), is cut short, or links no quarterly PDF
+(index_page_problem) is not archived and its links are not followed. A linked file that is not a
+register PDF, is cut short, cannot be read or gives the parser no rows (pdf_problem) is not
+archived, and neither is a copy with fewer than half the rows of the last good copy of the same
+document (for the index page: fewer than half the linked quarterly PDFs), unless --accept-shrink is
+given after checking on the live register that the actions were really removed. A PDF whose bytes
+are already archived is checked as well (as the archived file), so a bad copy archived before these
+checks existed is refused when it is served again, not counted as already held. The copy of each
+document that is parsed is always its newest usable one, so a bad file already on disk is skipped
+with a warning.
+
+Run: python3 scrapers/parse_nsw_enforcement.py [--force] [--skip-fetch] [--accept-shrink]
 
 Exit status: 0 when every document was identified and parsed and the outputs were written; 1 when
 no snapshot was parsed; 2 when the run was incomplete (an unidentified snapshot or a document
-with no parsable copy). On 1 or 2 data/processed/nsw-enforcement-actions.* are left unchanged and the
-run summary is printed to stdout only.
+with no usable copy); 3 when an interrupted reparse_offline run left data/processed in doubt (nothing
+is read or written); 4 when the register was not refreshed in full and the outputs were written
+from the copies already held: a fetched page was refused and not archived, or the register could
+not be fetched (an error stopped fetching, such as an HTTP error or a robots.txt refusal on the
+index page, or not one linked PDF could be fetched). On 1 or 2
+data/processed/nsw-enforcement-actions.* are left unchanged and the run summary is printed to
+stdout only.
 """
 
 from __future__ import annotations
 
 import argparse
 import html
+import io
 import json
 import re
 import sys
+from collections.abc import Callable
 from datetime import date
+from itertools import groupby
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
 
@@ -27,6 +47,7 @@ if __package__ in (None, ""):  # allow `python3 scrapers/parse_nsw_enforcement.p
 
 from scrapers import common
 from scrapers.common import (
+    EXIT_KEPT_LAST_GOOD,
     PROJECT_ROOT,
     RAW_DIR,
     assign_record_ids,
@@ -35,12 +56,15 @@ from scrapers.common import (
     known_hashes,
     list_snapshots,
     log,
+    newest_usable,
     normalise_pr,
     normalise_se,
     note_withheld_subject,
     printed_fingerprint,
     redact_urls_in_obj,
     refuse_if_reparse_incomplete,
+    shrink_problem,
+    skipped_snapshots,
     withhold_free_text,
     withhold_prose_naming_people,
     write_processed,
@@ -109,8 +133,10 @@ def slug_from_url(url: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", stem.lower()).strip("-") or "document"
 
 
-def write_pdf_snapshot(fetched: common.Fetched, slug: str) -> Path:
-    """Like common.write_snapshot, but the file name is <stamp>-<slug>.pdf. Never overwrites."""
+def write_pdf_snapshot(fetched: common.Fetched, slug: str, extra_meta: dict | None = None) -> Path:
+    """Like common.write_snapshot, but the file name is <stamp>-<slug>.pdf. Never overwrites.
+    `extra_meta` is added to the sidecar ("shrink_accepted": true for a copy archived with
+    --accept-shrink)."""
     stamp = common.utc_stamp()
     path = common._unique_path(RAW_DIR / SOURCE, f"{stamp}-{slug}", "pdf")
     path.write_bytes(fetched.content)
@@ -129,24 +155,69 @@ def write_pdf_snapshot(fetched: common.Fetched, slug: str) -> Path:
         "role": "pdf",
         "slug": slug,
     }
+    if extra_meta:
+        meta.update(extra_meta)
     Path(f"{path}.meta.json").write_text(json.dumps(meta, indent=2) + "\n")
     log.info("snapshot %s (%d bytes)", path.relative_to(PROJECT_ROOT), len(fetched.content))
     return path
 
 
-def fetch_all(force: bool = False) -> dict:
-    """Snapshot the index page and every linked PDF not already held. Returns a summary."""
-    summary = {"pdfs_found": 0, "pdfs_fetched": 0, "pdfs_skipped": 0, "errors": []}
+def fetch_all(
+    force: bool = False, *, accept_shrink: bool = False, summary: dict | None = None
+) -> dict:
+    """Snapshot the index page and every linked PDF not already held. Returns a summary.
+
+    Every fetched page is checked before anything else is done with it, including the sha256 skip
+    for bytes already held: the index page with index_page_problem, each PDF with pdf_problem, and
+    both against the shrink floor of the last good copy of the same unit (the index page, or the
+    document at the same URL). New PDF bytes are judged as a download (download=True); bytes already
+    archived are judged as the archived file, which is what parse_all reads, so a bad copy archived
+    before these checks existed is refused when it is served again, not counted as held. A page with
+    a problem is never written: it is logged as one ERROR line and listed in summary["refused"], and
+    a refused index page also stops its links being followed. With accept_shrink a page refused only
+    for the shrink floor is archived with "shrink_accepted": true in its sidecar, even when the same
+    bytes are already held. `summary` is filled in place, so the caller keeps what was done and
+    refused if a later fetch raises.
+    """
+    summary = {} if summary is None else summary
+    summary.update(
+        {
+            "pdfs_found": 0,
+            "pdfs_fetched": 0,
+            "pdfs_skipped": 0,
+            "errors": [],
+            "refused": [],
+            "shrink_accepted": [],
+        }
+    )
     index = fetch(INDEX_URL)
-    hashes = known_hashes(SOURCE)
-    if index.sha256 in hashes and not force:
+    hashes = known_hashes(SOURCE, base_dir=RAW_DIR)
+    held_index = [
+        p for p in list_snapshots(SOURCE, base_dir=RAW_DIR) if p.suffix.lower() == ".html"
+    ]
+    reason, accepted = _check_fetched(
+        INDEX_UNIT,
+        _judge_index(index.text, index.final_url),
+        held_index,
+        _index_judge(),
+        accept_shrink=accept_shrink,
+        summary=summary,
+    )
+    if reason is not None:
+        _refuse(summary, INDEX_UNIT, reason, index, held=bool(held_index))
+        return summary
+    if index.sha256 in hashes and not force and not accepted:
         log.info("index page unchanged (sha256 %s), not re-snapshotted", index.sha256[:12])
     else:
-        write_snapshot(SOURCE, index, "html", extra_meta={"role": "index"})
+        meta = {"role": "index", **({"shrink_accepted": True} if accepted else {})}
+        write_snapshot(SOURCE, index, "html", base_dir=RAW_DIR, extra_meta=meta)
         hashes.add(index.sha256)
     urls = discover_pdf_urls(index.text, index.final_url)
     summary["pdfs_found"] = len(urls)
     log.info("found %d linked PDFs", len(urls))
+    held_docs, _ = pdf_documents(RAW_DIR)
+    held = _HeldPdfs()
+    archived = _archived_by_sha256()
     for url in urls:
         try:
             doc = fetch(url)
@@ -154,16 +225,35 @@ def fetch_all(force: bool = False) -> dict:
             log.warning("could not fetch %s: %s", url, exc)
             summary["errors"].append(f"{url}: {exc}")
             continue
+        copies = list(reversed(held_docs.get(url, [])))  # this document's copies, oldest first
         if not doc.content.startswith(b"%PDF"):
-            log.warning("not a PDF, skipped: %s", url)
-            summary["errors"].append(f"{url}: response was not a PDF")
+            # Checked first, as before: a page served in place of a PDF can match an archived index
+            # page byte for byte.
+            _refuse(summary, url, NOT_A_PDF, doc, held=bool(copies))
             continue
-        if doc.sha256 in hashes and not force:
+        # Bytes already archived are judged as that file (held caches it for the shrink check), so
+        # an unchanged document is read once here; new bytes are judged as a download.
+        same = None if force else archived.get(doc.sha256)
+        reason, accepted = _check_fetched(
+            url,
+            held.rows(same) if same is not None else _download_rows(doc.content),
+            copies,
+            held.rows,
+            accept_shrink=accept_shrink,
+            summary=summary,
+        )
+        if reason is not None:
+            _refuse(summary, url, reason, doc, held=bool(copies))
+            continue
+        if doc.sha256 in hashes and not force and not accepted:
             summary["pdfs_skipped"] += 1
             log.info("already held (sha256 %s): %s", doc.sha256[:12], url)
             continue
-        write_pdf_snapshot(doc, slug_from_url(url))
+        path = write_pdf_snapshot(
+            doc, slug_from_url(url), extra_meta={"shrink_accepted": True} if accepted else None
+        )
         hashes.add(doc.sha256)
+        archived[doc.sha256] = path
         summary["pdfs_fetched"] += 1
     return summary
 
@@ -761,23 +851,318 @@ def slug_of_snapshot(path: Path) -> str:
     return re.sub(r"^\d{4}-\d{2}-\d{2}T\d{4,6}Z(?:-\d+)?-?", "", path.stem)
 
 
-def _parse_snapshot(path: Path, root: Path, summary: dict) -> list[dict] | None:
-    """Rows of one snapshot, or None if it raised or yielded no rows. Records it in by_file."""
+# ---------------------------------------------------------------------------
+# Snapshot safety: which fetched pages may be archived, which archived copies may be parsed
+# (scrapers/common.py)
+# ---------------------------------------------------------------------------
+
+# Two kinds of unit. The index page is checked before it is archived, and its links are followed
+# only when it passes; it is never parsed for rows. Each linked PDF is a unit of its own, a document
+# identified by its exact URL (document_key): it is checked before it is archived, and the copy of
+# it that is parsed is its newest usable one.
+#
+# Markers verified on every genuine snapshot in data/raw/nsw-enforcement/ (the index pages of
+# 2026-10-29 and 2026-12-09, and the 21 PDFs of 2026-10-29):
+# - Index page: its <title> or an <h1> names the published enforcement actions register (the
+#   wording changed when the page moved to www.nsw.gov.au between the two captures, from "Register
+#   of published enforcement actions" to "Published enforcement actions register"); the page ends with
+#   </html>; and it links quarterly PDFs whose file names give a period label (22 and 20 links,
+#   every one of them with a label). A genuine index page cannot link none: the register is the
+#   list of its quarterly files, so a page that links none gives the parser nothing to read.
+# - PDF: it starts with %PDF; a table in it has the "Service ID" or "Provider ID" column heading
+#   that read_pdf_records looks for (is_header_row); and the parser reads at least one row from it.
+#   Three genuine files hold a single row, so the floor is one row, never a byte size (genuine files
+#   run from 50 KB to 1.3 MB). No genuine file has held no rows, and a file with none has always
+#   been a failed parse here, so a file with nothing to report would be refused and reported, which
+#   loses no row. A download must also end with the end-of-file marker: %%EOF in its last 1,024
+#   bytes, where PDF readers look for it (every genuine file ends with it).
+
+INDEX_UNIT = "index page"
+# Why a page or file is not used: fixed phrases, never page text (a page can name individuals).
+# A page or file that is not the register at all (a bot check, an error page, another file) ...
+NOT_REGISTER_PAGE = "not the register page: no register title or heading"
+NOT_A_PDF = "not a register PDF: not a PDF file"
+NOT_REGISTER_PDF = "not a register PDF: no Service ID or Provider ID column heading"
+# ... is told apart from a register page or PDF that is cut short or that the parser cannot read.
+INDEX_CUT_SHORT = "register page cut short: no closing html tag"
+NO_QUARTERLY_PDF = "register page the parser cannot read: no linked quarterly PDF"
+PDF_CUT_SHORT = "register PDF cut short: no end-of-file marker"
+PDF_NO_ROWS = "register PDF the parser cannot read: no rows"
+PDF_UNREADABLE = "PDF could not be read"  # then the exception's type name, never its message
+
+_TITLE_OR_H1 = re.compile(r"<(title|h1)\b[^>]*>(.*?)</\1\s*>", re.IGNORECASE | re.DOTALL)
+_TAG = re.compile(r"<[^>]+>")
+_EOF_WINDOW = 1024
+
+
+def quarterly_pdf_urls(index_html: str, base_url: str = INDEX_URL) -> list[str]:
+    """The linked PDFs whose file names give a period label (period_label_from_slug): the
+    register's quarterly files. Every PDF linked from both archived index pages is one."""
+    return [
+        url
+        for url in discover_pdf_urls(index_html, base_url)
+        if period_label_from_slug(slug_from_url(url))
+    ]
+
+
+def _names_the_register(index_html: str) -> bool:
+    """True when the page's <title> or an <h1> names the published enforcement actions register."""
+    for m in _TITLE_OR_H1.finditer(index_html):
+        words = " ".join(html.unescape(_TAG.sub(" ", m.group(2))).casefold().split())
+        if "published enforcement actions" in words and "register" in words:
+            return True
+    return False
+
+
+def _judge_index(index_html: str, base_url: str = INDEX_URL) -> tuple[str | None, int]:
+    """(index_page_problem's reason, the number of quarterly PDFs the page links)."""
+    if not _names_the_register(index_html):
+        return NOT_REGISTER_PAGE, 0
+    if not common.ends_with_closing_html(index_html):
+        return INDEX_CUT_SHORT, 0
+    links = len(quarterly_pdf_urls(index_html, base_url))
+    if not links:
+        return NO_QUARTERLY_PDF, 0
+    return None, links
+
+
+def index_page_problem(index_html: str, base_url: str = INDEX_URL) -> str | None:
+    """Why `index_html` cannot be used as the register's index page, as a short fixed phrase, or
+    None.
+
+    "not the register page" means no <title> or <h1> names the register. "register page cut short"
+    and "register page the parser cannot read" mean the page names the register but has no closing
+    html tag, or links no PDF whose file name gives a period label (the register's documents are
+    found only through those links). Pure: it reads and judges, and never writes or logs."""
+    return _judge_index(index_html, base_url)[0]
+
+
+def _file_head(path: Path) -> bytes:
+    with path.open("rb") as fh:
+        return fh.read(5)
+
+
+def _register_heading_found(source: Path | bytes) -> bool:
+    """True when a table in the PDF has the register's "Service ID" or "Provider ID" column
+    heading, found as read_pdf_records finds it (is_header_row). Read only for a file that gave no
+    rows, to tell a register PDF the parser cannot read from a file that is not the register."""
+    import pdfplumber
+
+    try:
+        with pdfplumber.open(io.BytesIO(source) if isinstance(source, bytes) else source) as pdf:
+            return any(
+                len(row) >= 2 and is_header_row(row)
+                for page in pdf.pages
+                for table in page.extract_tables()
+                for row in table
+            )
+    except Exception:  # read_pdf_records opened it; a failure here proves nothing either way
+        return False
+
+
+def _judge_pdf(source: Path | bytes) -> tuple[str | None, tuple[list[RawRecord], dict] | None]:
+    """(pdf_problem's reason, what read_pdf_records read from the file if it read it). `source` is
+    an archived file or fetched bytes. Never raises, never writes, never logs."""
+    try:
+        head = source[:5] if isinstance(source, bytes) else _file_head(source)
+    except OSError as exc:
+        return f"{PDF_UNREADABLE} ({type(exc).__name__})", None
+    if not head.startswith(b"%PDF"):
+        return NOT_A_PDF, None
+    try:
+        read = read_pdf_records(io.BytesIO(source) if isinstance(source, bytes) else source)
+    except Exception as exc:  # a corrupt or truncated file is a problem, not a crash
+        return f"{PDF_UNREADABLE} ({type(exc).__name__})", None
+    if read[0]:
+        return None, read
+    return (PDF_NO_ROWS if _register_heading_found(source) else NOT_REGISTER_PDF), read
+
+
+def _judge_download(content: bytes) -> tuple[str | None, tuple[list[RawRecord], dict] | None]:
+    """_judge_pdf for fetched bytes, which must also end with the end-of-file marker."""
+    if content.startswith(b"%PDF") and b"%%EOF" not in content[-_EOF_WINDOW:]:
+        return PDF_CUT_SHORT, None
+    return _judge_pdf(content)
+
+
+def _download_rows(content: bytes) -> tuple[str | None, int]:
+    reason, read = _judge_download(content)
+    return reason, (len(read[0]) if read else 0)
+
+
+def pdf_problem(source: Path | bytes, *, download: bool = False) -> str | None:
+    """Why a file cannot be used as a copy of a register document, as a short fixed phrase, or None.
+
+    "not a register PDF" means the file is not a PDF, or no table in it has the register's
+    "Service ID" or "Provider ID" column heading. "register PDF the parser cannot read" means the
+    heading is there but the parser reads no row. "PDF could not be read" means the parser raised
+    (a corrupt or truncated file). `source` is an archived file or fetched bytes. download=True is
+    for fetched bytes before they are archived: the file must also end with the end-of-file marker,
+    or it is "register PDF cut short" (an archived copy is judged by what the parser reads from it).
+    Pure: it reads and judges, and never writes or logs."""
+    if download:
+        return _judge_download(source if isinstance(source, bytes) else source.read_bytes())[0]
+    return _judge_pdf(source)[0]
+
+
+def _index_judge() -> Callable[[Path], tuple[str | None, int]]:
+    """_judge_index for archived index pages (base URL from the sidecar), each read at most once."""
+    judged: dict[Path, tuple[str | None, int]] = {}
+
+    def judge(path: Path) -> tuple[str | None, int]:
+        if path not in judged:
+            base = read_meta(path).get("final_url")
+            judged[path] = _judge_index(
+                path.read_bytes().decode("utf-8", errors="replace"),
+                base if isinstance(base, str) and base.strip() else INDEX_URL,
+            )
+        return judged[path]
+
+    return judge
+
+
+class _HeldPdfs:
+    """Judgements of archived PDF copies (_judge_pdf), each file read at most once by one instance:
+    reading every held file takes about 30 seconds. fetch_all and parse_all each keep one, so a
+    fetch-mode run reads a held file that is served again twice; --skip-fetch reads each once."""
+
+    def __init__(self) -> None:
+        self._judged: dict[Path, tuple[str | None, tuple[list[RawRecord], dict] | None]] = {}
+
+    def judge(self, path: Path) -> tuple[str | None, tuple[list[RawRecord], dict] | None]:
+        if path not in self._judged:
+            self._judged[path] = _judge_pdf(path)
+        return self._judged[path]
+
+    def rows(self, path: Path) -> tuple[str | None, int]:
+        reason, read = self.judge(path)
+        return reason, (len(read[0]) if read else 0)
+
+
+def _archived_by_sha256() -> dict[str, Path]:
+    """sha256 (as its sidecar records it) to an archived file of the source with those bytes."""
+    found: dict[str, Path] = {}
+    for path in list_snapshots(SOURCE, base_dir=RAW_DIR):  # oldest first: the newest copy wins
+        sha = read_meta(path).get("sha256")
+        if isinstance(sha, str):
+            found[sha] = path
+    return found
+
+
+def _copy_problem(
+    path: Path, copies: list[Path], judge: Callable[[Path], tuple[str | None, int]]
+) -> str | None:
+    """Why one archived copy of a unit is not usable, or None.
+
+    `copies` are the unit's archived files, oldest first; judge(path) gives (problem or None, row
+    count). A copy is usable when judge finds no problem and its rows are not below the shrink floor
+    of the next older copy that judge accepts (common.shrink_problem), unless its sidecar records
+    "shrink_accepted": true (archived with --accept-shrink). Reads and judges only."""
+    reason, rows = judge(path)
+    if reason is not None:
+        return reason
+    if read_meta(path).get("shrink_accepted") is True:
+        return None
+    for older in reversed(copies[: copies.index(path)]):
+        older_reason, older_rows = judge(older)
+        if older_reason is None:
+            return shrink_problem(rows, older_rows)
+    return None
+
+
+def _select(
+    copies: list[Path], judge: Callable[[Path], tuple[str | None, int]], unit: str
+) -> Path | None:
+    """The newest usable copy of one unit (_copy_problem), by common.newest_usable, or None. Each
+    newer copy skipped is logged and recorded by common.newest_usable. Nothing is written."""
+    return newest_usable(
+        copies, lambda path: _copy_problem(path, copies, judge), source=SOURCE, unit=unit
+    )
+
+
+def _last_good(copies: list[Path], judge: Callable[[Path], tuple[str | None, int]]) -> Path | None:
+    """The copy _select would choose, found without logging or recording a skip: the baseline a
+    fetched page is compared with. parse_all reports the copies it skips when it chooses, so a
+    fetch-mode run does not report the same skip twice."""
+    for path in reversed(copies):
+        try:
+            if _copy_problem(path, copies, judge) is None:
+                return path
+        except Exception:  # as in common.newest_usable: a copy that cannot be judged is not usable
+            continue
+    return None
+
+
+def _check_fetched(
+    unit: str,
+    judged: tuple[str | None, int],
+    held: list[Path],
+    judge: Callable[[Path], tuple[str | None, int]],
+    *,
+    accept_shrink: bool,
+    summary: dict,
+) -> tuple[str | None, bool]:
+    """(why a fetched page is refused, or None; whether a shrink was accepted).
+
+    `judged` is the page's own (problem, rows), where an index page's rows are the quarterly PDFs
+    it links; `held` are the unit's archived copies, oldest first, judged with `judge`. A page with
+    no problem is compared with the unit's last good copy (_last_good) by common.shrink_problem."""
+    reason, rows = judged
+    if reason is not None:
+        return reason, False
+    last_good = _last_good(held, judge)
+    previous = judge(last_good)[1] if last_good is not None else None
+    shrink = shrink_problem(rows, previous)
+    if shrink is None:
+        return None, False
+    if not accept_shrink:
+        return shrink, False
+    log.warning(
+        "%s %s: %d rows against %d in the last good copy; archived (--accept-shrink)",
+        SOURCE,
+        unit,
+        rows,
+        previous,
+    )
+    summary["shrink_accepted"].append(unit)
+    return None, True
+
+
+def _refuse(summary: dict, unit: str, reason: str, fetched: common.Fetched, *, held: bool) -> None:
+    """Report a fetched page that is not archived: one ERROR line (never page text) and an entry in
+    summary["refused"]. `held` says whether a copy of the unit is already archived."""
+    log.error(
+        "%s %s: fetched page refused, not archived: %s "
+        "(HTTP %s, %d bytes, final_url %s, sha256 %s)",
+        SOURCE,
+        unit,
+        reason,
+        fetched.status,
+        len(fetched.content),
+        fetched.final_url,
+        fetched.sha256[:12],
+    )
+    summary["refused"].append({"unit": unit, "reason": reason, "held": held})
+
+
+def _parse_snapshot(
+    path: Path, root: Path, summary: dict, read: tuple[list[RawRecord], dict] | None = None
+) -> list[dict] | None:
+    """Rows of one snapshot, or None if it cannot be used (pdf_problem). Records it in by_file.
+    `read` is what read_pdf_records already read from it (parse_all judges every copy first), so
+    that no file is read twice."""
     meta = read_meta(path)
     slug = slug_of_snapshot(path)
     label = period_label_from_slug(slug)
     if label is None:
         log.warning("no period label derivable from %s", path.name)
-    try:
-        raws, stats = read_pdf_records(path)
-    except Exception as exc:  # a corrupt PDF must not stop the other files
-        log.error("could not parse %s: %s", path.name, exc)
-        summary["by_file"][path.name] = {"error": str(exc)}
-        return None
-    if not raws:
-        log.error("no rows read from %s", path.name)
-        summary["by_file"][path.name] = {"error": "no rows read", **stats}
-        return None
+    if read is None:
+        reason, read = _judge_pdf(path)
+        if reason is not None:
+            log.error("could not parse %s: %s", path.name, reason)
+            summary["by_file"][path.name] = {"error": reason, **(read[1] if read else {})}
+            return None
+    raws, stats = read
     rel = snapshot_rel_path(path, root=root)
     file_rows = [build_row(r, meta=meta, snapshot_rel=rel, period_label=label) for r in raws]
     summary["duplicates"] += mark_duplicates(file_rows)
@@ -794,12 +1179,16 @@ def parse_all(
 ) -> tuple[list[dict], list[Path], dict]:
     """Parse the newest usable snapshot of every document.
 
-    Each document's snapshots are tried newest first. A snapshot that raises, or that yields no
-    rows, is a failed parse; the next older copy is then tried and the fallback is recorded in
-    summary["fallbacks"]. A document with no parsable copy is listed in
+    Each document's copies are judged newest first by common.newest_usable (_select): a copy is
+    unusable when pdf_problem finds a problem (not a register PDF, unreadable, no rows), or when its
+    rows fall below the shrink floor of the next older readable copy (common.shrink_problem) and
+    its sidecar does not record "shrink_accepted": true. The newest usable copy is parsed; each
+    newer copy skipped is listed with its reason in summary["unusable_snapshots"], and the fallback
+    in summary["fallbacks"]. A document with no usable copy is listed in
     summary["failed_documents"] and summary["complete"] is False; the other documents are still
     parsed, as before. A snapshot with no usable sidecar URL is not parsed and not guessed: it is
-    listed in summary["unidentified_snapshots"] and summary["complete"] is False.
+    listed in summary["unidentified_snapshots"] and summary["complete"] is False. Each file is read
+    once.
     """
     rows: list[dict] = []
     parsed: list[Path] = []
@@ -812,6 +1201,7 @@ def parse_all(
         "withheld_provider_names": 0,
         "superseded_snapshots": [],
         "fallbacks": [],
+        "unusable_snapshots": [],
         "failed_documents": [],
         "unidentified_snapshots": [],
         "complete": True,
@@ -824,23 +1214,37 @@ def parse_all(
         log.error("no source URL in the meta sidecar of %s; not parsed", path.name)
         summary["unidentified_snapshots"].append(path.name)
         summary["complete"] = False
-    for doc, versions in docs.items():
+    held = _HeldPdfs()
+    for doc, versions in docs.items():  # versions newest first
+        before = len(skipped_snapshots())
+        chosen = _select(versions[::-1], held.rows, doc)
+        by_name = {p.name: p for p in versions}
         failed: list[str] = []
-        for i, path in enumerate(versions):
-            file_rows = _parse_snapshot(path, root, summary)
-            if file_rows is None:
-                failed.append(path.name)
-                continue
-            used[path] = file_rows
-            superseded.extend(versions[i + 1 :])
-            if failed:
-                log.warning("%s: newer snapshot(s) %s failed, used %s", doc, failed, path.name)
-                summary["fallbacks"].append({"document": doc, "used": path.name, "failed": failed})
-            break
-        else:
+        for skip in skipped_snapshots()[before:]:  # newest first, as newest_usable judged them
+            failed.append(skip["file"])
+            _, read = held.judge(by_name[skip["file"]])
+            summary["by_file"][skip["file"]] = {
+                "error": skip["reason"],
+                **(read[1] if read else {}),
+            }
+            summary["unusable_snapshots"].append(
+                {
+                    "document": doc,
+                    "file": skip["file"],
+                    "reason": skip["reason"],
+                    "used": chosen.name if chosen is not None else None,
+                }
+            )
+        if chosen is None:
             log.error("%s: no snapshot could be parsed (%s)", doc, ", ".join(failed))
             summary["failed_documents"].append({"document": doc, "snapshots": failed})
             summary["complete"] = False
+            continue
+        used[chosen] = _parse_snapshot(chosen, root, summary, held.judge(chosen)[1])
+        superseded.extend(versions[versions.index(chosen) + 1 :])
+        if failed:
+            log.warning("%s: newer snapshot(s) %s unusable, used %s", doc, failed, chosen.name)
+            summary["fallbacks"].append({"document": doc, "used": chosen.name, "failed": failed})
     for path in sorted(superseded):
         log.info("superseded by a newer snapshot of the same document, not parsed: %s", path.name)
         summary["superseded_snapshots"].append(path.name)
@@ -862,19 +1266,52 @@ def parse_all(
 
 
 def provenance_notes(summary: dict) -> str:
-    """Provenance notes for the processed output, including any document not fully parsed."""
+    """Provenance notes for the processed output, including any document not fully parsed and
+    each newer copy skipped as unusable, with its reason (a fixed phrase, never page text)."""
     notes = (
         "NSW Department of Education register of published enforcement actions, CC BY 4.0, "
         "(c) State of New South Wales (Department of Education). legal_references joined with '; '. "
         "Personal provider names withheld; nominated supervisor data not stored."
     )
-    for fb in summary["fallbacks"]:
-        notes += f" Fallback: {fb['document']} parsed from {fb['used']}; failed: {', '.join(fb['failed'])}."
+    # Grouped from the ordered list, not looked up by name: names the URL rule withholds all read
+    # the same, and each file must keep its own reason.
+    fallbacks = [s for s in summary.get("unusable_snapshots", []) if s.get("used") is not None]
+    for (document, used), group in groupby(fallbacks, key=lambda s: (s["document"], s["used"])):
+        skipped = ", ".join(f"{s['file']} ({s['reason']})" for s in group)
+        notes += f" Fallback: {document} parsed from {used}; skipped as unusable: {skipped}."
     for fd in summary["failed_documents"]:
         notes += f" Not parsed: {fd['document']}; no snapshot could be read ({', '.join(fd['snapshots'])})."
     for name in summary["unidentified_snapshots"]:
         notes += f" Not parsed: {name}; no source URL in its meta sidecar, document not identified."
     return notes
+
+
+def refused_notes(fetch_summary: dict) -> str:
+    """Provenance notes for the pages refused at fetch in this run (fetch mode only)."""
+    notes = ""
+    for r in fetch_summary.get("refused") or []:
+        if r["unit"] == INDEX_UNIT:
+            kept = "no linked PDF was fetched; the copies already held were parsed"
+        elif r["held"]:
+            kept = "its last good copy was parsed"
+        else:
+            kept = "no copy of it is held, so its actions are not in this output"
+        notes += f" Refused at fetch, not archived: {r['unit']} ({r['reason']}); {kept}."
+    return notes
+
+
+def unfetched_reasons(fetch_summary: dict) -> list[str]:
+    """Why the register could not be fetched in this run, as fixed phrases (fetch mode only): an
+    error stopped fetching (the index page could not be fetched, most often: an HTTP error or a
+    robots.txt refusal), or not one of the linked PDFs could be fetched. One linked PDF that cannot
+    be fetched while others can is reported in the fetch summary and the log only."""
+    reasons = []
+    if "index_error" in fetch_summary:
+        reasons.append("fetching stopped on an error")
+    found = fetch_summary.get("pdfs_found") or 0
+    if found and len(fetch_summary.get("errors") or []) >= found:
+        reasons.append(f"none of the {found} linked PDFs could be fetched")
+    return reasons
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -884,15 +1321,25 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--force", action="store_true", help="re-snapshot PDFs already held")
     ap.add_argument("--skip-fetch", action="store_true", help="parse existing snapshots only")
+    ap.add_argument(
+        "--accept-shrink",
+        action="store_true",
+        help="archive a fetched PDF with fewer than half the rows of the last good copy of the "
+        "same document (or an index page linking fewer than half the quarterly PDFs), after "
+        "checking on the live register that the actions were really removed",
+    )
     args = ap.parse_args(argv)
 
     fetch_summary: dict = {}
     if not args.skip_fetch:
         try:
-            fetch_summary = fetch_all(force=args.force)
+            fetch_all(force=args.force, accept_shrink=args.accept_shrink, summary=fetch_summary)
         except Exception as exc:
-            log.error("index page fetch failed (%s); parsing snapshots already held", exc)
-            fetch_summary = {"index_error": str(exc)}
+            # fetch_summary keeps what was fetched and refused before the error.
+            log.error("fetch failed (%s); parsing snapshots already held", exc)
+            fetch_summary["index_error"] = str(exc)
+    elif args.accept_shrink:
+        log.warning("--accept-shrink applies to fetched pages only; ignored with --skip-fetch")
     rows, parsed, summary = parse_all()
     if not parsed:
         log.error("no PDF snapshots to parse")
@@ -915,7 +1362,10 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     for row in rows:
         row.pop("_details", None)
-    notes = provenance_notes(summary)
+    unfetched = unfetched_reasons(fetch_summary)
+    notes = provenance_notes(summary) + refused_notes(fetch_summary)
+    for reason in unfetched:
+        notes += f" Not fetched in this run: {reason}; the copies already held were parsed."
     write_processed(
         OUTPUT_NAME,
         rows,
@@ -925,6 +1375,13 @@ def main(argv: list[str] | None = None) -> int:
         notes=notes,
     )
     print(json.dumps(redact_urls_in_obj({"fetch": fetch_summary, "parse": summary}), indent=2))
+    refused = fetch_summary.get("refused") or []
+    problems = [f"{len(refused)} fetched page(s) refused and not archived"] if refused else []
+    problems += unfetched
+    if problems:
+        # Not refreshed in full: the weekly job's Register health step names the register.
+        log.warning("%s: %s; outputs written from the copies held", SOURCE, "; ".join(problems))
+        return EXIT_KEPT_LAST_GOOD
     return 0
 
 

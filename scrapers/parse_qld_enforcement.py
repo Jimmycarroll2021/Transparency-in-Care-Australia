@@ -24,7 +24,16 @@ withhold an entity with an unusual name.
 
 Linked documents are NOT downloaded in this version.
 
-Run: python3 scrapers/parse_qld_enforcement.py [--skip-fetch] [--force]
+Snapshot safety (scrapers/common.py): a fetched page is checked before it is archived. A page that
+is not the register (a bot check, an error page), a register page cut short, or one whose tables
+this parser cannot read (page_problem) is never written to data/raw, and neither is a page with
+fewer than half the rows of the last good copy, unless --accept-shrink is given after checking on
+the live register that the actions were really removed. The snapshot parsed is always the newest
+usable one, so a bad file already on disk is skipped with a warning.
+Exit codes: 0 done; 1 no usable snapshot, nothing written; 3 an interrupted reparse_offline run;
+4 the fetched page was refused and the outputs were written from the last good snapshot.
+
+Run: python3 scrapers/parse_qld_enforcement.py [--skip-fetch] [--force] [--accept-shrink]
 """
 
 from __future__ import annotations
@@ -43,18 +52,23 @@ if __package__ in (None, ""):  # allow `python3 scrapers/parse_qld_enforcement.p
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from scrapers.common import (
+    EXIT_KEPT_LAST_GOOD,
     PROJECT_ROOT,
     RAW_DIR,
     assign_record_ids,
+    ends_with_closing_html,
     ensure_person_names,
     fetch,
     list_snapshots,
     log,
+    newest_usable,
     normalise_pr,
     normalise_se,
     note_withheld_subject,
     printed_fingerprint,
     refuse_if_reparse_incomplete,
+    shrink_problem,
+    skipped_snapshots,
     withhold_free_text,
     withhold_prose_naming_people,
     write_processed,
@@ -771,8 +785,128 @@ def parse_register(
 
 
 # ---------------------------------------------------------------------------
-# Snapshot and run
+# Snapshot safety: which pages may become the usable snapshot (scrapers/common.py)
 # ---------------------------------------------------------------------------
+
+# Markers verified on every genuine snapshot in data/raw/qld-enforcement/ (2026-10-29T0723Z and
+# 2026-12-09T1809Z): the <title> and the <h1> both read "Register of published enforcement
+# actions"; every table on the page follows a year heading and starts with these four column
+# headings, in this order; every row has four cells; and the page ends with </html>. parse_row
+# reads the cells by position and parse_register skips a table whose first row is not the
+# headings, so a swapped, inserted or split column, or a row added above the headings, would
+# misread or drop rows without failing: the headings are checked on every year's table.
+REGISTER_TITLE = "register of published enforcement actions"
+REGISTER_HEADER = (
+    "provider or individual name service name",
+    "date of action",
+    "details",
+    "breaches if applicable",
+)
+_DATE_IN_TEXT = re.compile(r"(?<!\d)\d{1,2}/\d{1,2}/(?:\d{4}|\d{2})(?!\d)")
+
+# Why a page is not used: fixed phrases, never page text (a page can name individuals).
+# A page that is not the register at all (a bot check, an error page, another page) ...
+NOT_REGISTER_PAGE = "not the register page: no register title or heading"
+# ... is told apart from a register page that this parser cannot read in full.
+CUT_SHORT = "register page cut short: no closing html tag"
+NO_REGISTER_TABLE = "register page the parser cannot read: no register table"
+HEADER_CHANGED = (
+    "register page the parser cannot read: a year's table does not start with the four "
+    "column headings it reads by position"
+)
+ROW_CELLS_MISSING = "register page the parser cannot read: a dated row has fewer than four cells"
+NO_ROWS = "register page the parser cannot read: no rows"
+DATES_UNREADABLE = "register page the parser cannot read: most rows have no date it can read"
+SIDECAR_UNREADABLE = "snapshot sidecar could not be read"
+
+BASE_NOTES = (
+    "Queensland register prints no SE-/PR- numbers. Individual names are withheld "
+    "(provider_name null). legal_references is a JSON array. linked_documents is an "
+    "extra column. Linked documents were not downloaded."
+)
+
+
+def _header_words(text: str) -> str:
+    """A column heading as its lower-case words (case, spacing and punctuation ignored)."""
+    return " ".join(re.findall(r"[a-z]+", text.casefold()))
+
+
+def _data_row_cells(table):
+    """The cells of each row of a register table that parse_row turns into a record. Mirrors
+    parse_row's two skips (fewer than four cells; name and date cells both empty) without
+    parsing the row, so judging a page logs nothing and adds no name to the in-memory set."""
+    for tr in table.find_all("tr")[1:]:
+        cells = tr.find_all(["td", "th"])
+        if len(cells) >= 4 and (pieces(cells[0]) or clean(cells[1].get_text(" "))):
+            yield cells
+
+
+def _starts_year(table) -> bool:
+    """True for the first table after a year heading: that year's table on the register page."""
+    heading = table.find_previous(["h1", "h2", "h3", "h4", "h5"])
+    return bool(
+        heading is not None
+        and re.fullmatch(r"(19|20)\d{2}", clean(heading.get_text(" ")))
+        and heading.find_next("table") is table
+    )
+
+
+def _table_problem(table) -> str | None:
+    """Why the parser cannot read every action in one table of the page, or None."""
+    if not _is_register_table(table):
+        # parse_register skips this table. It must not be a year's table, or that year's rows
+        # are lost without an error (a row added above the headings, a renamed heading).
+        if _starts_year(table) or "date of action" in clean(table.get_text(" ")).lower():
+            return HEADER_CHANGED
+        return None
+    cells = table.find("tr").find_all(["td", "th"])
+    if tuple(_header_words(c.get_text(" ")) for c in cells) != REGISTER_HEADER:
+        return HEADER_CHANGED
+    for tr in table.find_all("tr")[1:]:
+        # parse_row skips a row with fewer than four cells, with only a warning.
+        if len(tr.find_all(["td", "th"])) < 4 and _DATE_IN_TEXT.search(clean(tr.get_text(" "))):
+            return ROW_CELLS_MISSING
+    return None
+
+
+def _judge_page(html: str) -> tuple[str | None, int]:
+    """(page_problem's reason, the number of rows parse_register reads from the page)."""
+    soup = BeautifulSoup(html, "lxml")
+    marks = [soup.title, *soup.find_all("h1")]
+    if not any(
+        m is not None and REGISTER_TITLE in clean(m.get_text(" ")).casefold() for m in marks
+    ):
+        return NOT_REGISTER_PAGE, 0
+    if not ends_with_closing_html(html):
+        return CUT_SHORT, 0
+    every_table = soup.find_all("table")
+    tables = [t for t in every_table if _is_register_table(t)]
+    if not tables:
+        return NO_REGISTER_TABLE, 0
+    for table in every_table:
+        reason = _table_problem(table)
+        if reason is not None:
+            return reason, 0
+    dates = [clean(cells[1].get_text(" ")) for t in tables for cells in _data_row_cells(t)]
+    # Rows are required. A genuine register page has never had none (69 rows in nine year tables
+    # on 2026-10-29, 73 on 2026-12-09), and the collector has always refused a page that gave no
+    # rows: a register emptied of every action needs the owner's check before it is published.
+    if not dates:
+        return NO_ROWS, 0
+    if sum(1 for d in dates if parse_date(d)[0]) * 2 < len(dates):
+        return DATES_UNREADABLE, len(dates)
+    return None, len(dates)
+
+
+def page_problem(html: str) -> str | None:
+    """Why `html` cannot be used as the register page, as a short fixed phrase, or None.
+
+    "not the register page" means the register's title or heading is missing; "register page cut
+    short" and "register page the parser cannot read" mean the page is the register but has no
+    closing html tag, no register table, a year's table without the four column headings in
+    order, a dated row with fewer than four cells, no rows, or mostly unreadable dates.
+    Pure: it reads and judges, and never writes or logs."""
+    return _judge_page(html)[0]
 
 
 def _snapshot_meta(path: Path) -> dict:
@@ -780,34 +914,161 @@ def _snapshot_meta(path: Path) -> dict:
     return json.loads(meta_path.read_text()) if meta_path.exists() else {}
 
 
+def _sidecar(path: Path) -> dict | None:
+    """A snapshot's sidecar: {} when there is none (as before), None when it cannot be read."""
+    try:
+        meta = _snapshot_meta(path)
+    except (OSError, ValueError):
+        return None
+    return meta if isinstance(meta, dict) else None
+
+
+def select_snapshot(candidates: list[Path]) -> tuple[Path | None, int, list[dict[str, str]]]:
+    """(newest usable snapshot or None, its row count, the newer snapshots skipped as unusable).
+
+    `candidates` are oldest first. A snapshot is usable when page_problem finds nothing, its
+    sidecar can be read, and its rows are not below the shrink floor of the next older snapshot
+    that passes page_problem, unless its sidecar records "shrink_accepted": true (archived with
+    --accept-shrink). Each skipped file is logged and recorded by common.newest_usable. Nothing is
+    written; each file is read and judged at most once."""
+    judged: dict[Path, tuple[str | None, int]] = {}
+
+    def judge(path: Path) -> tuple[str | None, int]:
+        if path not in judged:
+            try:
+                judged[path] = _judge_page(path.read_text(encoding="utf-8", errors="replace"))
+            except Exception as exc:  # an unreadable file is a problem, not a crash
+                judged[path] = (f"could not be parsed ({type(exc).__name__})", 0)
+        return judged[path]
+
+    def problem(path: Path) -> str | None:
+        reason, rows = judge(path)
+        if reason is not None:
+            return reason
+        meta = _sidecar(path)
+        if meta is None:
+            return SIDECAR_UNREADABLE
+        if meta.get("shrink_accepted") is True:
+            return None
+        for older in reversed(candidates[: candidates.index(path)]):
+            older_reason, older_rows = judge(older)
+            if older_reason is None:
+                return shrink_problem(rows, older_rows)
+        return None
+
+    already = len(skipped_snapshots())
+    chosen = newest_usable(candidates, problem, source=SOURCE)
+    skipped = [s for s in skipped_snapshots()[already:] if s["source"] == SOURCE]
+    return chosen, (judge(chosen)[1] if chosen is not None else 0), skipped
+
+
+# ---------------------------------------------------------------------------
+# Snapshot and run
+# ---------------------------------------------------------------------------
+
+
 def main(argv: list[str] | None = None) -> int:
     if refuse_if_reparse_incomplete():  # an interrupted reparse_offline run (Codex round 5)
         return 3
     ensure_person_names()  # in-memory names for the prose rule (Codex round 3)
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--skip-fetch", action="store_true", help="parse the newest local snapshot")
+    ap.add_argument(
+        "--skip-fetch", action="store_true", help="parse the newest usable local snapshot"
+    )
     ap.add_argument("--force", action="store_true", help="archive even if the page is unchanged")
+    ap.add_argument(
+        "--accept-shrink",
+        action="store_true",
+        help="archive a fetched page with fewer than half the rows of the last good copy, after "
+        "checking on the live register that the actions were really removed",
+    )
     args = ap.parse_args(argv)
 
+    outcome = 0
+    extra_notes: list[str] = []
+    snaps = [p for p in list_snapshots(SOURCE, base_dir=RAW_DIR) if p.suffix == ".html"]
     if args.skip_fetch:
-        snaps = [p for p in list_snapshots(SOURCE) if p.suffix == ".html"]
+        if args.accept_shrink:
+            log.warning("--accept-shrink applies to a fetched page only; ignored with --skip-fetch")
         if not snaps:
             log.error("no local snapshot under data/raw/%s", SOURCE)
             return 1
-        path = snaps[-1]
+        path, _, skipped = select_snapshot(snaps)
+        if path is None:
+            log.error("no usable local snapshot under data/raw/%s; nothing written", SOURCE)
+            return 1
         captured_at = _snapshot_meta(path).get("fetched_at", "")
     else:
         fetched = fetch(INDEX_URL)
-        path = None
-        if not args.force:
-            for meta in sorted((RAW_DIR / SOURCE).glob("*.html.meta.json")):
-                if json.loads(meta.read_text()).get("sha256") == fetched.sha256:
-                    path = Path(str(meta)[: -len(".meta.json")])
-            if path:
-                log.info("page unchanged since %s; reusing that snapshot", path.name)
-        if path is None:
-            path = write_snapshot(SOURCE, fetched, "html")
-        captured_at = fetched.fetched_at
+        # Judged before anything is written: a page with a problem never reaches data/raw.
+        try:
+            reason, new_rows = _judge_page(fetched.text)
+        except Exception as exc:  # a page the parser cannot read is refused, not a crash
+            reason, new_rows = f"could not be parsed ({type(exc).__name__})", 0
+        last_good, last_rows, skipped = select_snapshot(snaps)
+        shrink_accepted = False
+        if reason is None:
+            shrink = shrink_problem(new_rows, last_rows if last_good is not None else None)
+            if shrink and args.accept_shrink:
+                log.warning("%s register page: %s; archived (--accept-shrink)", SOURCE, shrink)
+                shrink_accepted = True
+            elif shrink:
+                reason = shrink
+        if reason is None:
+            # A page about to be archived must also parse without an error: once archived it is
+            # the newest usable snapshot, and every --skip-fetch run (reparse_offline) would stop
+            # on it. Parsed only here, so it notes no name the output parse would not note.
+            try:
+                parse_register(fetched.text, page_url=INDEX_URL)
+            except Exception as exc:
+                reason = f"could not be parsed ({type(exc).__name__})"
+        if reason is not None:
+            log.error(
+                "%s register page: fetched page refused, not archived: %s "
+                "(HTTP %s, %d bytes, final_url %s, sha256 %s)",
+                SOURCE,
+                reason,
+                fetched.status,
+                len(fetched.content),
+                fetched.final_url,
+                fetched.sha256[:12],
+            )
+            if last_good is None:
+                log.error("no usable local snapshot under data/raw/%s; nothing written", SOURCE)
+                return 1
+            log.warning("%s: keeping the last good snapshot %s", SOURCE, last_good.name)
+            extra_notes.append(
+                f"The page fetched at {fetched.fetched_at} was refused and not archived "
+                f"({reason}); the last good snapshot was used."
+            )
+            path, outcome = last_good, EXIT_KEPT_LAST_GOOD
+            captured_at = _snapshot_meta(path).get("fetched_at", "")
+        else:
+            skipped = []  # the fetched page is the newest copy: no newer snapshot was passed over
+            path = None
+            # A shrink accepted now is archived as a new snapshot, so its sidecar records it.
+            if not args.force and not shrink_accepted:
+                for snap in snaps:
+                    meta = _sidecar(snap)
+                    if meta and meta.get("sha256") == fetched.sha256:
+                        path = snap
+                if path:
+                    log.info("page unchanged since %s; reusing that snapshot", path.name)
+            if path is None:
+                path = write_snapshot(
+                    SOURCE,
+                    fetched,
+                    "html",
+                    base_dir=RAW_DIR,
+                    extra_meta={"shrink_accepted": True} if shrink_accepted else None,
+                )
+            captured_at = fetched.fetched_at
+    if skipped:
+        extra_notes.append(
+            "Newer snapshots skipped as unusable: "
+            + "; ".join(f"{s['file']} ({s['reason']})" for s in skipped)
+            + "."
+        )
 
     rel = str(path.relative_to(PROJECT_ROOT))
     rows = parse_register(
@@ -830,15 +1091,11 @@ def main(argv: list[str] | None = None) -> int:
         FIELDNAMES,
         raw_inputs=[path],
         schema=SCHEMA_PATH,
-        notes=(
-            "Queensland register prints no SE-/PR- numbers. Individual names are withheld "
-            "(provider_name null). legal_references is a JSON array. linked_documents is an "
-            "extra column. Linked documents were not downloaded."
-        ),
+        notes=" ".join([BASE_NOTES, *extra_notes]),
     )
     withheld = sum(1 for r in rows if INDIVIDUAL_NOTE in (r["notes"] or ""))
     log.info("%d rows parsed, %d with an individual subject (name withheld)", len(rows), withheld)
-    return 0
+    return outcome
 
 
 if __name__ == "__main__":

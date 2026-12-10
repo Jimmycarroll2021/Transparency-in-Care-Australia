@@ -15,7 +15,22 @@ Outputs:
 - data/processed/sa-enforcement-actions.csv (one row per published action per service or provider)
 - data/processed/sa-enforcement-yearly-counts.csv (summary table by financial year, the denominator)
 
-Run: python3 scrapers/parse_sa_enforcement.py [--force] [--skip-fetch]
+Snapshot safety (scrapers/common.py), page by page (the copyright page, the current page, the
+historical index and each year page): a fetched page is checked before it is archived. A page that
+is not the page asked for (a bot check, an error page, a year address serving another page), a
+page cut short, or one this parser cannot read (page_problem) is never written to data/raw, and
+neither is a register page with fewer than half the action entries of its last good copy, unless
+--accept-shrink is given after checking on the live register that the actions were really removed.
+The snapshot parsed for each page is always its newest usable one, so a bad file already on disk
+is skipped with a warning and named in the provenance notes. If the historical index is refused,
+the year pages its last good snapshot links to are fetched; if the copyright page is refused, the
+licence note comes from its last good snapshot.
+Exit codes: 0 done (with --skip-fetch also when a bad file was skipped); 1 no usable snapshot,
+nothing written (or the copyright, current or index page could not be fetched at all); 3 an
+interrupted reparse_offline run; 4 a fetched page was refused and the outputs were written from
+the last good snapshots.
+
+Run: python3 scrapers/parse_sa_enforcement.py [--force] [--skip-fetch] [--accept-shrink]
 """
 
 from __future__ import annotations
@@ -25,6 +40,7 @@ import csv
 import json
 import re
 import sys
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
@@ -37,6 +53,7 @@ if __package__ in (None, ""):  # allow `python3 scrapers/parse_sa_enforcement.py
 
 from scrapers import common
 from scrapers.common import (
+    EXIT_KEPT_LAST_GOOD,
     PROCESSED_DIR,
     PROJECT_ROOT,
     RAW_DIR,
@@ -50,12 +67,15 @@ from scrapers.common import (
     fetch,
     known_hashes,
     log,
+    newest_usable,
     normalise_pr,
     normalise_se,
     note_withheld_subject,
     printed_fingerprint,
     record_hash,
     refuse_if_reparse_incomplete,
+    shrink_problem,
+    skipped_snapshots,
     utc_stamp,
     withhold_free_text,
     withhold_prose_naming_people,
@@ -336,27 +356,8 @@ def write_named_snapshot(label: str, fetched: Fetched, *, extra_meta: dict | Non
     return path
 
 
-def latest_snapshots() -> dict[str, tuple[Path, dict]]:
-    """{page_slug: (html path, meta)} using the newest snapshot of each page."""
-    out: dict[str, tuple[Path, dict]] = {}
-    directory = RAW_DIR / SOURCE
-    if not directory.exists():
-        return out
-    for meta_path in sorted(directory.glob("*.html.meta.json")):
-        try:
-            meta = json.loads(meta_path.read_text())
-        except json.JSONDecodeError:
-            continue
-        slug = meta.get("page_slug")
-        html_path = meta_path.with_name(meta_path.name.removesuffix(".meta.json"))
-        if slug and slug.isdigit() and html_path.exists():
-            # Snapshot taken before slugs came from the canonical link: fix the slug on read.
-            slug = canonical_slug(html_path.read_text(encoding="utf-8", errors="replace")) or slug
-        if slug and html_path.exists():
-            prior = out.get(slug)
-            if prior is None or meta.get("fetched_at", "") >= prior[1].get("fetched_at", ""):
-                out[slug] = (html_path, meta)
-    return out
+# The newest usable snapshot of each page (latest_snapshots) and the fetch run (collect) are in
+# "Snapshot safety" below, after the parsing they rely on.
 
 
 def licence_note_from(copyright_html: str | None) -> str:
@@ -377,59 +378,6 @@ def licence_note_from(copyright_html: str | None) -> str:
 def table_last_updated(html: str) -> str | None:
     m = re.search(r"Table last updated:\s*([^<]{3,40})", html)
     return clean(m.group(1)) if m else None
-
-
-def collect(*, force: bool) -> tuple[list[str], list[str]]:
-    """Fetch the current page, the historical index and every year page.
-
-    Returns (PDF URLs found, page URLs that could not be fetched).
-    """
-    copyright_page = fetch(COPYRIGHT_URL)
-    licence = licence_note_from(copyright_page.text)
-    pdfs: list[str] = []
-
-    def store(slug: str, page: Fetched, **extra: object) -> None:
-        hashes = known_hashes(SOURCE)
-        if force or page.sha256 not in hashes:
-            write_named_snapshot(slug, page, extra_meta={"licence_note": licence, **extra})
-        else:
-            log.info("%s unchanged (sha256 %s), no new snapshot", slug, page.sha256[:12])
-
-    store(COPYRIGHT_SLUG, copyright_page)
-    current = fetch(CURRENT_URL)
-    store(CURRENT_SLUG, current, table_last_updated=table_last_updated(current.text))
-    pdfs.extend(discover_pdf_links(current.text, current.final_url))
-
-    index = fetch(HISTORICAL_INDEX_URL)
-    store(HISTORICAL_INDEX_SLUG, index)
-    try:
-        sitemap_xml = fetch(SITEMAP_URL, retries=0).text
-    except (httpx.HTTPError, RobotsDisallowed) as exc:
-        log.warning("sitemap.xml not available (%s); using index link text only", exc)
-        sitemap_xml = None
-    urls = discover_historical(index.text, sitemap_xml)
-    log.info("found %d historical page links", len(urls))
-    seen_slugs: set[str] = set()
-    failed: list[str] = []
-    for url in urls:
-        try:
-            page = fetch(url, retries=0)
-        except (httpx.HTTPError, RobotsDisallowed) as exc:
-            log.warning("could not fetch %s: %s", url, str(exc).splitlines()[0])
-            failed.append(url)
-            continue
-        slug = canonical_slug(page.text) or slug_for(page.final_url)
-        if not slug.startswith("historical-compliance-action"):
-            log.warning("%s is not a historical compliance action page (%s); skipped", url, slug)
-            failed.append(url)
-            continue
-        if slug in seen_slugs:
-            log.info("%s is the same page as an already fetched one (%s)", url, slug)
-            continue
-        seen_slugs.add(slug)
-        store(slug, page, discovered_from=url)
-        pdfs.extend(u for u in discover_pdf_links(page.text, page.final_url) if u not in pdfs)
-    return pdfs, failed
 
 
 # ---------------------------------------------------------------------------
@@ -950,6 +898,18 @@ def parse_count(raw: str) -> int | None:
     return None
 
 
+def count_table_heads(table: Tag) -> list[str] | None:
+    """The header cells of the summary count table ('Type', then one per period), or None when
+    `table` is not that table."""
+    first = table.find("tr")
+    if first is None:
+        return None
+    heads = [clean(c.get_text(" ")) for c in first.find_all(["th", "td"])]
+    if not heads or heads[0].lower() != "type" or len(heads) < 2:
+        return None
+    return heads
+
+
 def parse_counts(
     html: str,
     *,
@@ -961,11 +921,8 @@ def parse_counts(
     soup = BeautifulSoup(html, "lxml")
     out: list[dict] = []
     for table in soup.find_all("table"):
-        first = table.find("tr")
-        if first is None:
-            continue
-        heads = [clean(c.get_text(" ")) for c in first.find_all(["th", "td"])]
-        if not heads or heads[0].lower() != "type" or len(heads) < 2:
+        heads = count_table_heads(table)
+        if heads is None:
             continue
         for tr in table.find_all("tr")[1:]:
             cells = tr.find_all(["td", "th"])
@@ -989,6 +946,425 @@ def parse_counts(
                     }
                 )
     return out
+
+
+# ---------------------------------------------------------------------------
+# Snapshot safety: which pages may become a usable snapshot (scrapers/common.py)
+# ---------------------------------------------------------------------------
+
+# Each page is its own unit, named by its page_slug: the copyright page, the current page, the
+# historical index and each historical year page. Snapshots of one page share the slug.
+YEAR_PREFIX = "historical-compliance-action-"
+
+# Why a page is not used: short fixed phrases, never page text (a page can name individuals).
+# A page that is not the page asked for (a bot check, an error page, a year address that serves
+# another year or the index) ...
+NOT_REGISTER_PAGE = "not the register page: no canonical link or heading naming this page"
+OTHER_PAGE = "not the register page: its canonical link names another page"
+# ... is told apart from the page asked for that this parser cannot read in full.
+CUT_SHORT = "register page cut short: no closing html tag"
+NO_BODY = "register page the parser cannot read: no page body"
+NO_COUNT_TABLE = "register page the parser cannot read: no summary count table"
+NO_COUNT_ROWS = "register page the parser cannot read: no rows in the summary count table"
+NO_ACTIONS = "register page the parser cannot read: no action entries"
+NO_YEAR_LINKS = "register page the parser cannot read: the index links to no year page"
+NO_RIGHTS_WORDING = "register page the parser cannot read: no 'All rights reserved' wording"
+NOT_READ = "not a page this collector reads"
+SIDECAR_INCOMPLETE = "snapshot sidecar has no url or fetched_at"
+
+# Every genuine page ends with </html> and a newline (checked on all 35 snapshots of 2026-10-29
+# and 2026-12-09). A comment after it is allowed (common.ends_with_closing_html).
+
+
+def is_register_page(slug: str) -> bool:
+    """A page whose actions are parsed: the current page or a historical year page."""
+    return slug == CURRENT_SLUG or slug.startswith(YEAR_PREFIX)
+
+
+def is_read_page(slug: str) -> bool:
+    """A page this collector reads: a register page, the historical index or the copyright page.
+    (Pages saved under a /node/NNN slug before slugs came from the canonical link are not.)"""
+    return is_register_page(slug) or slug in NON_DATA_SLUGS
+
+
+def _canonical_segment(slug: str) -> str:
+    """The last path segment of the canonical link on every genuine copy of the page `slug`."""
+    return slug_for(HISTORICAL_INDEX_URL) if slug == HISTORICAL_INDEX_SLUG else slug
+
+
+def _words(text: str | None) -> list[str]:
+    """The lower-case words of a heading: dashes, spacing and punctuation ignored."""
+    return re.findall(r"[a-z0-9]+", fold_dashes(clean(text)).casefold())
+
+
+def _heading_words(slug: str) -> list[str]:
+    """The words of the page's own h1 and title, as every genuine copy prints them: 'Current
+    compliance action', 'Historical compliance action' (the index), 'Copyright & disclaimer' and
+    'Historical compliance action: 2021'. The 2022-23 page prints no year in its heading, so
+    without a canonical link it is not recognised."""
+    if slug == CURRENT_SLUG:
+        return _words("Current compliance action")
+    if slug == HISTORICAL_INDEX_SLUG:
+        return _words("Historical compliance action")
+    if slug == COPYRIGHT_SLUG:
+        return _words("Copyright & disclaimer")
+    return _words(period_label_for(slug))
+
+
+def _names_this_page(soup: BeautifulSoup, slug: str) -> str | None:
+    """None when `soup` is the page `slug`, else why it is not. The canonical link decides when
+    there is one (a year page's slug has always come from it): it must name this page, so a year
+    address that serves another year or the index is refused. A page without one (no genuine
+    copy lacks it) must carry this page's own heading as its h1 or title."""
+    link = soup.find("link", rel="canonical")
+    if link is not None and link.get("href"):
+        segment = slug_for(str(link["href"]))  # a trailing slash or another parent path is fine
+        return None if segment.casefold() == _canonical_segment(slug).casefold() else OTHER_PAGE
+    heading = _heading_words(slug)
+    if any(_words(h.get_text(" ")) == heading for h in soup.find_all("h1")):
+        return None
+    if soup.title is not None and _words(soup.title.get_text(" ")) == heading:
+        return None
+    return NOT_REGISTER_PAGE
+
+
+def count_action_entries(body: Tag) -> int:
+    """The number of rows parse_actions gives for a page body: one per action section. Counted
+    without parsing the sections, so that judging a page notes no name in memory (parse_actions
+    notes each withheld subject, and reparse_offline collects those names)."""
+    return sum(1 for heading, html in split_sections(body) if is_action_section(heading, html))
+
+
+def judge_page(slug: str, html: str) -> tuple[str | None, int | None]:
+    """(page_problem's reason or None, the rows the shrink guard compares).
+
+    The rows are the action entries of a register page (the rows parse_actions gives), and None
+    for the historical index and the copyright page, which have no rows. Pure: it reads and
+    judges, and never writes, logs or notes a name."""
+    if not is_read_page(slug):
+        return NOT_READ, None
+    soup = BeautifulSoup(html, "lxml")
+    reason = _names_this_page(soup, slug)
+    if reason is not None:
+        return reason, None
+    if not common.ends_with_closing_html(html[-8192:]):
+        return CUT_SHORT, None
+    body = largest_body(soup)
+    if body is None:
+        return NO_BODY, None
+    if slug == COPYRIGHT_SLUG:
+        # The page states the licence recorded in every sidecar (licence_note_from).
+        found = licence_note_from(html) != DEFAULT_LICENCE_NOTE
+        return (None, None) if found else (NO_RIGHTS_WORDING, None)
+    if slug == HISTORICAL_INDEX_SLUG:
+        # The index names the year pages to fetch (with sitemap.xml). Both genuine copies link to
+        # ten by their link text; 2022 is listed by sitemap.xml only.
+        return (None, None) if discover_historical(html) else (NO_YEAR_LINKS, None)
+    rows = count_action_entries(body)
+    if slug == CURRENT_SLUG:
+        # The current page lists only the actions in force now (45 on 2026-10-29, 23 on
+        # 2026-12-09), so it may list none: no action entry is required. Its summary count table
+        # (36 rows on both copies) must be there, with rows.
+        if not any(count_table_heads(table) for table in soup.find_all("table")):
+            return NO_COUNT_TABLE, None
+        if not parse_counts(html, source_document="", captured_at=""):
+            return NO_COUNT_ROWS, None
+        return None, rows
+    # A year page is an archive: every genuine copy has at least one entry (2013 has one). A copy
+    # with none is a layout change or a move to PDF, not an empty year.
+    return (None, rows) if rows else (NO_ACTIONS, 0)
+
+
+def page_problem(slug: str, html: str) -> str | None:
+    """Why `html` cannot be used as the page `slug` (CURRENT_SLUG, HISTORICAL_INDEX_SLUG,
+    COPYRIGHT_SLUG or a year slug such as 'historical-compliance-action-2021'), as a short fixed
+    phrase, or None.
+
+    "not the register page" means the page is not the page asked for: its canonical link names
+    another page, or it has no canonical link and no h1 or title naming this page.
+    "register page cut short" and "register page the parser cannot read" mean it is the page,
+    but it has no closing html tag, no page body or (by kind) no summary count table or count
+    rows (current page), no action entry (year page), no link to a year page (index) or no
+    'All rights reserved' wording (copyright page). Pure: it reads and judges, and never writes,
+    logs or notes a name."""
+    return judge_page(slug, html)[0]
+
+
+@dataclass
+class UsableSnapshot:
+    """The snapshot of one page chosen to parse."""
+
+    path: Path
+    meta: dict
+    rows: int | None  # what the shrink guard compares (judge_page); None for non-data pages
+    fetched_now: bool = False  # archived by this run's fetch
+
+
+def _snapshot_text(snap: UsableSnapshot | None) -> str | None:
+    return None if snap is None else snap.path.read_text(encoding="utf-8", errors="replace")
+
+
+def snapshots_by_page() -> dict[str, list[tuple[Path, dict]]]:
+    """Every snapshot with a readable sidecar, grouped by page slug, oldest first: by fetched_at,
+    then file name, the order in which the newest has always been chosen."""
+    pages: dict[str, list[tuple[Path, dict]]] = {}
+    directory = RAW_DIR / SOURCE
+    if not directory.exists():
+        return pages
+    for meta_path in sorted(directory.glob("*.html.meta.json")):
+        try:
+            meta = json.loads(meta_path.read_text())
+        except (OSError, ValueError):
+            continue
+        if not isinstance(meta, dict):
+            continue
+        slug = meta.get("page_slug")
+        html_path = meta_path.with_name(meta_path.name.removesuffix(".meta.json"))
+        if not slug or not isinstance(slug, str) or not html_path.exists():
+            continue
+        if slug.isdigit():
+            # Snapshot taken before slugs came from the canonical link: fix the slug on read.
+            slug = canonical_slug(html_path.read_text(encoding="utf-8", errors="replace")) or slug
+        pages.setdefault(slug, []).append((html_path, meta))
+    for snaps in pages.values():
+        snaps.sort(key=lambda snap: (str(snap[1].get("fetched_at") or ""), snap[0].name))
+    return pages
+
+
+def select_snapshot(slug: str, snaps: list[tuple[Path, dict]]) -> UsableSnapshot | None:
+    """The newest usable snapshot of one page, from `snaps` (oldest first), or None.
+
+    A snapshot is usable when its sidecar names its url and fetched_at, page_problem finds
+    nothing, and its rows are not below the shrink floor of the next older snapshot of the page
+    that page_problem accepts, unless its sidecar records "shrink_accepted": true (archived with
+    --accept-shrink). common.newest_usable logs and records each newer file skipped. Nothing is
+    written, and each file is read and judged at most once."""
+    metas = dict(snaps)
+    paths = [path for path, _ in snaps]
+    judged: dict[Path, tuple[str | None, int | None]] = {}
+
+    def judge(path: Path) -> tuple[str | None, int | None]:
+        if path not in judged:
+            try:
+                html = path.read_text(encoding="utf-8", errors="replace")  # as parse_all reads it
+                judged[path] = judge_page(slug, html)
+            except Exception as exc:  # a file that cannot be read or judged is a problem
+                judged[path] = (f"could not be parsed ({type(exc).__name__})", None)
+        return judged[path]
+
+    def problem(path: Path) -> str | None:
+        meta = metas[path]
+        if not meta.get("url") or not meta.get("fetched_at"):
+            return SIDECAR_INCOMPLETE
+        reason, rows = judge(path)
+        if reason is not None:
+            return reason
+        if rows is None or meta.get("shrink_accepted") is True:
+            return None
+        for older in reversed(paths[: paths.index(path)]):
+            older_reason, older_rows = judge(older)
+            if older_reason is None:
+                return shrink_problem(rows, older_rows)
+        return None
+
+    chosen = newest_usable(paths, problem, source=SOURCE, unit=slug)
+    return None if chosen is None else UsableSnapshot(chosen, metas[chosen], judge(chosen)[1])
+
+
+def latest_snapshots() -> dict[str, UsableSnapshot | None]:
+    """{page_slug: its newest usable snapshot, or None when it has none} for every page this
+    collector reads that has a snapshot on disk. A year page no longer linked keeps being parsed
+    from its last snapshot, as before."""
+    pages = snapshots_by_page()
+    return {
+        slug: select_snapshot(slug, pages[slug]) for slug in sorted(pages) if is_read_page(slug)
+    }
+
+
+def collect(
+    *, force: bool, accept_shrink: bool = False
+) -> tuple[list[str], list[str], dict[str, UsableSnapshot | None], list[dict[str, str]]]:
+    """Fetch the copyright page, the current page, the historical index and every year page,
+    snapshotting new content. Returns (PDF URLs found, page URLs that could not be fetched, the
+    snapshot to parse for each page, the pages refused).
+
+    Each fetched page is judged before anything is written: page_problem as the page asked for
+    (a year page as the slug of its own address), then for a register page the shrink guard
+    against the action entries of its last good snapshot. A page with a problem is never archived
+    and keeps its last good snapshot. A page whose shrink is accepted (--accept-shrink) is
+    archived even when unchanged, with "shrink_accepted": true in its sidecar. If the copyright
+    page is refused, the licence note comes from its last good snapshot; if the index is refused,
+    the year pages its last good snapshot links to are fetched."""
+    snaps = latest_snapshots()  # read before this run writes: the last good copy of each page
+    refused: list[dict[str, str]] = []
+    pdfs: list[str] = []
+
+    def check(slug: str, page: Fetched) -> tuple[int | None, bool] | None:
+        """(rows, shrink accepted) when `page` may be archived as the page `slug`; None when it
+        is refused, which is logged as one ERROR line and recorded."""
+        try:
+            reason, rows = judge_page(slug, page.text)
+        except Exception as exc:  # a page that cannot be judged is refused, not a crash
+            reason, rows = f"could not be parsed ({type(exc).__name__})", None
+        last = snaps.get(slug)
+        shrink_accepted = False
+        if reason is None and rows is not None and last is not None:
+            shrink = shrink_problem(rows, last.rows)
+            if shrink and accept_shrink:
+                log.warning(
+                    "%s %s: %d action entries against %d in the last good copy; "
+                    "archived (--accept-shrink)",
+                    SOURCE,
+                    slug,
+                    rows,
+                    last.rows,
+                )
+                shrink_accepted = True
+            elif shrink:
+                reason = shrink
+        if reason is None:
+            return rows, shrink_accepted
+        log.error(
+            "%s %s: fetched page refused, not archived: %s "
+            "(HTTP %s, %d bytes, final_url %s, sha256 %s)",
+            SOURCE,
+            slug,
+            reason,
+            page.status,
+            len(page.content),
+            page.final_url,
+            page.sha256[:12],
+        )
+        refused.append(
+            {
+                "unit": slug,
+                "reason": reason,
+                "fetched_at": page.fetched_at,
+                "kept": last.path.name if last is not None else "",
+            }
+        )
+        return None
+
+    def archive(
+        slug: str, page: Fetched, verdict: tuple[int | None, bool], **extra: object
+    ) -> None:
+        rows, shrink_accepted = verdict
+        if force or shrink_accepted or page.sha256 not in known_hashes(SOURCE, base_dir=RAW_DIR):
+            meta_extra: dict[str, object] = {"licence_note": licence, **extra}
+            if shrink_accepted:
+                meta_extra["shrink_accepted"] = True
+            path = write_named_snapshot(slug, page, extra_meta=meta_extra)
+            meta = json.loads(Path(f"{path}.meta.json").read_text())
+            snaps[slug] = UsableSnapshot(path, meta, rows, fetched_now=True)
+        else:
+            log.info("%s unchanged (sha256 %s), no new snapshot", slug, page.sha256[:12])
+
+    copyright_page = fetch(COPYRIGHT_URL)
+    verdict = check(COPYRIGHT_SLUG, copyright_page)
+    licence = licence_note_from(
+        copyright_page.text if verdict is not None else _snapshot_text(snaps.get(COPYRIGHT_SLUG))
+    )
+    if verdict is not None:
+        archive(COPYRIGHT_SLUG, copyright_page, verdict)
+
+    current = fetch(CURRENT_URL)
+    verdict = check(CURRENT_SLUG, current)
+    if verdict is not None:
+        archive(CURRENT_SLUG, current, verdict, table_last_updated=table_last_updated(current.text))
+        pdfs.extend(discover_pdf_links(current.text, current.final_url))
+
+    index = fetch(HISTORICAL_INDEX_URL)
+    verdict = check(HISTORICAL_INDEX_SLUG, index)
+    if verdict is not None:
+        archive(HISTORICAL_INDEX_SLUG, index, verdict)
+        listing = index.text
+    elif snaps.get(HISTORICAL_INDEX_SLUG) is not None:
+        last_index = snaps[HISTORICAL_INDEX_SLUG]
+        log.warning(
+            "%s historical index refused: fetching the year pages its last good snapshot %s "
+            "links to",
+            SOURCE,
+            last_index.path.name,
+        )
+        listing = _snapshot_text(last_index) or ""
+    else:
+        log.warning(
+            "%s historical index refused and no usable earlier snapshot: year pages from "
+            "sitemap.xml only",
+            SOURCE,
+        )
+        listing = ""
+    try:
+        sitemap_xml = fetch(SITEMAP_URL, retries=0).text
+    except (httpx.HTTPError, RobotsDisallowed) as exc:
+        log.warning("sitemap.xml not available (%s); using index link text only", exc)
+        sitemap_xml = None
+    urls = discover_historical(listing, sitemap_xml)
+    log.info("found %d historical page links", len(urls))
+    seen_slugs: set[str] = set()
+    failed: list[str] = []
+    for url in urls:
+        # The page asked for is the slug of its own address. A year address that serves another
+        # year or the index is refused by check (its canonical link names another page).
+        slug = slug_for(url)
+        if not slug.startswith(YEAR_PREFIX):
+            log.warning("%s is not a historical compliance action page (%s); skipped", url, slug)
+            failed.append(url)
+            continue
+        if slug in seen_slugs:
+            log.info("%s is the same page as an already fetched one (%s)", url, slug)
+            continue
+        try:
+            page = fetch(url, retries=0)
+        except (httpx.HTTPError, RobotsDisallowed) as exc:
+            log.warning("could not fetch %s: %s", url, str(exc).splitlines()[0])
+            failed.append(url)
+            continue
+        seen_slugs.add(slug)
+        verdict = check(slug, page)
+        if verdict is not None:
+            archive(slug, page, verdict, discovered_from=url)
+            pdfs.extend(u for u in discover_pdf_links(page.text, page.final_url) if u not in pdfs)
+    return pdfs, failed, snaps, refused
+
+
+def safety_notes(
+    snaps: dict[str, UsableSnapshot | None],
+    refused: list[dict[str, str]],
+    skipped: list[dict[str, str]],
+) -> str:
+    """Provenance notes on the pages refused this run, the snapshots skipped as unusable and the
+    pages left out, or "" when there is nothing to report. Page slugs, file names and fixed
+    reasons only, never page text."""
+    notes: list[str] = []
+    if refused:
+        notes.append(
+            "Fetched pages refused and not archived: "
+            + "; ".join(
+                f"{r['unit']} fetched at {r['fetched_at']} ({r['reason']}), "
+                + (
+                    f"last good snapshot {r['kept']} used"
+                    if r["kept"]
+                    else "no usable earlier snapshot, left out"
+                )
+                for r in refused
+            )
+            + "."
+        )
+    # A file skipped while choosing the last good copy of a page archived by this run was not
+    # passed over: that page is parsed from its new, newest snapshot.
+    fresh = {slug for slug, snap in snaps.items() if snap is not None and snap.fetched_now}
+    files: dict[tuple[str, str], str] = {}
+    for s in skipped:
+        if s["source"] == SOURCE and s["unit"] not in fresh:
+            files.setdefault((s["unit"], s["file"]), f"{s['file']} ({s['reason']})")
+    if files:
+        notes.append("Snapshots skipped as unusable: " + "; ".join(files.values()) + ".")
+    refused_units = {r["unit"] for r in refused}
+    missing = sorted(s for s, snap in snaps.items() if snap is None and s not in refused_units)
+    if missing:
+        notes.append("Pages with no usable snapshot, left out: " + ", ".join(missing) + ".")
+    return " ".join(notes)
 
 
 # ---------------------------------------------------------------------------
@@ -1016,7 +1392,26 @@ def mark_duplicates(rows: list[dict]) -> int:
     return dupes
 
 
-def write_counts(rows: list[dict], raw_inputs: list[Path]) -> Path:
+ACTIONS_NOTES = (
+    "South Australia ESB compliance actions under the National Law, parsed from the HTML "
+    "current and historical pages (latest snapshot of each). ESB content is All rights "
+    "reserved; used under the project owner's statement of consent. Pages before 2022 "
+    "print no SE-/PR- numbers, so those rows cannot be joined on a key. "
+    "legal_references is a JSON array. Provider names that may be individuals are "
+    "withheld. Absence of an entry is not evidence of safety."
+)
+COUNTS_NOTES = (
+    "Summary table of statutory compliance actions issued by type and financial year, as "
+    "printed on the ESB current compliance action page. count_raw keeps the printed cell. "
+    "Counts are far larger than the number of per-service entries published on the pages, "
+    "so most actions counted here have no published detail. Use as a denominator only "
+    "with that caveat. Absence of an entry is not evidence of safety."
+)
+
+
+def write_counts(
+    rows: list[dict], raw_inputs: list[Path], *, extra_notes: str | None = None
+) -> Path:
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
     out = PROCESSED_DIR / f"{COUNTS_NAME}.csv"
     with atomic_open(out, newline="") as fh:
@@ -1032,13 +1427,7 @@ def write_counts(rows: list[dict], raw_inputs: list[Path]) -> Path:
         "rows": len(rows),
         "schema": None,
         "raw_inputs": [p.relative_to(PROJECT_ROOT).as_posix() for p in raw_inputs],
-        "notes": (
-            "Summary table of statutory compliance actions issued by type and financial year, as "
-            "printed on the ESB current compliance action page. count_raw keeps the printed cell. "
-            "Counts are far larger than the number of per-service entries published on the pages, "
-            "so most actions counted here have no published detail. Use as a denominator only "
-            "with that caveat. Absence of an entry is not evidence of safety."
-        ),
+        "notes": f"{COUNTS_NOTES} {extra_notes}" if extra_notes else COUNTS_NOTES,
     }
     provenance = common.redact_urls_in_obj(provenance)  # the URL rule (Codex round 5)
     atomic_write_text(
@@ -1048,8 +1437,16 @@ def write_counts(rows: list[dict], raw_inputs: list[Path]) -> Path:
     return out
 
 
-def parse_all() -> tuple[list[dict], list[dict], list[Path]]:
-    snaps = latest_snapshots()
+def parse_all(
+    snaps: dict[str, UsableSnapshot | None] | None = None,
+) -> tuple[list[dict], list[dict], list[Path]]:
+    """Parse the newest usable snapshot of each page (`snaps`, default latest_snapshots()). A
+    page with no usable snapshot (None) is left out."""
+    usable = {
+        slug: snap
+        for slug, snap in (latest_snapshots() if snaps is None else snaps).items()
+        if snap is not None
+    }
     action_rows: list[dict] = []
     count_rows: list[dict] = []
     inputs: list[Path] = []
@@ -1057,11 +1454,8 @@ def parse_all() -> tuple[list[dict], list[dict], list[Path]]:
     def order(slug: str) -> tuple[int, str]:
         return (0 if slug == CURRENT_SLUG else 1, slug)
 
-    def is_register_page(slug: str) -> bool:
-        return slug == CURRENT_SLUG or slug.startswith("historical-compliance-action-")
-
-    for slug in sorted((s for s in snaps if is_register_page(s)), key=order):
-        path, meta = snaps[slug]
+    for slug in sorted((s for s in usable if is_register_page(s)), key=order):
+        path, meta = usable[slug].path, usable[slug].meta
         html = path.read_text(encoding="utf-8", errors="replace")
         kwargs = {
             "source_document": meta.get("final_url") or meta["url"],
@@ -1074,8 +1468,8 @@ def parse_all() -> tuple[list[dict], list[dict], list[Path]]:
         action_rows.extend(rows)
         count_rows.extend(counts)
         inputs.append(path)
-    for slug in sorted(NON_DATA_SLUGS & set(snaps)):
-        inputs.append(snaps[slug][0])
+    for slug in sorted(NON_DATA_SLUGS & set(usable)):
+        inputs.append(usable[slug].path)
     common.withhold_source_locations(count_rows)  # URL and snapshot rule (Codex round 6)
     return action_rows, count_rows, inputs
 
@@ -1087,21 +1481,37 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--force", action="store_true", help="write new snapshots even if unchanged")
     ap.add_argument("--skip-fetch", action="store_true", help="parse existing snapshots only")
+    ap.add_argument(
+        "--accept-shrink",
+        action="store_true",
+        help="archive a fetched register page with fewer than half the action entries of its last "
+        "good copy, after checking on the live register that the actions were really removed",
+    )
     args = ap.parse_args(argv)
 
+    already_skipped = len(skipped_snapshots())
     pdfs: list[str] = []
     failed: list[str] = []
+    refused: list[dict[str, str]] = []
     if not args.skip_fetch:
-        pdfs, failed = collect(force=args.force)
+        pdfs, failed, snaps, refused = collect(force=args.force, accept_shrink=args.accept_shrink)
+    else:
+        if args.accept_shrink:
+            log.warning("--accept-shrink applies to fetched pages only; ignored with --skip-fetch")
+        snaps = latest_snapshots()
     for url in failed:
         log.warning("linked page NOT fetched (error): %s", url)
     for url in pdfs:
         log.info("PDF NOT fetched or parsed in this version: %s", url)
+    refused_units = {r["unit"] for r in refused}
+    for slug in sorted(s for s, snap in snaps.items() if snap is None and s not in refused_units):
+        log.error("%s %s: no usable snapshot; page left out", SOURCE, slug)
 
-    action_rows, count_rows, inputs = parse_all()
+    action_rows, count_rows, inputs = parse_all(snaps)
     if not action_rows and not count_rows:
-        log.error("no snapshots to parse")
+        log.error("no usable snapshot to parse; nothing written")
         return 1
+    extra = safety_notes(snaps, refused, skipped_snapshots()[already_skipped:])
     dupes = mark_duplicates(action_rows)
     null_se = sum(1 for r in action_rows if r["service_approval_number"] is None)
     withheld = sum(1 for r in action_rows if r["notes"] and "provider name withheld" in r["notes"])
@@ -1111,16 +1521,9 @@ def main(argv: list[str] | None = None) -> int:
         FIELDNAMES,
         raw_inputs=inputs,
         schema=SCHEMA_PATH,
-        notes=(
-            "South Australia ESB compliance actions under the National Law, parsed from the HTML "
-            "current and historical pages (latest snapshot of each). ESB content is All rights "
-            "reserved; used under the project owner's statement of consent. Pages before 2022 "
-            "print no SE-/PR- numbers, so those rows cannot be joined on a key. "
-            "legal_references is a JSON array. Provider names that may be individuals are "
-            "withheld. Absence of an entry is not evidence of safety."
-        ),
+        notes=f"{ACTIONS_NOTES} {extra}" if extra else ACTIONS_NOTES,
     )
-    write_counts(count_rows, inputs)
+    write_counts(count_rows, inputs, extra_notes=extra or None)
     log.info(
         "rows: %d; null SE-: %d; provider names withheld: %d; duplicate ids: %d; PDFs unfetched: %d",
         len(action_rows),
@@ -1129,6 +1532,14 @@ def main(argv: list[str] | None = None) -> int:
         dupes,
         len(pdfs),
     )
+    if refused:
+        log.warning(
+            "%s: %d fetched page(s) refused (%s); outputs written from the last good snapshots",
+            SOURCE,
+            len(refused),
+            ", ".join(r["unit"] for r in refused),
+        )
+        return EXIT_KEPT_LAST_GOOD
     return 0
 
 
