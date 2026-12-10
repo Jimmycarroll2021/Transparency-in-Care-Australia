@@ -4,6 +4,35 @@ Public-interest, non-commercial project. Goal: find out whether a real transpare
 Australian childcare regulatory data, and if it does, close it with a site that publishes verified
 regulatory facts.
 
+## Operating mode
+I'm out of the loop. Decide, act, log why in docs/decisions.md, keep going. Never end with "want me to…?".
+
+Mission: Show, in one place and without judgement of our own, what Australian regulators have officially published about each approved childcare service and provider (quality ratings and enforcement actions), every item linked to the public register it came from.
+
+LIVE SITE: merging to main deploys to transparencyincare.org. Treat every merge as a release.
+
+STATUS FIRST: before any work, read PROGRESS.md, NEEDS_JIMMY.md, open PRs, CI and the last deploy. Plan from that.
+
+ACCURACY: every claim about a named organisation links to a cited official or public source. Anything unverified is labelled as unverified on the page, or not published. Tone stays neutral; no judgements of our own.
+
+PRIVACY (DEFAULT DENY): no private person (resident, family member, staff member) is identifiable. Store and show only fields the site displays. Fix leaks by removing data, never by adding patterns. Add a containment test that fails if withheld personal details appear in committed or published files.
+
+GATES before any merge: tests green, a browser check of key pages, links checked, the containment test passing, and a separate reviewer subagent that checks every changed public sentence against its source. No evidence, no merge. After deploy, check the live site; if it's broken, revert the merge at once.
+
+EXIT: maximum 3 rounds on any one problem, then stop and write up exactly what's failing. When the task list is done, stop.
+
+HARD STOPS (log in NEEDS_JIMMY.md, keep working on everything else): spending money; DNS or email routing; creating accounts in my name; contacting anyone, including organisations named on the site, the media or lawyers; replying to emails at hello@; publishing new allegations or new named findings without my sign-off; legal wording going live; making any repo public.
+
+NEEDS_JIMMY.md: one list, exact steps and minutes for each, ordered by risk reduced. Max 7 items.
+
+STATUS BLOCK at the top of PROGRESS.md, 5 lines, always current: what's live and the last deploy, gates passing, what's merged, what's waiting on me, the one next thing.
+
+Enforcement: `.claude/hooks/hard-stops.sh` is a PreToolUse hook on Bash. It blocks only a manual Pages
+deploy to the production branch, making a repository public, `git push --force` and history rewrites,
+a direct push to `main`, and DNS or email-routing changes. It never prompts. The other hard stops
+have no command to catch, so they rest on this section. What the site publishes about named
+organisations, and the source of each item, is listed in `docs/decisions.md` (2026-12-11).
+
 ## Current phase
 
 **Phase 4: Ownership graph.** Phases 2 and 3 are on `main` (merged 2026-10-29): daily ACECQA
@@ -169,7 +198,7 @@ scrapers/             Collection scripts (Phase 2 onward)
 
 - Save a licence or consent reply as evidence: `python3 scrapers/save_consent_evidence.py --source S --input FILE --sender-role "ROLE"` (full copy to gitignored `data/evidence/private/`, committed JSON record with its sha256 and the body verbatim)
 - Validate the gap ledger: `python3 .claude/hooks/validate_ledger.py data/gap-ledger.json`
-- Test the hooks: `bash .claude/hooks/test_hooks.sh`
+- Test the hooks: `bash .claude/hooks/test_hooks.sh` (covers `protect_raw.py`, `post_edit.py` and `hard-stops.sh`)
 - Snapshot ACECQA registers: `python3 scrapers/snapshot_acecqa_registers.py` (`--no-fetch` rebuilds the tables from the newest snapshot; a download with under 95% of the last snapshot's rows exits 2 and writes nothing unless `--accept-shrink` is given)
 - Parse VECRA enforcement actions: `python3 scrapers/parse_vecra_enforcement.py`
 - Profile providers: `python3 scrapers/profile_providers.py`
@@ -186,7 +215,7 @@ scrapers/             Collection scripts (Phase 2 onward)
 - Fetch ABS boundaries for the site map (CC BY 4.0; static, committed, so only needed once): `python3 scrapers/fetch_abs_boundaries.py`
 - Snapshot the StartingBlocks sitemap (links only, gitignored raw): `python3 scrapers/fetch_startingblocks_sitemap.py`
 - Build the site map data: `python3 scrapers/build_site_data.py` (writes `site/public/data/`; with no sitemap snapshot it carries forward the links in `data/processed/startingblocks-links.csv`)
-- Site: `cd site && npm install && npm run dev`; static build with `npm run build` (output in `site/out/`); deploy with `npx wrangler pages deploy out --project-name transparencyincare` (Cloudflare Pages, domain transparencyincare.org)
+- Site: `cd site && npm install && npm run dev`; static build with `npm run build` (output in `site/out/`); production deploys happen only by merging to `main` (Cloudflare Pages, domain transparencyincare.org); a preview is `npx wrangler pages deploy out --project-name transparencyincare --branch <preview-name>`
 
 Add commands here only once the script exists.
 
