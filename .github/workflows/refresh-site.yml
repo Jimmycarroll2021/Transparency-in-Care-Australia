@@ -12,10 +12,13 @@ name: refresh-site
 #   `python3 scrapers/parse_cth_ccs_enforcement.py --current-file F --past-file G`.
 # - The ABN Lookup cache is local only, so 10 Commonwealth rows that need it stay unjoined here
 #   (recorded in the join report). Run reparse_offline.py locally with the cache to restore them.
-# A register that cannot be read this week (for example a 403) keeps its last complete snapshot;
-# the site shows each register's capture date. Register steps use continue-on-error, so a red
-# cross never shows on them: read the step log to see whether a register was actually read.
-# A failed run (join, site data, tests or commit) opens an issue, which GitHub emails to the owner.
+# A register that cannot be read this week (a 403, or a page that is not the register) keeps its last
+# good snapshot: collectors check a page before saving it and never save a bad one. Register steps
+# use continue-on-error so one register cannot stop the others; the "Register health" step then opens
+# one issue naming the registers that were not refreshed (only one open issue per set of registers).
+# Fresh register snapshots are committed before the join, so they are archived even if a later step
+# fails. A failed run (join, site data, tests or commit) opens an issue, which GitHub emails to the
+# owner.
 
 on:
   schedule:
@@ -47,23 +50,42 @@ jobs:
 
       # Each register is read on its own; one failing does not stop the others.
       - name: NSW register
+        id: nsw
         continue-on-error: true
         run: python3 scrapers/parse_nsw_enforcement.py
       - name: Victorian register
+        id: vic
         continue-on-error: true
         run: python3 scrapers/parse_vecra_enforcement.py
       - name: Queensland register
+        id: qld
         continue-on-error: true
         run: python3 scrapers/parse_qld_enforcement.py
       - name: South Australian register
+        id: sa
         continue-on-error: true
         run: python3 scrapers/parse_sa_enforcement.py
       - name: Western Australian register
+        id: wa
         continue-on-error: true
         run: python3 scrapers/parse_wa_enforcement.py
       - name: Tasmanian register
+        id: tas
         continue-on-error: true
         run: python3 scrapers/parse_tas_enforcement.py
+
+      - name: Archive the register snapshots read this week
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/raw
+          if git diff --cached --quiet; then
+            echo "No new register snapshots."
+          else
+            git commit -m "snapshot: registers $(date -u +%Y-%m-%d)"
+            git pull --rebase --autostash origin main
+            git push
+          fi
 
       - name: Join enforcement onto the National Registers
         run: python3 scrapers/reparse_offline.py --allow-unrestored
@@ -82,14 +104,12 @@ jobs:
 
       - name: Commit
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/raw data/processed site/public/data
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
             git commit -m "refresh: registers and site data $(date -u +%Y-%m-%d)"
-            git pull --rebase origin main
+            git pull --rebase --autostash origin main
             git push
           fi
       - name: Open an issue if this run failed
@@ -100,3 +120,22 @@ jobs:
           gh api repos/${{ github.repository }}/issues \
             -f title="${{ github.workflow }} failed on $(date -u +%Y-%m-%d)" \
             -f body="The scheduled job failed, so the live site was not updated by this run. Run log: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+      - name: Register health
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUTCOMES: >-
+            NSW=${{ steps.nsw.outcome }} VIC=${{ steps.vic.outcome }} QLD=${{ steps.qld.outcome }}
+            SA=${{ steps.sa.outcome }} WA=${{ steps.wa.outcome }} TAS=${{ steps.tas.outcome }}
+        run: |
+          failed=$(for o in $OUTCOMES; do [ "${o#*=}" = failure ] && printf '%s ' "${o%%=*}"; done; true)
+          failed=$(echo $failed)
+          if [ -z "$failed" ]; then echo "All registers refreshed."; exit 0; fi
+          title="Registers not refreshed: ${failed// /, }"
+          echo "$title"
+          if gh api "repos/${{ github.repository }}/issues?state=open&per_page=100" --jq '.[].title' | grep -Fxq "$title"; then
+            echo "An open issue already reports this set of registers."
+          else
+            gh api repos/${{ github.repository }}/issues -f title="$title" \
+              -f body="These registers could not be refreshed by the weekly job: $failed. Each keeps its last good snapshot, and the site shows its capture date, so nothing wrong was published. The step log says why (for example HTTP 403, or a page that was not the register and was refused). Run log: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          fi

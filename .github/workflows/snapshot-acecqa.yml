@@ -3,7 +3,8 @@ name: snapshot-acecqa
 # Daily snapshot of the ACECQA national registers (services and approved providers), then a rebuild
 # of the join and the site data from it, so ratings on transparencyincare.org are at most a day old.
 # The state registers are re-read weekly by refresh-site.yml; this job reuses their last snapshots.
-# Cloudflare Pages republishes when this commits to main. A failed run opens an issue.
+# The snapshot is committed before the rebuild, so a failed rebuild cannot lose it. Cloudflare Pages
+# republishes when this commits to main. A failed run opens an issue.
 #
 # Caveat: GitHub-hosted runners may receive HTTP 403 from acecqa.gov.au (Cloudflare bot
 # protection). If the fetch step fails three days running, the project owner should run
@@ -34,14 +35,20 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Snapshot ACECQA registers
         run: python3 scrapers/snapshot_acecqa_registers.py
-      - name: Was a new snapshot written?
+      - name: Archive the snapshot
         id: changed
         run: |
-          if [ -n "$(git status --porcelain data/raw/acecqa-services data/raw/acecqa-providers)" ]; then
-            echo "new=true" >> "$GITHUB_OUTPUT"
-          else
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/raw/acecqa-* data/processed/acecqa-*.provenance.json
+          if git diff --cached --quiet; then
             echo "new=false" >> "$GITHUB_OUTPUT"
             echo "The registers have not changed since the last snapshot."
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+            git commit -m "snapshot: ACECQA registers $(date -u +%Y-%m-%d)"
+            git pull --rebase --autostash origin main
+            git push
           fi
       - name: Rebuild the join and site data from it
         if: steps.changed.outputs.new == 'true'
@@ -54,16 +61,15 @@ jobs:
         run: |
           python3 .claude/hooks/validate_ledger.py data/gap-ledger.json
           pytest -q
-      - name: Commit new files
+      - name: Commit the rebuilt site data
+        if: steps.changed.outputs.new == 'true'
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/raw/acecqa-* data/processed site/public/data
+          git add data/processed site/public/data
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
-            git commit -m "snapshot: ACECQA registers and site data $(date -u +%Y-%m-%d)"
-            git pull --rebase origin main
+            git commit -m "site data: ratings $(date -u +%Y-%m-%d)"
+            git pull --rebase --autostash origin main
             git push
           fi
       - name: Open an issue if this run failed

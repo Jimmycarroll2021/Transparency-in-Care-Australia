@@ -322,9 +322,23 @@ def main(argv: list[str] | None = None) -> int:
         _release_lock()
 
 
+def _report_skipped_snapshots() -> None:
+    """Name each snapshot the parsers skipped as unusable (each parser runs twice, so de-duplicate).
+    A skipped snapshot is not an error: its parser used the newest usable copy instead."""
+    seen: set[tuple[str, str, str]] = set()
+    for s in common.skipped_snapshots():
+        key = (s["source"], s["unit"], s["file"])
+        if key in seen:
+            continue
+        seen.add(key)
+        where = f"{s['source']} {s['unit']}".strip()
+        log.warning("skipped unusable snapshot: %s %s (%s)", where, s["file"], s["reason"])
+
+
 def _run() -> int:
     if common.refuse_if_reparse_incomplete():
         return 3
+    common.reset_skipped_snapshots()
     try:
         names = collect_person_names()
     except ParserFailed as exc:
@@ -414,6 +428,7 @@ def _run() -> int:
         return 1
     common.REPARSE_MARKER.unlink()
     shutil.rmtree(backup)
+    _report_skipped_snapshots()
     return 0
 
 
