@@ -29,7 +29,9 @@ register table, one whose rows the parser cannot read in full
 (page_problem), one whose rows differ from the total the register reported, or one with fewer
 than half the rows of the last good snapshot is never written; --accept-shrink archives the last
 kind after checking on the live register that the actions were really removed. A refused read
-keeps the last good snapshot: the outputs are rebuilt from it and the run exits 4. The snapshot
+keeps the last good snapshot: the outputs are rebuilt from it and the run exits 4. The same
+happens, before any browser is started, when the robots.txt of the host that serves the
+register's rows disallows automated reading (ROBOTS_DISALLOWS). The snapshot
 parsed, and the one whose rows order the next read's searches (load_hints), is always the newest
 usable one, so a bad file already on disk, or one whose sidecar does not record when it was
 captured, is skipped with a warning and a provenance note.
@@ -919,6 +921,11 @@ SIDECAR_MISSING = "snapshot sidecar missing"
 SIDECAR_UNREADABLE = "snapshot sidecar could not be read"
 NO_CAPTURE_TIME = "snapshot sidecar has no capture time"
 NOT_AVAILABLE = "n/a"  # in the refusal line, for a read that failed before any answer
+# The register's rows are served by the Caspio host, not by wa.gov.au. On 2026-12-10 that host's
+# robots.txt was `User-agent: *` / `Disallow: /`. The project honours robots.txt
+# (.claude/rules/data-pipeline.md), and the browser does not pass through common.fetch, so the
+# collector asks before it starts one.
+ROBOTS_DISALLOWS = "robots.txt on the register's data host disallows automated reading"
 _CLOSING_HTML = re.compile(r"</html\s*>\s*\Z", re.IGNORECASE)
 
 
@@ -1207,27 +1214,33 @@ def main(argv: list[str] | None = None) -> int:
         answers = SearchAnswers()
         failures = _read_failures()
         read: RegisterRead | None = None
-        log.info("launching Playwright to scrape WA Caspio database...")
-        try:
-            read = asyncio.run(fetch_all_wa_playwright(last_good, answers))
-        except failures as exc:
-            # The read stopped: the register answered a bot check or an error page to every retry
-            # of a search, reported no rows at all (the empty search form), gave slices that did
-            # not add up, or a page never loaded. Nothing was written, and the read is refused
-            # like a bad one. The detail logged is our own message (years, postcodes, counts) or
-            # Playwright's, never an answer's text; a URL in it goes through the shared URL rule.
-            reason, rows_read, shrink_accepted = _read_failed(exc), 0, False
-            log.warning(
-                "%s %s: the read stopped after %d search answers: %r",
-                SOURCE,
-                UNIT,
-                answers.answered,
-                (common.redact_urls(str(exc)) or "")[:160],
-            )
+        if not common.robots_allows(CASPIO_DIRECT_URL):
+            # No browser is started and nothing is requested from the data host. The register is
+            # treated like one that could not be read: the last good snapshot is kept.
+            reason, rows_read, shrink_accepted = ROBOTS_DISALLOWS, 0, False
         else:
-            reason, rows_read, shrink_accepted = _judge_read(
-                read, snapshots, last_good, accept_shrink=args.accept_shrink
-            )
+            log.info("launching Playwright to scrape WA Caspio database...")
+            try:
+                read = asyncio.run(fetch_all_wa_playwright(last_good, answers))
+            except failures as exc:
+                # The read stopped: the register answered a bot check or an error page to every
+                # retry of a search, reported no rows at all (the empty search form), gave slices
+                # that did not add up, or a page never loaded. Nothing was written, and the read
+                # is refused like a bad one. The detail logged is our own message (years,
+                # postcodes, counts) or Playwright's, never an answer's text; a URL in it goes
+                # through the shared URL rule.
+                reason, rows_read, shrink_accepted = _read_failed(exc), 0, False
+                log.warning(
+                    "%s %s: the read stopped after %d search answers: %r",
+                    SOURCE,
+                    UNIT,
+                    answers.answered,
+                    (common.redact_urls(str(exc)) or "")[:160],
+                )
+            else:
+                reason, rows_read, shrink_accepted = _judge_read(
+                    read, snapshots, last_good, accept_shrink=args.accept_shrink
+                )
         if reason is None:
             snapshot_path = _archive(read, rows_read, shrink_accepted)
         else:

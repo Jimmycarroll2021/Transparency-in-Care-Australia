@@ -23,6 +23,9 @@ name: refresh-site
 #   lists CTH once the newest saved copy is more than 35 days old.
 # - The NSW register moved to www.nsw.gov.au, whose robots.txt disallows the folder holding its
 #   PDFs. The collector honours that, so NSW keeps its last copies and is listed every week.
+# - The WA register's rows are served by a Caspio host whose robots.txt disallows every address.
+#   The collector honours that too, so WA keeps its last copy and is listed every week.
+#   NSW and WA each need the owner to get permission or a feed from the regulator.
 # - The ABN Lookup cache is local only, so 10 Commonwealth rows that need it stay unjoined here
 #   (recorded in the join report). A join restored on the owner's machine lasts only until the next
 #   rebuild by this job or the daily one.

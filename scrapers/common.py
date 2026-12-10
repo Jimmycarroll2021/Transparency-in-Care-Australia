@@ -71,6 +71,17 @@ def _host(url: str) -> str:
     return urlsplit(url).netloc.lower()
 
 
+def _robots_lines(text: str) -> list[str]:
+    """The lines of a robots.txt file without its blank lines.
+
+    A blank line does not end a group of rules (RFC 9309), but urllib.robotparser before Python
+    3.13 treated it as the end of one and dropped the rules that followed. www.nsw.gov.au lists
+    `Disallow: /sites/default/files/noindex/` after a blank line, so on Python 3.12 that folder
+    read as allowed and the weekly job fetched from it on 2026-12-10. Without blank lines every
+    Python version gives the same reading, the one the site means."""
+    return [line for line in text.splitlines() if line.strip()]
+
+
 def _load_robots(url: str, user_agent: str | None = None) -> robotparser.RobotFileParser | None:
     host = _host(url)
     if host in _robots:
@@ -87,7 +98,7 @@ def _load_robots(url: str, user_agent: str | None = None) -> robotparser.RobotFi
             follow_redirects=True,
         )
         if resp.status_code == 200:
-            rp.parse(resp.text.splitlines())
+            rp.parse(_robots_lines(resp.text))
             delay = rp.crawl_delay(AGENT_TOKEN) or rp.crawl_delay("*")
             if delay:
                 _crawl_delay[host] = float(delay)
@@ -99,6 +110,16 @@ def _load_robots(url: str, user_agent: str | None = None) -> robotparser.RobotFi
         log.warning("robots.txt fetch failed for %s: %s", host, exc)
         _robots[host] = None
     return _robots[host]
+
+
+def robots_allows(url: str, user_agent: str | None = None) -> bool:
+    """Whether the host's robots.txt lets this project read `url`: allowed for our own agent
+    token and for "*". True when the host serves no robots.txt that can be read.
+
+    fetch() applies this itself. A collector that reads a page some other way, such as through a
+    browser, must ask before it starts."""
+    rp = _load_robots(url, user_agent=user_agent)
+    return rp is None or (rp.can_fetch(AGENT_TOKEN, url) and rp.can_fetch("*", url))
 
 
 def _respect_rate_limit(url: str) -> None:
@@ -148,10 +169,9 @@ def fetch(
     """
     ua = user_agent or USER_AGENT
     shown = redact or (lambda text: text)
-    rp = _load_robots(url, user_agent=ua)
-    if rp is not None and not allow_disallowed:
-        if not (rp.can_fetch(AGENT_TOKEN, url) and rp.can_fetch("*", url)):
-            raise RobotsDisallowed(shown(f"robots.txt disallows {url} for {AGENT_TOKEN}"))
+    allowed = robots_allows(url, user_agent=ua)  # also loads the host's crawl delay
+    if not allowed and not allow_disallowed:
+        raise RobotsDisallowed(shown(f"robots.txt disallows {url} for {AGENT_TOKEN}"))
 
     attempt = 0
     while True:

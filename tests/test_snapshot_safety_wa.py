@@ -134,6 +134,15 @@ def env(tmp_path, monkeypatch):
         raise AssertionError("a test reached the live register")
 
     monkeypatch.setattr(wa, "fetch_all_wa_playwright", no_network)
+    # The collector asks the data host's robots.txt before it starts a browser. The answer is
+    # replaced (allowed, unless a test says otherwise), so no test requests that file.
+    robots_asked: list[str] = []
+
+    def robots_allows(url, user_agent=None):
+        robots_asked.append(url)
+        return True
+
+    monkeypatch.setattr(common, "robots_allows", robots_allows)
     common.reset_skipped_snapshots()
     yield SimpleNamespace(
         src=src,
@@ -141,6 +150,7 @@ def env(tmp_path, monkeypatch):
         csv=processed / f"{wa.OUTPUT_NAME}.csv",
         prov=processed / f"{wa.OUTPUT_NAME}.provenance.json",
         reads=[],  # the snapshot each read took its search hints from
+        robots_asked=robots_asked,  # each address the collector asked robots.txt about
     )
     common.reset_skipped_snapshots()
 
@@ -540,6 +550,49 @@ def test_without_playwright_installed_a_stopped_read_still_keeps_the_last_good(e
 
     assert wa.main([]) == common.EXIT_KEPT_LAST_GOOD
     assert snapshots_used(env) == {good.name}
+
+
+def test_a_data_host_whose_robots_file_disallows_reading_is_never_opened(env, monkeypatch, caplog):
+    # The register's rows come from the Caspio host, whose robots.txt on 10 Dec 2026 disallowed
+    # every address. The env fixture's read raises if a browser is ever started.
+    good = put_snapshot(env.src, "2026-12-09T1809Z", register(20))
+    monkeypatch.setattr(common, "robots_allows", lambda url, user_agent=None: False)
+    before = listing(env.src)
+
+    with caplog.at_level(logging.INFO, logger="scrapers"):
+        assert wa.main([]) == common.EXIT_KEPT_LAST_GOOD
+
+    assert listing(env.src) == before
+    assert snapshots_used(env) == {good.name}
+    assert len(csv_rows(env.csv)) == 20
+    assert_one_refusal_line(caplog, wa.ROBOTS_DISALLOWS, "n/a", "n/a", "n/a", "n/a")
+    assert json.loads(env.prov.read_text())["notes"] == (
+        f"Register read refused, not archived ({wa.ROBOTS_DISALLOWS}); "
+        f"last good snapshot {good.name} used."
+    )
+
+
+def test_a_disallowed_data_host_with_no_usable_snapshot_writes_nothing(env, monkeypatch, caplog):
+    monkeypatch.setattr(common, "robots_allows", lambda url, user_agent=None: False)
+
+    with caplog.at_level(logging.INFO, logger="scrapers"):
+        assert wa.main([]) == 1
+
+    assert listing(env.src) == {}
+    assert not env.processed.exists()
+    assert wa.ROBOTS_DISALLOWS in errors_logged(caplog)[0]
+
+
+def test_the_robots_file_asked_about_is_the_data_hosts_and_only_when_reading(env, monkeypatch):
+    put_snapshot(env.src, "2026-12-09T1809Z", register(20))
+    assert wa.main(["--skip-fetch"]) == 0
+    assert env.robots_asked == []  # an offline parse asks nothing
+
+    html = register(21)
+    serve(monkeypatch, env, html, 21)
+    assert wa.main([]) == 0
+    assert env.robots_asked == [wa.CASPIO_DIRECT_URL]
+    assert urlsplit(wa.CASPIO_DIRECT_URL).netloc != urlsplit(wa.INDEX_URL).netloc
 
 
 def test_a_stopped_read_with_no_usable_snapshot_writes_nothing_and_fails(env, monkeypatch, caplog):
