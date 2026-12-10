@@ -427,6 +427,7 @@ def parse_wa_html_table(html_content: str, source_snapshot: str, captured_at: st
 
 
 PAGE_SIZE = 15  # rows the register returns per search
+RETRY_PAUSES_MS = (0, 10_000, 30_000, 60_000)  # extra wait before each attempt at one search
 FIRST_YEAR = 2010  # earlier than the register's first action (2013)
 _RECORDS = re.compile(r"Records\s+[\d,]+\s*-\s*[\d,]+\s+of\s+([\d,]+)")
 _POSTCODE = re.compile(r"Post code:\s*(\d{4})")
@@ -669,36 +670,54 @@ async def fetch_all_wa_playwright() -> str:
             ),
         )
 
-        log.info("navigating to WA ECRU Caspio application: %s", CASPIO_DIRECT_URL)
-        await page.goto(CASPIO_DIRECT_URL, wait_until="networkidle")
-        action_types = await page.evaluate(
-            "(name) => [...document.querySelectorAll(`select[name=${name}] option`)]"
-            ".map(o => o.value).filter(v => v)",
-            TYPE_FIELD,
-        )
-        search_btn = page.locator("input.cbSearchButton").first
-        await search_btn.wait_for(timeout=15000)
-        await search_btn.click()
-        await page.wait_for_selector("table.cbResultSetTable", timeout=20000)
-        # The form's own submission, replayed with different search values.
-        form = [list(f) for f in _FORM_FIELD.findall(posts[-1] if posts else "")]
-        if not any(k == YEAR_FIELD for k, _ in form):
-            raise IncompleteRegister("WA ECRU: the search form's fields were not captured")
+        state: dict = {"form": [], "types": []}
+
+        async def open_form() -> None:
+            """Load the search page and capture the form's own submission, so that it can be
+            replayed with different search values."""
+            posts.clear()
+            log.info("navigating to WA ECRU Caspio application: %s", CASPIO_DIRECT_URL)
+            await page.goto(CASPIO_DIRECT_URL, wait_until="networkidle")
+            state["types"] = await page.evaluate(
+                "(name) => [...document.querySelectorAll(`select[name=${name}] option`)]"
+                ".map(o => o.value).filter(v => v)",
+                TYPE_FIELD,
+            )
+            search_btn = page.locator("input.cbSearchButton").first
+            await search_btn.wait_for(timeout=15000)
+            await search_btn.click()
+            await page.wait_for_selector("table.cbResultSetTable", timeout=20000)
+            state["form"] = [list(f) for f in _FORM_FIELD.findall(posts[-1] if posts else "")]
+            if not any(k == YEAR_FIELD for k, _ in state["form"]):
+                raise IncompleteRegister("WA ECRU: the search form's fields were not captured")
+
+        await open_form()
+        action_types = list(state["types"])
 
         async def search(values: dict[str, str]) -> tuple[int, list[str]]:
-            await page.wait_for_timeout(1500)  # at least 1.5 s between requests to the host
-            text = await page.evaluate(
-                """async ([url, fields]) => {
-                    const fd = new FormData();
-                    for (const [k, v] of fields) fd.append(k, v);
-                    const r = await fetch(url + '?rnd=' + Date.now(),
-                        {method: 'POST', body: fd, credentials: 'include'});
-                    if (!r.ok) throw new Error('HTTP ' + r.status);
-                    return await r.text();
-                }""",
-                [CASPIO_DIRECT_URL, [[k, values.get(k, v)] for k, v in form]],
-            )
-            return parse_search_response(text)
+            last: Exception | None = None
+            for attempt, pause in enumerate(RETRY_PAUSES_MS):
+                await page.wait_for_timeout(1500 + pause)  # at least 1.5 s between requests
+                try:
+                    if attempt:
+                        await open_form()  # a fresh page and session before trying again
+                    status, text = await page.evaluate(
+                        """async ([url, fields]) => {
+                            const fd = new FormData();
+                            for (const [k, v] of fields) fd.append(k, v);
+                            const r = await fetch(url + '?rnd=' + Date.now(),
+                                {method: 'POST', body: fd, credentials: 'include'});
+                            return [r.status, await r.text()];
+                        }""",
+                        [CASPIO_DIRECT_URL, [[k, values.get(k, v)] for k, v in state["form"]]],
+                    )
+                    if status != 200:
+                        raise IncompleteRegister(f"WA ECRU: search answered HTTP {status}")
+                    return parse_search_response(text)
+                except Exception as exc:  # the register hiccups: retry, then give up loudly
+                    last = exc
+                    log.warning("WA search failed (attempt %d): %r", attempt + 1, str(exc)[:160])
+            raise IncompleteRegister(f"WA ECRU: search failed after retries: {last}") from last
 
         try:
             rows, total = await collect_register(search, action_types, load_hints(), utc_now().year)
