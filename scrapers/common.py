@@ -251,6 +251,78 @@ def list_snapshots(source: str, *, base_dir: Path = RAW_DIR) -> list[Path]:
     return sorted(p for p in d.iterdir() if p.is_file() and not p.name.endswith(".meta.json"))
 
 
+# ---- Snapshot safety: a page that is not the register must never become the usable snapshot ----
+#
+# Regulator sites sometimes answer with a page that is not the register: a bot check, an error page,
+# a page cut short. Every collector follows the same three rules, using the helpers below:
+#   1. Check a fetched page before writing it to data/raw; a page with a problem is never written.
+#   2. When choosing a snapshot to parse, take the newest one without a problem (newest_usable), so a
+#      bad file already on disk (raw files are immutable) is skipped, with a warning, not parsed.
+#   3. A page whose row count falls below SHRINK_FLOOR of its last good copy is refused
+#      (shrink_problem): a sudden large drop is far likelier to be a fault than a real change.
+# A collector that refuses a fetched page keeps its last good snapshot, still writes its outputs
+# from it, and exits EXIT_KEPT_LAST_GOOD, so the weekly job reports it without losing other registers.
+
+EXIT_KEPT_LAST_GOOD = 4
+SHRINK_FLOOR = 0.5
+SHRINK_MIN_PREVIOUS = 4  # below this many rows the floor is not applied: too few to judge
+
+# In-memory record of the snapshots skipped as unusable in this process (reparse_offline reports it).
+_SKIPPED: list[dict[str, str]] = []
+
+
+def newest_usable(
+    candidates: list[Path],
+    problem: Callable[[Path], str | None],
+    *,
+    source: str,
+    unit: str = "",
+) -> Path | None:
+    """The newest of `candidates` (given oldest first, as list_snapshots returns them) for which
+    `problem(path)` returns None. Each newer file skipped is logged as a WARNING and recorded for
+    skipped_snapshots(). Returns None when no candidate is usable; the caller then fails closed.
+    `problem` must be pure: read the file and judge it, never write anything."""
+    for path in reversed(candidates):
+        try:
+            reason = problem(path)
+        except Exception as exc:  # a file the parser cannot read is a problem, not a crash
+            reason = f"could not be parsed ({type(exc).__name__})"
+        if reason is None:
+            return path
+        where = f"{source} {unit}".strip()
+        log.warning("%s: skipping unusable snapshot %s: %s", where, path.name, reason)
+        _SKIPPED.append({"source": source, "unit": unit, "file": path.name, "reason": reason})
+    return None
+
+
+def skipped_snapshots() -> list[dict[str, str]]:
+    """Snapshots skipped as unusable in this process so far, in the order they were skipped."""
+    return list(_SKIPPED)
+
+
+def reset_skipped_snapshots() -> None:
+    _SKIPPED.clear()
+
+
+def shrink_problem(
+    new_rows: int,
+    previous_rows: int | None,
+    *,
+    floor: float = SHRINK_FLOOR,
+    min_previous: int = SHRINK_MIN_PREVIOUS,
+) -> str | None:
+    """A reason to refuse a page whose rows fell below `floor` of its last good copy, or None.
+    No previous copy, or a previous copy with fewer than `min_previous` rows, is never refused."""
+    if previous_rows is None or previous_rows < min_previous:
+        return None
+    if new_rows < previous_rows * floor:
+        return (
+            f"{new_rows} rows against {previous_rows} in the last good copy "
+            f"(below {floor:.0%}); refused as a likely fault, last good copy kept"
+        )
+    return None
+
+
 def known_hashes(source: str, *, base_dir: Path = RAW_DIR, key: str = "sha256") -> set[str]:
     """Hashes already archived for a source. `key` selects which sidecar field to read."""
     hashes: set[str] = set()
