@@ -426,6 +426,207 @@ def parse_wa_html_table(html_content: str, source_snapshot: str, captured_at: st
     return rows
 
 
+PAGE_SIZE = 15  # rows the register returns per search
+FIRST_YEAR = 2010  # earlier than the register's first action (2013)
+_RECORDS = re.compile(r"Records\s+[\d,]+\s*-\s*[\d,]+\s+of\s+([\d,]+)")
+_POSTCODE = re.compile(r"Post code:\s*(\d{4})")
+_FORM_FIELD = re.compile(r'name="([^"]+)"\r\n\r\n(.*?)\r\n------', re.S)
+# Search fields a visitor can fill in on the form.
+YEAR_FIELD, TYPE_FIELD, POSTCODE_FIELD = "Value1_1", "Value4_1", "Value5_1"
+
+
+class IncompleteRegister(RuntimeError):
+    """The slices read do not add up to the total the register reports."""
+
+
+def parse_search_response(text: str) -> tuple[int, list[str]]:
+    """(total the register reports for this search, the result rows as HTML) from one search
+    response. The total is 0 when the search has no results."""
+    try:
+        html_text = json.loads(text).get("responseText") or ""
+    except ValueError:
+        html_text = text
+    soup = BeautifulSoup(html_text, "html.parser")
+    table = soup.find("table", class_="cbResultSetTable")
+    rows = [str(tr) for tr in table.find_all("tr") if tr.find_all("td")] if table else []
+    m = _RECORDS.search(soup.get_text(" "))
+    return (int(m.group(1).replace(",", "")) if m else len(rows)), rows
+
+
+PROVIDER_FIELD, SERVICE_FIELD = "Value2_1", "Value3_1"
+_DIGITS = re.compile(r"\d{5,}")
+
+
+def _row_fields(row_html: str) -> dict[str, str]:
+    """Year, postcode, provider and service text of one result row."""
+    tds = BeautifulSoup(row_html, "html.parser").find_all("td")
+    texts = [td.get_text(separator=" ", strip=True) for td in tds]
+    return {
+        "year": _get_field(texts, "Year of action", 0),
+        "provider": _get_field(texts, "Provider (provider number)", 2),
+        "service": _get_field(texts, "Service name", 3),
+        "postcode": _get_field(texts, "Post code", 5) if len(texts) > 5 else "",
+    }
+
+
+def _row_key(row_html: str) -> str:
+    return " ".join(BeautifulSoup(row_html, "html.parser").get_text(" ").split())
+
+
+class Hints:
+    """Where the last complete snapshot found each year's rows. Hints only order the searches;
+    every result is still checked against the totals the register reports."""
+
+    def __init__(self) -> None:
+        self.postcodes_by_year: dict[str, list[str]] = {}
+        self.no_postcode: dict[str, list[tuple[str, str]]] = {}  # year -> (field, number)
+        self.all_postcodes: list[str] = []
+
+    def postcode_order(self, year: str) -> tuple[list[str], list[str]]:
+        """(postcodes that held this year's rows last time, every other candidate)."""
+        first = self.postcodes_by_year.get(year, [])
+        return first, [pc for pc in self.all_postcodes if pc not in set(first)]
+
+
+def load_hints() -> Hints:
+    hints = Hints()
+    seen: dict[str, None] = {}
+    snaps = usable_snapshots()
+    if snaps:
+        soup = BeautifulSoup(snaps[-1].read_text(encoding="utf-8"), "html.parser")
+        for tr in soup.find_all("tr"):
+            if not tr.find_all("td"):
+                continue
+            f = _row_fields(str(tr))
+            if re.fullmatch(r"\d{4}", f["postcode"]):
+                by_year = hints.postcodes_by_year.setdefault(f["year"], [])
+                if f["postcode"] not in by_year:
+                    by_year.append(f["postcode"])
+                seen.setdefault(f["postcode"])
+            else:
+                # A row with no postcode is found again by a number printed in it, or failing
+                # that by its service or provider text (held in memory only).
+                found = None
+                for field, text in ((PROVIDER_FIELD, f["provider"]), (SERVICE_FIELD, f["service"])):
+                    m = _DIGITS.search(text)
+                    if m:
+                        found = (field, m.group(0))
+                        break
+                if not found:
+                    for field, text in (
+                        (SERVICE_FIELD, f["service"]),
+                        (PROVIDER_FIELD, f["provider"]),
+                    ):
+                        if text.strip():
+                            found = (field, text.strip()[:60])
+                            break
+                if found:
+                    hints.no_postcode.setdefault(f["year"], []).append(found)
+    registers = [p for p in list_snapshots("acecqa-services") if p.name.endswith(".csv.gz")]
+    if registers:
+        import csv
+        import gzip
+        import io
+
+        with gzip.open(registers[-1]) as fh:
+            for row in csv.DictReader(io.TextIOWrapper(fh, encoding="utf-8-sig")):
+                if row.get("State") == "WA" and (row.get("Postcode") or "").strip():
+                    seen.setdefault(row["Postcode"].strip().zfill(4))
+    hints.all_postcodes = list(seen)
+    return hints
+
+
+async def collect_register(search, action_types: list[str], hints: Hints, last_year: int):
+    """Read the whole register through its search form, in slices small enough to come back in
+    one response, and check every level against the totals the register reports.
+
+    The register's own "next page" link stopped working in December 2026 (it returns the empty
+    search form), so pages cannot be walked. Instead there is one search per year, and a year
+    with more rows than one response holds is read in this order until its total is reached:
+      A. by postcode, for the postcodes that held that year's rows in the last snapshot;
+      B. rows that print no postcode, found by a number printed in them last time;
+      C. by action type, which also finds new rows where a type is small enough;
+      D. by every other candidate postcode.
+    Only the fields a visitor can fill in are used. `search(fields)` returns (reported total,
+    rows). Raises IncompleteRegister when a year or the whole register does not add up, so
+    nothing partial is ever returned.
+    """
+    grand_total, _ = await search({})
+    rows: list[str] = []
+    for year in range(FIRST_YEAR, last_year + 1):
+        y = str(year)
+        total, got = await search({YEAR_FIELD: y})
+        if total <= PAGE_SIZE:
+            if len(got) != total:
+                raise IncompleteRegister(f"{y}: {len(got)} rows returned, {total} reported")
+            rows += got
+            continue
+        rows += await _read_year(search, action_types, hints, y, total)
+        log.info("WA %s: all %d rows read", y, total)
+    if len(rows) != grand_total:
+        raise IncompleteRegister(
+            f"years give {len(rows)} of {grand_total} rows; a row may carry no year"
+        )
+    return rows, grand_total
+
+
+async def _read_year(search, action_types: list[str], hints: Hints, y: str, total: int):
+    """Every row of one year that is too large for a single response (steps A to D)."""
+    year_rows: list[str] = []
+    have: dict[str, int] = {}
+
+    def add_unseen(part: list[str]) -> None:
+        """Add rows of a complete result set that are not already held (rows can repeat)."""
+        counts: dict[str, int] = {}
+        for r in part:
+            k = _row_key(r)
+            counts[k] = counts.get(k, 0) + 1
+            if counts[k] > have.get(k, 0):
+                have[k] = counts[k]
+                year_rows.append(r)
+
+    async def by_postcode(pc: str) -> None:
+        n, part = await search({YEAR_FIELD: y, POSTCODE_FIELD: pc})
+        if n > PAGE_SIZE:
+            part = []
+            for kind in action_types:
+                k, sub = await search({YEAR_FIELD: y, POSTCODE_FIELD: pc, TYPE_FIELD: kind})
+                if k > PAGE_SIZE or len(sub) != k:
+                    raise IncompleteRegister(f"{y} {pc} {kind}: {k} rows, too many to read")
+                part += sub
+            if len(part) != n:
+                raise IncompleteRegister(f"{y} {pc}: types give {len(part)} of {n} rows")
+        elif len(part) != n:
+            raise IncompleteRegister(f"{y} {pc}: {len(part)} rows returned, {n} reported")
+        add_unseen(part)
+
+    first, rest = hints.postcode_order(y)
+    for pc in first:  # A
+        if len(year_rows) >= total:
+            break
+        await by_postcode(pc)
+    for field, text in hints.no_postcode.get(y, []):  # B
+        if len(year_rows) >= total:
+            break
+        n, part = await search({YEAR_FIELD: y, field: text})
+        if n <= PAGE_SIZE and len(part) == n:
+            add_unseen(part)
+    if len(year_rows) < total:  # C
+        for kind in action_types:
+            n, part = await search({YEAR_FIELD: y, TYPE_FIELD: kind})
+            if n <= PAGE_SIZE and len(part) == n:
+                add_unseen(part)
+    for pc in rest:  # D
+        if len(year_rows) >= total:
+            break
+        await by_postcode(pc)
+    if len(year_rows) != total:
+        raise IncompleteRegister(
+            f"{y}: {len(year_rows)} of {total} rows found; a new row may print no postcode"
+        )
+    return year_rows
+
+
 async def fetch_all_wa_playwright() -> str:
     from playwright.async_api import async_playwright
 
@@ -436,80 +637,56 @@ async def fetch_all_wa_playwright() -> str:
         browser = await p.chromium.launch(headless=True, executable_path=exe)
         # Identify the project honestly even through a real browser engine.
         page = await browser.new_page(user_agent=USER_AGENT)
+        posts: list[str] = []
+        page.on(
+            "request",
+            lambda r: (
+                posts.append(r.post_data or "")
+                if r.method == "POST" and "checkcookieaccepted" not in r.url
+                else None
+            ),
+        )
 
         log.info("navigating to WA ECRU Caspio application: %s", CASPIO_DIRECT_URL)
         await page.goto(CASPIO_DIRECT_URL, wait_until="networkidle")
-
+        action_types = await page.evaluate(
+            "(name) => [...document.querySelectorAll(`select[name=${name}] option`)]"
+            ".map(o => o.value).filter(v => v)",
+            TYPE_FIELD,
+        )
         search_btn = page.locator("input.cbSearchButton").first
         await search_btn.wait_for(timeout=15000)
         await search_btn.click()
-        await page.wait_for_timeout(1500)
-        await page.wait_for_load_state("networkidle")
+        await page.wait_for_selector("table.cbResultSetTable", timeout=20000)
+        # The form's own submission, replayed with different search values.
+        form = [list(f) for f in _FORM_FIELD.findall(posts[-1] if posts else "")]
+        if not any(k == YEAR_FIELD for k, _ in form):
+            raise IncompleteRegister("WA ECRU: the search form's fields were not captured")
 
-        all_rows_html = []
-        page_num = 1
-        expected: int | None = None  # "Records 1-15 of N" on the first result page
-
-        while True:
-            # Wait for any modal spinner/overlay to clear
-            try:
-                await page.wait_for_selector(".UILocker", state="hidden", timeout=5000)
-            except Exception:
-                pass
-
-            html = await page.content()
-            soup = BeautifulSoup(html, "html.parser")
-            table = soup.find("table", class_="cbResultSetTable")
-            if not table:
-                break
-
-            data_rows = [tr for tr in table.find_all("tr") if tr.find_all("td")]
-            for tr in data_rows:
-                all_rows_html.append(str(tr))
-
-            log.info(
-                "WA page %d: collected %d rows (total: %d)",
-                page_num,
-                len(data_rows),
-                len(all_rows_html),
+        async def search(values: dict[str, str]) -> tuple[int, list[str]]:
+            await page.wait_for_timeout(1500)  # at least 1.5 s between requests to the host
+            text = await page.evaluate(
+                """async ([url, fields]) => {
+                    const fd = new FormData();
+                    for (const [k, v] of fields) fd.append(k, v);
+                    const r = await fetch(url + '?rnd=' + Date.now(),
+                        {method: 'POST', body: fd, credentials: 'include'});
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return await r.text();
+                }""",
+                [CASPIO_DIRECT_URL, [[k, values.get(k, v)] for k, v in form]],
             )
+            return parse_search_response(text)
 
-            if expected is None:
-                m = re.search(r"Records\s+[\d,]+\s*-\s*[\d,]+\s+of\s+([\d,]+)", html)
-                expected = int(m.group(1).replace(",", "")) if m else None
-
-            # Caspio names the link JumpToNext. It is a plain link (PageID=n) that the responsive
-            # layout can hide, so follow its address rather than clicking it.
-            href = None
-            for a in soup.find_all("a", class_="cbResultSetNavigationLinks"):
-                if a.get("data-cb-name") == "JumpToNext" or a.find(
-                    "img", src=re.compile("set7_next")
-                ):
-                    href = a.get("href")
-                    break
-            if not href:
-                break
-            await page.wait_for_timeout(1500)  # at least 1.5 s between requests to the same host
-            await page.goto(href, wait_until="networkidle")
-            page_num += 1
-            moved = await page.content()
-            rng = re.search(r"Records\s+([\d,]+)\s*-", moved)
-            if rng and int(rng.group(1).replace(",", "")) <= len(all_rows_html) - len(data_rows):
-                raise RuntimeError(f"WA ECRU: page {page_num} did not advance; nothing written")
-
-        await browser.close()
-
-        if expected is not None and len(all_rows_html) < expected:
-            # Never write a partial register: a short read would make actions vanish from the site.
-            raise RuntimeError(
-                f"WA ECRU: collected {len(all_rows_html)} rows but the register reports {expected}; "
-                "pagination failed, nothing written"
-            )
-        log.info("WA ECRU: collected %d of %s reported rows", len(all_rows_html), expected)
+        try:
+            rows, total = await collect_register(search, action_types, load_hints(), utc_now().year)
+        finally:
+            await browser.close()
+        log.info("WA ECRU: collected all %d rows the register reports", total)
 
         full_html = (
             f"<!DOCTYPE html><html><head><title>WA ECRU All Enforcement Actions</title></head>"
-            f'<body><table class="cbResultSetTable">{"".join(all_rows_html)}</table></body></html>'
+            f'<body><table class="cbResultSetTable">{"".join(rows)}</table></body></html>'
         )
         return full_html
 
