@@ -89,6 +89,8 @@ ACTION_TYPES = [
     "infringement_notice",
     "show_cause_notice",
     "prosecution",
+    "conviction",
+    "tribunal_proceedings",
     "ccs_sanction",
     "other",
 ]

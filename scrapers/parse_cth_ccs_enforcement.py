@@ -19,9 +19,11 @@ for criminal outcomes Charge, Plea, Date charged, Date of sentence). The parser 
 document order, so it also copes with <strong>/<b> labels and plain "Label: value" text.
 
 Mapping (action_type values follow the hub decision; action_type_raw keeps the printed text):
-- cancellation, suspension, variation and conditions on approval, and civil penalty orders ->
+- "Conditions on approval under section 195F" -> condition_imposed (a condition is not a sanction)
+- cancellation, suspension, variation ("Sanction under section ..."), and civil penalty orders ->
   ccs_sanction
-- conviction (including "Without Conviction", which is still a criminal outcome) -> prosecution
+- "Conviction (Criminal Code)" -> conviction; "Without Conviction" (guilty plea, no conviction
+  recorded) -> prosecution, with a note; other criminal wording -> prosecution
 - infringement_notice only when the printed text says infringement notice
 - anything else, and the end of an earlier action (lifted, withdrawn) -> other
 - ABN goes to notes as "ccs_identifier: ABN <11 digits>"; service type to notes as
@@ -286,9 +288,15 @@ def map_action_type(raw: str) -> tuple[str, str | None]:
     low = raw.lower()
     if re.search(r"\b(lifted|withdrawn|ended|expired|revoked)\b", low):
         return "other", "printed text records the end of an earlier action; kept as other"
-    if re.search(r"conviction|criminal", low):
-        note = "printed outcome is 'Without Conviction'" if "without conviction" in low else None
-        return "prosecution", note
+    if re.search(r"\bwithout conviction\b", low):
+        # A guilty plea with no conviction recorded: a prosecution outcome, not a conviction.
+        return "prosecution", "printed outcome is 'Without Conviction'"
+    if re.search(r"\bconviction\b", low):
+        return "conviction", None
+    if re.search(r"\bcriminal\b", low):
+        return "prosecution", None
+    if re.search(r"\bconditions? on approval\b", low):
+        return "condition_imposed", None
     if "infringement notice" in low:
         return "infringement_notice", None
     if re.search(

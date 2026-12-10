@@ -9,7 +9,8 @@ National Law (WA) since 2013.
 
 Action types:
 - Compliance Notice -> compliance_notice
-- Disciplinary Proceedings State Administrative Tribunal -> prosecution
+- Disciplinary Proceedings State Administrative Tribunal -> tribunal_proceedings (not a prosecution)
+- Compliance Direction -> compliance_direction
 - Prosecution -> prosecution
 - Emergency Action Notice -> emergency_action_notice
 - Cancellation of Provider / Service Approval -> approval_cancelled
@@ -132,8 +133,10 @@ def map_wa_action_type(raw: str) -> tuple[str, str | None]:
     low = raw.lower().strip()
     if "compliance notice" in low:
         return "compliance_notice", None
-    if "state administrative tribunal" in low or "sat" in low:
-        return "prosecution", "State Administrative Tribunal disciplinary proceeding"
+    if re.search(r"\bstate administrative tribunal\b", low):
+        return "tribunal_proceedings", None
+    if "compliance direction" in low:
+        return "compliance_direction", None
     if "prosecution" in low:
         return "prosecution", None
     if "emergency action" in low:

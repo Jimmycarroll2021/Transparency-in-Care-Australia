@@ -179,7 +179,9 @@ def test_repeated_service_kept_and_second_marked_duplicate():
     assert "duplicate row in source" not in r[2]["notes"]
     assert r[3]["notes"].endswith("; duplicate row in source")
     assert r[2]["state"] == "WA" and r[2]["suburb"] is None
-    assert r[2]["action_type"] == "ccs_sanction"
+    assert (
+        r[2]["action_type"] == "condition_imposed"
+    )  # was ccs_sanction: a condition is not a sanction
     assert "end_date: 1 January 2027" in r[2]["notes"]
     assert r[2]["legal_references"] == ["section 195F"]
 
@@ -277,12 +279,23 @@ def test_action_type_mapping():
     assert m("Sanction under section 197H - Cancellation of Provider Approval") == "ccs_sanction"
     assert m("Sanction under section 197AB - Suspension of Service Approval") == "ccs_sanction"
     assert m("Sanction under section 197L - Variation to Provider Approval") == "ccs_sanction"
-    assert m("Conditions on approval under section 195F") == "ccs_sanction"
+    assert m("Conditions on approval under section 195F") == "condition_imposed"
+    assert m("Cancellation of Service Approval") == "ccs_sanction"
+    assert (
+        m("Sanction under section 195H \u2013 Cancellation of Provider Approval") == "ccs_sanction"
+    )
+    assert m("Sanction under section 195H \u2013 Suspension of Provider Approval") == "ccs_sanction"
+    assert m("Sanction under section 195H \u2013 Variation of Provider Approval") == "ccs_sanction"
+    assert m("Sanction under section 197A \u2013 Immediate Suspension of Provider Approval") == (
+        "ccs_sanction"
+    )
     assert m("Civil penalty order") == "ccs_sanction"
     assert m("Infringement notice") == "infringement_notice"
-    assert m("Conviction (Criminal Code)") == "prosecution"
+    assert m("Conviction (Criminal Code)") == "conviction"
     assert m("Without Conviction") == "prosecution"
     assert map_action_type("Without Conviction")[1] is not None
+    assert map_action_type("Conviction (Criminal Code)")[1] is None
+    assert m("Criminal proceedings") == "prosecution"
     assert m("Suspension lifted") == "other"
     assert m("Something else entirely") == "other"
 
@@ -296,7 +309,7 @@ def test_conviction_row_keeps_case_facts_and_null_date():
     <dt>Date charged:</dt><dd>4 September 2023</dd>
     <dt>Date of sentence:</dt><dd>3 March 2025</dd></dl></div></main></body></html>"""
     r = rows(html)[0]
-    assert r["action_type"] == "prosecution"
+    assert r["action_type"] == "conviction"  # was prosecution; the register prints "Conviction"
     assert r["date_issued"] is None and r["date_issued_raw"] is None
     assert r["provider_name"] is None
     # Codex round 1, finding 1: the subject is withheld, so case text (charge, plea, sentence
@@ -488,3 +501,31 @@ def test_prose_naming_a_person_is_withheld_on_an_organisation_row():
     assert r["reason"] is None
     assert "free text withheld: may name an individual" in r["notes"]
     assert "Jane" not in json.dumps(r)
+
+
+def test_pinned_snapshot_printed_types(monkeypatch):
+    """Every printed type phrase on the pages saved 2026-10-29T0749Z, including rows whose
+    printed text is later withheld. Counts and phrases only, no names."""
+    from collections import Counter
+
+    seen: Counter = Counter()
+    real = cth.map_action_type
+
+    def spy(raw):
+        result = real(raw)
+        seen[(raw, result[0])] += 1
+        return result
+
+    monkeypatch.setattr(cth, "map_action_type", spy)
+    base = Path(__file__).resolve().parent.parent / "data/raw/cth-ccs-enforcement"
+    for role, url in (("current", CURRENT_URL), ("past", PAST_URL)):
+        html = (base / f"2026-10-29T0749Z-{role}.html").read_text("utf-8")
+        parse_page(html, role=role, page_url=url)
+    assert seen[("Conditions on approval under section 195F", "condition_imposed")] == 68
+    assert seen[("Conviction (Criminal Code)", "conviction")] == 9
+    assert seen[("Without Conviction", "prosecution")] == 1
+    assert seen[("Cancellation of Service Approval", "ccs_sanction")] == 1
+    sanctions = {k: v for k, v in seen.items() if k[0].startswith("Sanction under section")}
+    assert sum(sanctions.values()) == 52 + 2 + 2 + 31 + 31 + 7 + 29 + 3
+    assert all(k[1] == "ccs_sanction" for k in sanctions)
+    assert sum(seen.values()) == 68 + 9 + 1 + 1 + sum(sanctions.values())
