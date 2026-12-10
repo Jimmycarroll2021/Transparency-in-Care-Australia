@@ -1,11 +1,11 @@
 {
   "output": "data/processed/acecqa-providers-latest.csv",
-  "written_at": "2026-12-10T03:23:10.777299+00:00",
-  "rows": 10047,
+  "written_at": "2026-12-10T08:16:28.675194+00:00",
+  "rows": 10040,
   "schema": null,
   "raw_inputs": [
-    "data/raw/acecqa-providers/2026-12-09T0405Z.csv.gz",
-    "data/raw/acecqa-providers/2026-12-09T0405Z.csv.gz.meta.json"
+    "data/raw/acecqa-providers/2026-12-10T0816Z.csv.gz",
+    "data/raw/acecqa-providers/2026-12-10T0816Z.csv.gz.meta.json"
   ],
-  "notes": "Built from 2026-12-09T0405Z.csv.gz. Dropped columns (name matches 'phone|fax|e-?mail|contact|supervisor|nominated'): none. Added service_approval_number and provider_approval_number (normalised SE-/PR- plus 8 digits, null where the source is blank or unparseable; originals kept) and snapshot_last_modified (HTTP last-modified of the source file). Raw snapshot is kept unchanged. ACECQA content is not openly licensed: internal use only."
+  "notes": "Built from 2026-12-10T0816Z.csv.gz. Dropped columns (name matches 'phone|fax|e-?mail|contact|supervisor|nominated'): none. Added service_approval_number and provider_approval_number (normalised SE-/PR- plus 8 digits, null where the source is blank or unparseable; originals kept) and snapshot_last_modified (HTTP last-modified of the source file). Raw snapshot is kept unchanged. ACECQA content is not openly licensed: internal use only."
 }
