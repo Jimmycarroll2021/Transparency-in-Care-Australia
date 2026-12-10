@@ -1,0 +1,46 @@
+# Decisions
+
+Newest first. One entry per decision: what, why, and what it rests on.
+
+## 2026-12-11: Operating mode and hard stops installed
+
+- **What.** CLAUDE.md gained the "Operating mode" section. `.claude/hooks/hard-stops.sh` is a
+  PreToolUse hook on Bash that blocks five things only: a manual Pages deploy to the production
+  branch, making a repository public, forced pushes and history rewrites, a direct push to `main`,
+  and DNS or email-routing changes. PROGRESS.md and NEEDS_JIMMY.md were created.
+- **Why a hook.** The owner runs in bypass mode, where permission rules do not apply. A hook still
+  runs. No `ask` rules, allow-lists or mode settings were added.
+- **Left alone.** The `ask` rules and `defaultMode` already in `.claude/settings.json` predate this
+  and were not touched; listed in NEEDS_JIMMY.md.
+- **Deploy command.** CLAUDE.md no longer documents a manual production deploy. Production deploys
+  only by merging to `main`; previews use `--branch <preview-name>`.
+- **Scheduled jobs.** The daily and weekly GitHub jobs still commit to `main`. They run in GitHub
+  Actions, not through this hook, and each rebuild is gated by the test suite in the job.
+- **Gates not yet automated.** Browser check, link check, containment test and the reviewer
+  subagent are done by hand until built. The closest existing checks are the name-rule tests
+  (`tests/test_person_names.py`, `tests/test_common.py`).
+
+### Mission
+
+Show, in one place and without judgement of our own, what Australian regulators have officially
+published about each approved childcare service and provider (quality ratings and enforcement
+actions), every item linked to the public register it came from.
+
+### What the site publishes about named organisations, and the source of each
+
+| Published item | Source | How it is cited on the site |
+|---|---|---|
+| Service name, address, suburb, service type, approval number (SE-), approved provider (PR-) | ACECQA National Registers, daily snapshot (used under ACECQA's written permission of 2026-12-08) | Capture date shown; StartingBlocks link per service where one is held |
+| NQS overall rating and rating date | National Registers. Ratings are issued by state and territory regulatory authorities | Agreed attribution, capture date, StartingBlocks link |
+| Enforcement actions: date, action type, regulator | NSW, VIC, QLD, SA, WA and TAS regulators' published registers, and the Commonwealth CCS enforcement register | Link to the register or file per action; capture date per register |
+| Match quality | This site's join. Matched by approval number, or by name only | Name-only matches are always labelled as not confirmed |
+| Provider totals: number of services, states, actions against the provider | National Registers and the registers above | As above |
+| Provider groups by shared ABN | ABN Lookup (ABR) | ABN shown |
+| Group links between providers | Modern Slavery Register statements | Link to the statement and its reporting period |
+
+People: the site names no individuals. A provider or service name that may be a person's name is
+withheld by the name rule, and the free text of that row is withheld with it. The rule is a
+heuristic (README, "How data is collected"), so the containment test in the gates matters.
+
+Known accuracy gaps are in CLAUDE.md under "Known gaps": NSW, WA, TAS and the Commonwealth
+register are frozen at older copies, shown on the site by their capture dates.
