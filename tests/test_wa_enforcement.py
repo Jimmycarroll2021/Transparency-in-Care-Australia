@@ -68,15 +68,32 @@ SAMPLE_TABLE_HTML = """
 
 def test_map_wa_action_type():
     assert map_wa_action_type("Compliance Notice") == ("compliance_notice", None)
-    t, note = map_wa_action_type("Disciplinary Proceedings State Administrative Tribunal")
-    assert t == "prosecution"
-    assert "State Administrative Tribunal" in note
+    # Was ("prosecution", note): disciplinary proceedings in a tribunal are not a prosecution.
+    assert map_wa_action_type("Disciplinary Proceedings State Administrative Tribunal") == (
+        "tribunal_proceedings",
+        None,
+    )
     assert map_wa_action_type("Prosecution") == ("prosecution", None)
     assert map_wa_action_type("Emergency Action Notice") == ("emergency_action_notice", None)
     assert map_wa_action_type("Cancellation of Provider Approval") == ("approval_cancelled", None)
     assert map_wa_action_type("Suspension of Service Approval") == ("approval_suspended", None)
     assert map_wa_action_type("Service Approval Conditions Imposed") == ("condition_imposed", None)
     assert map_wa_action_type("Enforceable Undertaking") == ("enforceable_undertaking", None)
+    # Every other printed type phrase in the 2026-12-10T0322Z snapshot.
+    assert map_wa_action_type("Compliance Direction") == ("compliance_direction", None)
+    assert map_wa_action_type("Cancellation of Service Approval") == ("approval_cancelled", None)
+    assert map_wa_action_type("Suspension of Provider Approval") == ("approval_suspended", None)
+    assert map_wa_action_type("Licence Condition Imposed") == ("condition_imposed", None)
+    assert map_wa_action_type("Provider Approval Conditions Imposed") == ("condition_imposed", None)
+    assert map_wa_action_type("Service   Approval Conditions Imposed") == (
+        "condition_imposed",
+        None,
+    )
+    assert map_wa_action_type("Service approval conditions imposed.") == ("condition_imposed", None)
+    assert map_wa_action_type("") == ("other", None)
+    # Letters "sat" inside another word must not match the tribunal phrase.
+    assert map_wa_action_type("Unsatisfactory practice") == ("other", None)
+    assert map_wa_action_type("Sat") == ("other", None)
 
 
 def test_parse_wa_date():
@@ -148,7 +165,7 @@ def test_parse_wa_html_table():
     r2 = rows[2]
     assert r2["provider_approval_number"] == "PR-00007412"
     assert r2["service_approval_number"] == "SE-00013119"
-    assert r2["action_type"] == "prosecution"
+    assert r2["action_type"] == "tribunal_proceedings"  # was prosecution (wrong label)
 
     r3 = rows[3]
     assert r3["provider_name"] is None
@@ -359,3 +376,35 @@ def test_prose_naming_a_person_is_withheld_on_an_organisation_row():
     assert row["action_type"] == "compliance_notice"
     assert "free text withheld: may name an individual" in row["notes"]
     assert "Jane" not in str(row)
+
+
+def test_pinned_snapshot_printed_types_map_without_prosecution_mislabel(monkeypatch):
+    """Every type phrase printed in the 2026-12-10T0322Z snapshot, including rows whose printed
+    type is later withheld (the mapping runs on the original text)."""
+    from collections import Counter
+    from pathlib import Path
+
+    import scrapers.parse_wa_enforcement as wa
+
+    seen: Counter = Counter()
+    real = wa.map_wa_action_type
+
+    def spy(raw):
+        result = real(raw)
+        seen[(raw, result[0])] += 1
+        return result
+
+    monkeypatch.setattr(wa, "map_wa_action_type", spy)
+    html = (
+        Path(__file__).resolve().parent.parent / "data/raw/wa-enforcement/2026-12-10T0322Z.html"
+    ).read_text("utf-8")
+    rows = parse_wa_html_table(html, "pinned", "2026-12-10T03:22:00+00:00")
+    assert len(rows) == 946
+    tribunal = "Disciplinary Proceedings State Administrative Tribunal"
+    assert seen[(tribunal, "tribunal_proceedings")] == 138
+    assert seen[("Prosecution", "prosecution")] == 8
+    assert seen[("Compliance Direction", "compliance_direction")] == 1
+    assert not [k for k in seen if k[1] == "prosecution" and k[0] != "Prosecution"]
+    by_type = Counter(r["action_type"] for r in rows)
+    assert by_type["tribunal_proceedings"] == 138
+    assert by_type["prosecution"] == 8

@@ -127,6 +127,8 @@ export const ACTION_LABEL: Record<string, string> = {
   infringement_notice: "Infringement notice",
   show_cause_notice: "Show cause notice",
   prosecution: "Prosecution",
+  conviction: "Conviction (Criminal Code)",
+  tribunal_proceedings: "Disciplinary proceedings (State Administrative Tribunal)",
   ccs_sanction: "Child Care Subsidy sanction",
   other: "Other published action",
 };
