@@ -44,6 +44,7 @@ if __package__ in (None, ""):
 from scrapers.common import PROCESSED_DIR, PROJECT_ROOT, RAW_DIR, file_sha256
 
 SITE_DATA = PROJECT_ROOT / "site" / "public" / "data"
+SB_LINKS = PROCESSED_DIR / "startingblocks-links.csv"
 ABS_DIR = RAW_DIR / "abs-boundaries"
 
 STATE_CODES = {
@@ -300,6 +301,19 @@ def main() -> int:
     sb_pages, files = startingblocks_pages()
     inputs += files
     sb_linked = 0
+    # The sitemap is not committed (large). When a run has none (the fetch failed, or a fresh
+    # checkout), the links found by the last run that had one are carried forward, so that the
+    # site never publishes without its links to the authoritative record.
+    sb_carried: dict[str, str] = {}
+    if not sb_pages:
+        if not SB_LINKS.exists():
+            raise SystemExit(
+                "No StartingBlocks sitemap snapshot and no carried-forward links. "
+                "Run python3 scrapers/fetch_startingblocks_sitemap.py first."
+            )
+        sb_carried = {r["service_approval_number"]: r["page"] for r in read_csv(SB_LINKS)}
+        inputs.append(SB_LINKS)
+    sb_links: dict[str, str] = {}
 
     placed: list[dict] = []
     unplaced = Counter()
@@ -326,8 +340,13 @@ def main() -> int:
             pr = r["provider_approval_number"] or None
             prof = profile.get(pr or "", {})
             # A StartingBlocks page only when the name matches exactly one page in the sitemap.
-            sb_match = sb_pages.get(_NONWORD.sub("", (r["service_name"] or "").upper()), [])
-            sb = sb_match[0] if r["service_name"] and len(sb_match) == 1 else None
+            if sb_pages:
+                sb_match = sb_pages.get(_NONWORD.sub("", (r["service_name"] or "").upper()), [])
+                sb = sb_match[0] if r["service_name"] and len(sb_match) == 1 else None
+            else:
+                sb = sb_carried.get(r["service_approval_number"])
+            if sb:
+                sb_links[r["service_approval_number"]] = sb
             sb_linked += sb is not None
             placed.append(
                 {
@@ -512,6 +531,7 @@ def main() -> int:
         "services_placed": len(placed),
         "services_unplaced": dict(unplaced),
         "startingblocks_linked": sb_linked,
+        "startingblocks_links_from": "sitemap" if sb_pages else "carried forward",
         "services_with_actions_not_placed": unlisted_services,
         "actions_on_services_not_placed": sum(orphaned.values()),
         "enforcement_source": acecqa_meta.get("raw_inputs") or acecqa_meta.get("inputs"),
@@ -537,6 +557,7 @@ def main() -> int:
         "services_unplaced": dict(unplaced),
         "duplicate_suburb_names_in_state": sum(1 for v in duplicates.values() if v > 1),
         "startingblocks_linked": sb_linked,
+        "startingblocks_links_from": "sitemap" if sb_pages else "carried forward",
         "services_with_actions_not_placed": unlisted_services,
         "actions_on_services_not_placed": sum(orphaned.values()),
     }
@@ -544,7 +565,15 @@ def main() -> int:
     print(
         f"placed {len(placed)} of {len(by_service)} services; unplaced by state: {dict(unplaced)}"
     )
-    print(f"StartingBlocks page linked for {sb_linked} of {len(placed)} placed services")
+    if sb_pages:
+        with SB_LINKS.open("w", newline="", encoding="utf-8") as fh:
+            w = csv.writer(fh)
+            w.writerow(["service_approval_number", "page"])
+            w.writerows(sorted(sb_links.items()))
+    print(
+        f"StartingBlocks page linked for {sb_linked} of {len(placed)} placed services "
+        f"({'sitemap' if sb_pages else 'carried forward'})"
+    )
     for p in sorted(SITE_DATA.iterdir()):
         print(f"  {p.name}: {p.stat().st_size / 1e6:.2f} MB")
     return 0
