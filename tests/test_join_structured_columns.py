@@ -61,12 +61,31 @@ def test_consolidated_output_keeps_every_structured_value():
                 assert out.get(col) == row[col], (name, row["record_id"], col)
 
 
+# A raw snapshot is never changed or removed, so this page and the record read from it stay valid
+# whatever the register publishes later.
+PINNED_CTH_PAGE = PROCESSED.parent / "raw" / cth.SOURCE / "2026-10-29T0749Z-current.html"
+EXAMPLE_FACTS = {
+    "date_charged": "2025-09-24",
+    "date_of_sentence": "2026-03-24",
+    "plea": "Guilty",
+    "service_type": "Family Day Care",
+}
+
+
 def test_example_cth_conviction_keeps_its_dates_and_plea():
+    # The expectation comes from the pinned page, not from data/processed: the Commonwealth
+    # register lists an entry on its current page for 12 months only, and the entry's record_id
+    # changes when it moves to the past register.
+    page = PINNED_CTH_PAGE.read_text(encoding="utf-8", errors="replace")
+    parsed = cth.parse_page(page, role="current", page_url=cth.PAGES["current"])
+    example = next(r for r in parsed if r["record_id"] == "d0694e7da63916d2")
+    assert {col: example[col] for col in EXAMPLE_FACTS} == EXAMPLE_FACTS
+
     all_path = PROCESSED / "enforcement-actions-all.csv"
     if not all_path.exists():
         return
-    row = next(r for r in _read(all_path) if r["record_id"] == "d0694e7da63916d2")
-    assert row["date_charged"] == "2025-09-24"
-    assert row["date_of_sentence"] == "2026-03-24"
-    assert row["plea"] == "Guilty"
-    assert row["service_type"] == "Family Day Care"
+    joined = {r["record_id"]: r for r in _read(all_path)}
+    out = joined.get(example["record_id"])
+    if out is None:
+        return  # no longer on the current page; the test above covers every row still published
+    assert {col: out[col] for col in EXAMPLE_FACTS} == EXAMPLE_FACTS

@@ -1,13 +1,26 @@
 name: snapshot-acecqa
 
-# Daily snapshot of the ACECQA national registers (services and approved providers), then a rebuild
-# of the join and the site data from it, so ratings on transparencyincare.org are at most a day old.
+# Daily snapshot of the ACECQA national registers (services and approved providers). When the
+# registers changed, the join and the site data are rebuilt from the new snapshot, so ratings on
+# transparencyincare.org are at most a day old. On a day with no change nothing is committed,
+# unless an earlier run did not finish: its rebuild is then tried again.
 # The state registers are re-read weekly by refresh-site.yml; this job reuses their last snapshots.
 # The snapshot is committed before the rebuild, so a failed rebuild cannot lose it. Cloudflare Pages
-# republishes when this commits to main. A failed run opens an issue.
+# republishes when this commits to main.
+#
+# A run that fails or is cancelled opens one issue, and later failures add a comment to it. The next
+# run that succeeds closes it, so an open issue means the job is failing now.
+#
+# A download with under 95% of the rows of the last snapshot is refused and nothing is rebuilt from
+# it. After checking the live register, the owner can run
+# `python3 scrapers/snapshot_acecqa_registers.py --accept-shrink` and commit the result.
+#
+# The ABN Lookup cache is local only, so the rebuild here leaves 10 Commonwealth rows unjoined
+# (recorded in the join report). A join restored on the owner's machine lasts only until the next
+# rebuild by this job or the weekly one.
 #
 # Caveat: GitHub-hosted runners may receive HTTP 403 from acecqa.gov.au (Cloudflare bot
-# protection). If the fetch step fails three days running, the project owner should run
+# protection). If the issue stays open for three days, the project owner should run
 # `python3 scrapers/snapshot_acecqa_registers.py` from their own machine and commit the result.
 # The job never retries with altered headers; it uses the project's honest User-Agent only.
 
@@ -15,6 +28,11 @@ on:
   schedule:
     - cron: "15 19 * * *" # 19:15 UTC, about 05:15 AEST
   workflow_dispatch:
+    inputs:
+      rebuild:
+        description: Rebuild the join and site data even if the registers have not changed
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -24,11 +42,20 @@ concurrency:
   group: snapshot-acecqa
   cancel-in-progress: false
 
+env:
+  REPO: ${{ github.repository }}
+  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+  TITLE: Daily job is failing (snapshot-acecqa)
+
 jobs:
   snapshot:
+    if: github.ref == 'refs/heads/main' # this job commits to main
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tests/test_qld_fine_differential.py reads an earlier commit
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -40,43 +67,64 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/raw/acecqa-* data/processed/acecqa-*.provenance.json
+          # Only a new raw snapshot counts as a change. The two provenance files are rewritten on
+          # every run, because the tables they describe are not committed and are always rebuilt;
+          # they are committed only alongside a new snapshot.
+          git add data/raw/acecqa-*
           if git diff --cached --quiet; then
             echo "new=false" >> "$GITHUB_OUTPUT"
             echo "The registers have not changed since the last snapshot."
           else
+            git add data/processed/acecqa-*.provenance.json
             echo "new=true" >> "$GITHUB_OUTPUT"
             git commit -m "snapshot: ACECQA registers $(date -u +%Y-%m-%d)"
-            git pull --rebase --autostash origin main
-            git push
+            bash .github/scripts/push-to-main.sh
           fi
-      - name: Rebuild the join and site data from it
-        if: steps.changed.outputs.new == 'true'
+      - name: Decide whether to rebuild
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEW: ${{ steps.changed.outputs.new }}
+          ASKED: ${{ inputs.rebuild }}
+        run: |
+          # Rebuild after a new snapshot, when asked, or when an earlier run did not finish (its
+          # issue is still open), so that a failed rebuild is tried again the next day.
+          unfinished=$(bash .github/scripts/report-run.sh status)
+          if [ "$NEW" = true ] || [ "$ASKED" = true ] || [ "$unfinished" = open ]; then
+            echo "rebuild=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "rebuild=false" >> "$GITHUB_OUTPUT"
+            echo "Nothing to rebuild."
+          fi
+      - name: Rebuild the join and site data
+        if: steps.plan.outputs.rebuild == 'true'
         run: |
           python3 scrapers/profile_providers.py
           python3 scrapers/reparse_offline.py --allow-unrestored
           python3 scrapers/build_site_data.py
       - name: Tests
-        if: steps.changed.outputs.new == 'true'
+        if: steps.plan.outputs.rebuild == 'true'
         run: |
           python3 .claude/hooks/validate_ledger.py data/gap-ledger.json
           pytest -q
       - name: Commit the rebuilt site data
-        if: steps.changed.outputs.new == 'true'
+        if: steps.plan.outputs.rebuild == 'true'
         run: |
           git add data/processed site/public/data
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
             git commit -m "site data: ratings $(date -u +%Y-%m-%d)"
-            git pull --rebase --autostash origin main
-            git push
+            bash .github/scripts/push-to-main.sh
           fi
-      - name: Open an issue if this run failed
-        if: failure()
+      - name: Report a run that failed or was cancelled
+        if: failure() || cancelled()
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api repos/${{ github.repository }}/issues \
-            -f title="${{ github.workflow }} failed on $(date -u +%Y-%m-%d)" \
-            -f body="The scheduled job failed, so the live site was not updated by this run. Run log: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        run: bash .github/scripts/report-run.sh failed
+      - name: Close the failure issue after a good run
+        if: success()
+        continue-on-error: true # the data is already published; a failed tidy-up is not a failed run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/report-run.sh ok
