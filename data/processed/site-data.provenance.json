@@ -1,6 +1,6 @@
 {
   "output": "site/public/data/",
-  "written_at": "2026-12-10T06:38:44.176848+00:00",
+  "written_at": "2026-12-10T22:47:47.771824+00:00",
   "inputs": [
     {
       "path": "data/raw/abs-boundaries/STE_GEN/2026-12-08T0633Z.geojson",
@@ -72,11 +72,11 @@
     },
     {
       "path": "data/processed/enforcement-by-service.csv",
-      "sha256": "48c1886b83a94be0a9b1455d0df8ee4003eb0cc47042576226c99d3f9fcd834b"
+      "sha256": "1a8374c5f3244817ec022652077d65ad3bfba5229f85383755b24050c4c97e4d"
     },
     {
       "path": "data/processed/provider-profile.csv",
-      "sha256": "08adaaa7ece21ec31aab04d6a7ff1aa4fd89098ce3a68c1d3ab0849de68657be"
+      "sha256": "d1eb91a0cedf8187d237f832aeb3f1c9dfdc343bc4c6b899879e905625284718"
     },
     {
       "path": "data/processed/provider-group-heads-msr.csv",
@@ -87,15 +87,15 @@
       "sha256": "ee55ad9a4bef2ff7328068b56de634133f18010606f90971be2fe941affc31b6"
     },
     {
-      "path": "data/raw/startingblocks-sitemap/2026-12-08T0810Z.xml",
+      "path": "data/raw/startingblocks-sitemap/2026-12-10T2247Z.xml",
       "sha256": "f9666e1480cdbde3061565d6a73a1996d4d1ebe8fc3e2e289249a009c1dff4ab"
     },
     {
       "path": "data/processed/enforcement-actions-all.csv",
-      "sha256": "c6359dea37f74b7e3c2d80cff0c23074dcc5bede96f375e3a5f90453b9a9f072"
+      "sha256": "a9cf9b5a780b320d19d5421890e29826e3dc1f93bc91a9d063a99935122033a5"
     }
   ],
-  "services_placed": 17895,
+  "services_placed": 17894,
   "services_unplaced": {
     "QLD": 208,
     "NT": 11,
@@ -108,7 +108,7 @@
     "(none)": 44
   },
   "duplicate_suburb_names_in_state": 142,
-  "startingblocks_linked": 14305,
+  "startingblocks_linked": 14300,
   "startingblocks_links_from": "sitemap",
   "services_with_actions_not_placed": 92,
   "actions_on_services_not_placed": 155
