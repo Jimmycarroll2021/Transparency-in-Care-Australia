@@ -1,6 +1,6 @@
 {
   "output": "site/public/data/",
-  "written_at": "2026-12-10T03:25:41.817520+00:00",
+  "written_at": "2026-12-10T06:38:44.176848+00:00",
   "inputs": [
     {
       "path": "data/raw/abs-boundaries/STE_GEN/2026-12-08T0633Z.geojson",
@@ -109,6 +109,7 @@
   },
   "duplicate_suburb_names_in_state": 142,
   "startingblocks_linked": 14305,
+  "startingblocks_links_from": "sitemap",
   "services_with_actions_not_placed": 92,
   "actions_on_services_not_placed": 155
 }

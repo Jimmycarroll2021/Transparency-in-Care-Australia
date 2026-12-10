@@ -1,0 +1,16 @@
+{
+  "source": "abs-boundaries/SAL_GEN",
+  "url": "https://geo.abs.gov.au/arcgis/rest/services/ASGS2021/SAL/MapServer/1/query?where=1%3D1&outFields=sal_code_2021%2Csal_name_2021%2Cstate_code_2021&returnGeometry=true&outSR=4326&geometryPrecision=4&orderByFields=objectid&resultOffset=12000&resultRecordCount=2000&f=geojson&maxAllowableOffset=0.0015",
+  "final_url": "https://geo.abs.gov.au/arcgis/rest/services/ASGS2021/SAL/MapServer/1/query?where=1%3D1&outFields=sal_code_2021%2Csal_name_2021%2Cstate_code_2021&returnGeometry=true&outSR=4326&geometryPrecision=4&orderByFields=objectid&resultOffset=12000&resultRecordCount=2000&f=geojson&maxAllowableOffset=0.0015",
+  "status": 200,
+  "fetched_at": "2026-12-08T06:34:14.698736+00:00",
+  "content_type": "application/geo+json; charset=UTF-8",
+  "last_modified": null,
+  "etag": "\"97264d44\"",
+  "bytes": 2139926,
+  "sha256": "16f08069eef77a506a6273eaf121b90a8ac7a728086c0e83b09aa0d8b499456e",
+  "user_agent": "TransparencyInCareAustralia/0.1 (+https://github.com/Jimmycarroll2021/Transparency-in-Care-Australia; jimmisound@gmail.com)",
+  "layer": "SAL_GEN",
+  "offset": 12000,
+  "features": 2000
+}
