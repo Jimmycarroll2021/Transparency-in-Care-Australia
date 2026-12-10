@@ -116,6 +116,18 @@ def test_a_postcode_with_more_than_one_page_is_split_by_type():
     assert total == len(rows) and sorted(got) == sorted(rows)
 
 
+def test_crowded_postcode_with_a_type_outside_the_drop_down():
+    crowded = [
+        row(2025, f"C{i} (PR-2000000{i % 10})", "S", TYPES[i % 2], "6999", i) for i in range(24)
+    ]
+    odd = row(2025, "Odd (PR-30000001)", "S", "Compliance Direction", "6999", 500)
+    rows = big_year() + crowded + [odd]
+    hints = hints_for(rows)
+    hints.other_types = ["Compliance Direction"]  # printed in the last snapshot
+    got, total = collect(FakeRegister(rows), hints)
+    assert total == len(rows) and odd in got
+
+
 def test_new_row_in_a_postcode_not_seen_before_is_found():
     old = big_year()
     new = row(2025, "New Org (PR-88888888)", "New Svc", TYPES[0], "6555", 1000)

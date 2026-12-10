@@ -485,6 +485,7 @@ def _row_fields(row_html: str) -> dict[str, str]:
         "year": _get_field(texts, "Year of action", 0),
         "provider": _get_field(texts, "Provider (provider number)", 2),
         "service": _get_field(texts, "Service name", 3),
+        "type": _get_field(texts, "Compliance action type", 4),
         "postcode": _get_field(texts, "Post code", 5) if len(texts) > 5 else "",
     }
 
@@ -501,6 +502,7 @@ class Hints:
         self.postcodes_by_year: dict[str, list[str]] = {}
         self.no_postcode: dict[str, list[tuple[str, str]]] = {}  # year -> (field, number)
         self.all_postcodes: list[str] = []
+        self.other_types: list[str] = []  # action types as printed last time
 
     def postcode_order(self, year: str) -> tuple[list[str], list[str]]:
         """(postcodes that held this year's rows last time, every other candidate)."""
@@ -518,6 +520,8 @@ def load_hints() -> Hints:
             if not tr.find_all("td"):
                 continue
             f = _row_fields(str(tr))
+            if f["type"] and f["type"] not in hints.other_types:
+                hints.other_types.append(f["type"])
             if re.fullmatch(r"\d{4}", f["postcode"]):
                 by_year = hints.postcodes_by_year.setdefault(f["year"], [])
                 if f["postcode"] not in by_year:
@@ -611,14 +615,28 @@ async def _read_year(search, action_types: list[str], hints: Hints, y: str, tota
     async def by_postcode(pc: str) -> None:
         n, part = await search({YEAR_FIELD: y, POSTCODE_FIELD: pc})
         if n > PAGE_SIZE:
-            part = []
-            for kind in action_types:
-                k, sub = await search({YEAR_FIELD: y, POSTCODE_FIELD: pc, TYPE_FIELD: kind})
-                if k > PAGE_SIZE or len(sub) != k:
-                    raise IncompleteRegister(f"{y} {pc} {kind}: {k} rows, too many to read")
-                part += sub
+            # Too many for one response. Every answer below is a subset of this slice's rows,
+            # so their union can only be short, never wrong; it is accepted when it reaches n.
+            # Types the register has printed that are not in its drop-down are tried as well.
+            found: dict[str, list[str]] = {}
+
+            def merge(rows_in: list[str]) -> None:
+                counts: dict[str, list[str]] = {}
+                for r in rows_in:
+                    counts.setdefault(_row_key(r), []).append(r)
+                for k, same in counts.items():
+                    if len(same) > len(found.get(k, [])):
+                        found[k] = same
+
+            merge(part)
+            for kind in dict.fromkeys([*action_types, *hints.other_types]):
+                if sum(len(v) for v in found.values()) >= n:
+                    break
+                _, sub = await search({YEAR_FIELD: y, POSTCODE_FIELD: pc, TYPE_FIELD: kind})
+                merge(sub)
+            part = [r for same in found.values() for r in same]
             if len(part) != n:
-                raise IncompleteRegister(f"{y} {pc}: types give {len(part)} of {n} rows")
+                raise IncompleteRegister(f"{y} {pc}: {len(part)} of {n} rows found")
         elif len(part) != n:
             raise IncompleteRegister(f"{y} {pc}: {len(part)} rows returned, {n} reported")
         add_unseen(part)
