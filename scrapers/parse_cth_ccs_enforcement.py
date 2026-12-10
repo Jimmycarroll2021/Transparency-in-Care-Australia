@@ -46,15 +46,16 @@ must give a row. A page that fails, or one with fewer than half the rows of the 
 of its role, is never written to data/raw; --accept-shrink archives the second kind after the
 owner has checked on the live register that the actions were really removed. The snapshot parsed
 for each role is always the newest usable one, so a bad file already on disk is skipped with a
-warning and named in the provenance notes. A role not given in a --current-file / --past-file
-run is parsed from its newest usable snapshot.
+warning and named in the provenance notes. A snapshot whose sidecar is missing or records no
+capture time is skipped too. A role not given in a --current-file / --past-file run is parsed
+from its newest usable snapshot.
 
 Run: python3 scrapers/parse_cth_ccs_enforcement.py [--skip-fetch] [--current-file F]
      [--past-file F] [--accept-shrink]
-Exit codes: 0 done; 1 a page captured before (or refused now) has no usable snapshot, or no
-register entries were recognised, and the processed output was not written; 2 the pages were
-unreachable or a given file does not exist, and nothing was written; 3 an interrupted
-reparse_offline run; 4 a page was refused or could not be fetched, and the output was written
+Exit codes: 0 done; 1 a page captured before (or refused or not fetched now) has no usable
+snapshot, or no register entries were recognised, and the processed output was not written;
+2 --skip-fetch found no snapshot at all or a given file does not exist, and nothing was written;
+3 an interrupted reparse_offline run; 4 a page was refused or could not be fetched, and the output was written
 from the last good snapshot of that page.
 """
 
@@ -692,6 +693,10 @@ COUNT_MISMATCH = (
 )
 ROWS_MISSING = "register page the parser cannot read: {missing} of {total} entries give no row"
 SIDECAR_UNREADABLE = "snapshot sidecar could not be read"
+# captured_at is read from the sidecar and never invented: a snapshot whose sidecar is missing (a
+# write was interrupted) or records no capture time is skipped, as in the TAS and WA collectors.
+SIDECAR_MISSING = "snapshot sidecar missing"
+NO_CAPTURE_TIME = "snapshot sidecar has no capture time"
 
 # <stamp>-<role>.html as write_page_snapshot names a snapshot, or the same-minute forms of
 # common._unique_path, <stamp>-<role><SS>.html and <stamp>-<role><SS>-<n>.html. Anchored: a file
@@ -806,16 +811,32 @@ def _snapshots_by_role() -> dict[str, list[Path]]:
     return {role: [path for _, path in sorted(items)] for role, items in found.items()}
 
 
-def _sidecar(path: Path) -> dict | None:
-    """A snapshot's sidecar: {} when there is none (as before), None when it cannot be read."""
+def capture_time(meta: dict) -> str | None:
+    """The sidecar's fetched_at, as written, when it is an ISO 8601 time with a zone; else None."""
+    value = meta.get("fetched_at")
+    if not isinstance(value, str):
+        return None
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    return value if parsed.tzinfo is not None else None
+
+
+def _sidecar(path: Path) -> tuple[dict, str | None]:
+    """(a snapshot's sidecar, why it cannot be used or None). Reads only. A snapshot whose
+    sidecar is missing, cannot be read or records no capture time is never parsed: its rows
+    would be published with no capture date."""
     meta_path = Path(f"{path}.meta.json")
     if not meta_path.exists():
-        return {}
+        return {}, SIDECAR_MISSING
     try:
-        meta = json.loads(meta_path.read_text())
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return None
-    return meta if isinstance(meta, dict) else None
+        return {}, SIDECAR_UNREADABLE
+    if not isinstance(meta, dict):
+        return {}, SIDECAR_UNREADABLE
+    return meta, None if capture_time(meta) is not None else NO_CAPTURE_TIME
 
 
 def select_snapshot(
@@ -824,7 +845,7 @@ def select_snapshot(
     """(newest usable snapshot of `role` or None, its row count, newer snapshots skipped).
 
     `candidates` are oldest first. A snapshot is usable when page_problem finds nothing, its
-    sidecar can be read, and its rows are not below the shrink floor of the next older snapshot
+    sidecar can be read and records its capture time, and its rows are not below the shrink floor of the next older snapshot
     of the role that passes page_problem, unless its sidecar records "shrink_accepted": true
     (archived with --accept-shrink). Each skipped file is logged and recorded by
     common.newest_usable. Nothing is written; each file is read and judged at most once."""
@@ -843,9 +864,9 @@ def select_snapshot(
         reason, rows = judge(path)
         if reason is not None:
             return reason
-        meta = _sidecar(path)
-        if meta is None:
-            return SIDECAR_UNREADABLE
+        meta, sidecar_problem = _sidecar(path)
+        if sidecar_problem is not None:
+            return sidecar_problem
         if meta.get("shrink_accepted") is True:
             return None
         for older in reversed(candidates[: candidates.index(path)]):
@@ -993,6 +1014,7 @@ def main(argv: list[str] | None = None) -> int:
     snaps = _snapshots_by_role()  # the copies on disk before this run writes anything
     pages: dict[str, common.Fetched] = {}
     attempted: list[str] = []  # roles this run tried to fetch or was given
+    unfetched: set[str] = set()  # roles whose fetch failed (HTTP error, robots.txt, network)
     how = ""
     if args.skip_fetch:
         if args.current_file or args.past_file or args.accept_shrink:
@@ -1023,9 +1045,9 @@ def main(argv: list[str] | None = None) -> int:
                 pages[role] = fetch(url, retries=1)
             except (httpx.HTTPError, common.RobotsDisallowed) as exc:
                 log.error("%s page unreachable: %r", role, exc)
-        if not pages:
-            log.error("no Commonwealth pages available; nothing written")
-            return 2
+                unfetched.add(role)
+        # A page that could not be fetched is parsed from its last good snapshot below (exit 4),
+        # even when no page was fetched at all.
 
     outcome = 0
     paths: dict[str, Path] = {}
@@ -1093,10 +1115,14 @@ def main(argv: list[str] | None = None) -> int:
             )
         notes_extra.extend(_skipped_note(role, skipped))
 
-    # Fail closed: a role captured before, or refused now, with no usable snapshot would vanish
-    # from the output without a trace, so nothing is written. A role never captured is reported
-    # as not captured, as before.
-    unusable = [role for role in PAGES if role not in paths and (snaps[role] or role in refused)]
+    # Fail closed: a role captured before, refused now or not fetched now, with no usable snapshot
+    # would vanish from the output without a trace, so nothing is written. A role never captured
+    # and not tried in this run is reported as not captured, as before.
+    unusable = [
+        role
+        for role in PAGES
+        if role not in paths and (snaps[role] or role in refused or role in unfetched)
+    ]
     if unusable:
         log.error(
             "no usable snapshot of the %s page under data/raw/%s; processed output not written",
@@ -1112,12 +1138,17 @@ def main(argv: list[str] | None = None) -> int:
     rows: list[dict] = []
     per_page: dict[str, int] = {}
     for role, path in paths.items():
-        meta = _sidecar(path) or {}
+        # From the sidecar only, never the time of this run. Every snapshot parsed here was
+        # selected with a capture time or has just been archived with one: a guard (fail closed).
+        captured_at = capture_time(_sidecar(path)[0])
+        if captured_at is None:
+            log.error("no capture time recorded for %s; processed output not written", path.name)
+            return 1
         page_rows = parse_page(
             path.read_text(encoding="utf-8", errors="replace"),
             role=role,
             page_url=PAGES[role],
-            captured_at=meta.get("fetched_at", ""),
+            captured_at=captured_at,
             source_snapshot=path.relative_to(PROJECT_ROOT).as_posix(),
         )
         per_page[role] = len(page_rows)

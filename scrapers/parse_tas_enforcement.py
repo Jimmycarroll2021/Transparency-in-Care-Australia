@@ -23,9 +23,11 @@ written to data/raw, and a page with a problem (not the register page, a page cu
 register page the parser cannot read) is never written. Nor is a register page that prints no
 entry (NO_ENTRY: this collector never publishes an empty table), or a page whose row count falls
 below half of the last good copy, unless --accept-shrink is given. A refused page keeps the last
-good snapshot: the outputs are rebuilt from it and the run exits 4 (EXIT_KEPT_LAST_GOOD).
+good snapshot: the outputs are rebuilt from it and the run exits 4 (EXIT_KEPT_LAST_GOOD). So does a
+register that cannot be fetched (an HTTP error such as 403, robots.txt refusing, a failed
+connection). With no usable snapshot to fall back on, nothing is written and the run exits 1.
 --skip-fetch parses the newest usable snapshot, skipping (with a warning and a provenance note)
-any newer file with a problem.
+any newer file with a problem, including one whose sidecar is missing or records no capture time.
 
 Run: python3 scrapers/parse_tas_enforcement.py [--skip-fetch] [--force] [--accept-shrink]
 """
@@ -36,6 +38,7 @@ import argparse
 import json
 import re
 import sys
+from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -117,6 +120,14 @@ _DOCUMENT_END = re.compile(r"</html\s*>\s*\Z", re.I)
 # snapshot with rows. Otherwise it would become the newest usable snapshot, and every later
 # --skip-fetch, and with it reparse_offline, would fail on it.
 NO_ENTRY = "register page with no entry: an empty table is never published"
+# A register that cannot be fetched (TAS answered 403 from 10 Dec 2026, robots.txt refusing, a
+# failed connection) is treated like a refused page: the last good snapshot is kept, exit 4.
+FETCH_FAILED = "register could not be fetched"
+# A snapshot is used only with a sidecar recording when it was captured: captured_at is read from
+# it and never invented (a sidecar can be missing when a write was interrupted).
+SIDECAR_MISSING = "snapshot sidecar missing"
+SIDECAR_UNREADABLE = "snapshot sidecar could not be read"
+NO_CAPTURE_TIME = "snapshot sidecar has no capture time"
 
 FIELDNAMES = [
     "record_id",
@@ -441,10 +452,41 @@ def page_problem(
     return _check_page(html, status=status, final_url=final_url)[0]
 
 
-def _read_meta(path: Path) -> dict:
-    """A snapshot's sidecar, or {} when it has none (as before)."""
+def capture_time(meta: dict) -> str | None:
+    """The sidecar's fetched_at, as written, when it is an ISO 8601 time with a zone; else None."""
+    value = meta.get("fetched_at")
+    if not isinstance(value, str):
+        return None
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    return value if parsed.tzinfo is not None else None
+
+
+def _sidecar(path: Path) -> tuple[dict, str | None]:
+    """(a snapshot's sidecar, why it cannot be used or None). Reads only. A snapshot whose
+    sidecar is missing, cannot be read or records no capture time is never parsed: its rows
+    would be published with no capture date."""
     meta_path = Path(f"{path}.meta.json")
-    return json.loads(meta_path.read_text()) if meta_path.exists() else {}
+    if not meta_path.exists():
+        return {}, SIDECAR_MISSING
+    try:
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}, SIDECAR_UNREADABLE
+    if not isinstance(meta, dict):
+        return {}, SIDECAR_UNREADABLE
+    return meta, None if capture_time(meta) is not None else NO_CAPTURE_TIME
+
+
+def _fetch_problem(exc: Exception) -> str:
+    """A fixed phrase for a fetch that failed (never the answer's text)."""
+    if isinstance(exc, common.RobotsDisallowed):
+        return f"{FETCH_FAILED}: robots.txt disallows it"
+    if isinstance(exc, httpx.HTTPStatusError):
+        return f"{FETCH_FAILED}: HTTP {exc.response.status_code}"
+    return f"{FETCH_FAILED} ({type(exc).__name__})"
 
 
 def _read_page(path: Path) -> str:
@@ -459,11 +501,16 @@ class _Snapshots:
         self._judged: dict[Path, tuple[str | None, int | None]] = {}
 
     def judge(self, path: Path) -> tuple[str | None, int | None]:
-        """(problem, rows) from the validity check, with the sidecar's status and final_url."""
+        """(problem, rows): the sidecar check, then the validity check with the sidecar's
+        status and final_url."""
         if path not in self._judged:
-            meta = _read_meta(path)
-            self._judged[path] = _check_page(
-                _read_page(path), status=meta.get("status"), final_url=meta.get("final_url")
+            meta, problem = _sidecar(path)
+            self._judged[path] = (
+                (problem, None)
+                if problem is not None
+                else _check_page(
+                    _read_page(path), status=meta.get("status"), final_url=meta.get("final_url")
+                )
             )
         return self._judged[path]
 
@@ -487,7 +534,7 @@ class _Snapshots:
         reason = _usable_problem(reason, rows)
         if reason is not None:
             return reason
-        if _read_meta(path).get("shrink_accepted") is True:
+        if _sidecar(path)[0].get("shrink_accepted") is True:
             return None
         previous = self.previous_valid(path)
         return None if previous is None else shrink_problem(rows, self.rows(previous))
@@ -568,43 +615,54 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         fallback_notes = _skipped_note(snapshot_path, skipped)
     else:
+        fetched: Fetched | None = None
         try:
             fetched = fetch(INDEX_URL, retries=1)
         except (httpx.HTTPError, common.RobotsDisallowed) as exc:
             log.error("TAS ECU register unreachable: %r", exc)
-            return 2
+            reason, extra_meta = _fetch_problem(exc), None
         last_good, skipped = snapshots.select()
-        reason, extra_meta = _judge_fetched(
-            fetched, snapshots, last_good, accept_shrink=args.accept_shrink
-        )
+        if fetched is not None:
+            reason, extra_meta = _judge_fetched(
+                fetched, snapshots, last_good, accept_shrink=args.accept_shrink
+            )
         if reason is None:
             snapshot_path = write_snapshot(
                 SOURCE, fetched, "html", base_dir=RAW_DIR, extra_meta=extra_meta
             )
         else:
-            log.error(
-                "%s %s: fetched page refused, not written to data/raw: %s "
-                "(HTTP %s, %d bytes, final_url %s, sha256 %s)",
-                SOURCE,
-                UNIT,
-                reason,
-                fetched.status,
-                len(fetched.content),
-                fetched.final_url,
-                fetched.sha256[:12],
-            )
+            if fetched is None:
+                log.error("%s %s: %s; nothing written to data/raw", SOURCE, UNIT, reason)
+                what = "Register not fetched, nothing archived"
+            else:
+                log.error(
+                    "%s %s: fetched page refused, not written to data/raw: %s "
+                    "(HTTP %s, %d bytes, final_url %s, sha256 %s)",
+                    SOURCE,
+                    UNIT,
+                    reason,
+                    fetched.status,
+                    len(fetched.content),
+                    fetched.final_url,
+                    fetched.sha256[:12],
+                )
+                what = "Fetched page refused, not archived"
             if last_good is None:
                 log.error("no usable %s snapshot to fall back on; outputs unchanged", SOURCE)
                 return 1
+            log.warning("%s: keeping the last good snapshot %s", SOURCE, last_good.name)
             snapshot_path, kept_last_good = last_good, True
             fallback_notes = [
-                f"Fetched page refused, not archived ({reason}); "
-                f"last good snapshot {last_good.name} used.",
+                f"{what} ({reason}); last good snapshot {last_good.name} used.",
                 *_skipped_note(last_good, skipped),
             ]
 
-    meta = _read_meta(snapshot_path)
-    captured_at = meta.get("fetched_at", "")
+    # From the sidecar only, never the time of this run. Every snapshot parsed here was selected
+    # with a capture time or has just been archived with one, so this is a guard (fail closed).
+    captured_at = capture_time(_sidecar(snapshot_path)[0])
+    if captured_at is None:
+        log.error("no capture time recorded for %s; outputs unchanged", snapshot_path.name)
+        return 1
     html = _read_page(snapshot_path)
 
     rows = parse_page(

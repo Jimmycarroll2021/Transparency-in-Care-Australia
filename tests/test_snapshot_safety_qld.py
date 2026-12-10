@@ -11,18 +11,37 @@ import csv
 import hashlib
 import json
 import logging
+import os
 import re
 import shutil
 from pathlib import Path
 from types import SimpleNamespace
 
+import httpx
 import pytest
 from bs4 import BeautifulSoup
 from scrapers import common
 from scrapers import parse_qld_enforcement as qld
+from scrapers import profile_providers as pp
 
 ROOT = Path(__file__).resolve().parent.parent
 REAL_RAW = ROOT / "data" / "raw" / qld.SOURCE
+REAL_PROCESSED = ROOT / "data" / "processed"
+# The ACECQA tables the name rules read (profile_providers): in every test they point under a tmp
+# root, where they do not exist, so no result depends on what data/processed/ holds today.
+NAME_TABLES = ("PROVIDERS_CSV", "SERVICES_CSV", "PROVIDER_ABN_CSV")
+
+
+def isolate_name_tables(mp, root: Path) -> None:
+    for attr in NAME_TABLES:
+        mp.setattr(pp, attr, root / "data" / "processed" / getattr(pp, attr).name)
+
+
+@pytest.fixture(autouse=True)
+def _name_tables_under_tmp(tmp_path, monkeypatch):
+    isolate_name_tables(monkeypatch, tmp_path)
+
+
 # Raw files are immutable, so these names stay valid however many snapshots are archived later.
 # Every test that needs a genuine page names it here; none globs data/raw/qld-enforcement/.
 PINNED_OLDER = "2026-10-29T0723Z.html"
@@ -167,6 +186,7 @@ def reference(tmp_path_factory):
         common.reset_skipped_snapshots()
 
     with pytest.MonkeyPatch.context() as mp:
+        isolate_name_tables(mp, root)
         mp.setattr(qld, "PROJECT_ROOT", root)
         mp.setattr(qld, "RAW_DIR", raw)
         mp.setattr(common, "PROJECT_ROOT", root)
@@ -471,6 +491,119 @@ def test_the_shrink_guard_compares_with_the_last_good_copy_not_a_bad_newer_file(
     assert {r["source_snapshot"] for r in csv_rows(env.csv)} == {
         f"data/raw/{qld.SOURCE}/{NEW_STAMP}.html"
     }
+
+
+def _request() -> httpx.Request:
+    return httpx.Request("GET", qld.INDEX_URL)
+
+
+# What common.fetch raises after its retries: a fixed phrase is recorded for each, never the
+# exception's own text.
+FETCH_FAILURES = [
+    pytest.param(httpx.ConnectError("refused", request=_request()), "no answer (ConnectError)"),
+    pytest.param(httpx.ReadTimeout("timed out", request=_request()), "no answer (ReadTimeout)"),
+    pytest.param(
+        httpx.HTTPStatusError(
+            "Server error", request=_request(), response=httpx.Response(503, request=_request())
+        ),
+        "HTTP 503",
+    ),
+    pytest.param(
+        common.RobotsDisallowed(f"robots.txt disallows {qld.INDEX_URL}"),
+        "robots.txt disallows it",
+    ),
+]
+
+
+def fail_fetch(monkeypatch, exc: Exception) -> None:
+    def failing(url, **kwargs):
+        raise exc
+
+    monkeypatch.setattr(qld, "fetch", failing)
+
+
+@pytest.mark.parametrize(("exc", "phrase"), FETCH_FAILURES)
+def test_a_page_that_cannot_be_fetched_keeps_the_last_good_snapshot_and_exits_4(
+    env, monkeypatch, caplog, exc, phrase
+):
+    good = put_snapshot(env.src, "2026-12-01T0000Z", GOOD)
+    bad = put_snapshot(env.src, "2026-12-09T1809Z", BOT_CHECK)  # skipped, and noted as skipped
+    fail_fetch(monkeypatch, exc)
+    before = listing(env.src)
+
+    with caplog.at_level(logging.INFO, logger="scrapers"):
+        code = qld.main([])
+
+    assert code == common.EXIT_KEPT_LAST_GOOD
+    assert listing(env.src) == before
+    rows = csv_rows(env.csv)
+    assert len(rows) == 10 and {r["source_snapshot"] for r in rows} == {rel(good)}
+    assert {r["captured_at"] for r in rows} == {"2026-12-01T00:00:00+00:00"}
+    prov = json.loads(env.prov.read_text())
+    assert prov["raw_inputs"] == [rel(good)]
+    assert f"was not fetched ({phrase}); the last good snapshot was used." in prov["notes"]
+    assert f"{bad.name} ({qld.NOT_REGISTER_PAGE})" in prov["notes"]
+    errors = [r.getMessage() for r in caplog.records if r.levelno >= logging.ERROR]
+    assert len(errors) == 1 and phrase in errors[0]
+
+
+@pytest.mark.parametrize(("exc", "phrase"), FETCH_FAILURES)
+def test_a_page_that_cannot_be_fetched_with_nothing_usable_writes_nothing(
+    env, monkeypatch, exc, phrase
+):
+    fail_fetch(monkeypatch, exc)
+    assert qld.main([]) == 1
+    assert listing(env.src) == {}
+    assert not env.processed.exists()
+
+    put_snapshot(env.src, "2026-12-09T1809Z", BOT_CHECK)
+    env.processed.mkdir(parents=True)
+    env.csv.write_text("previous good csv\n")
+    before = listing(env.src)
+    assert qld.main([]) == 1
+    assert listing(env.src) == before
+    assert env.csv.read_text() == "previous good csv\n"
+    assert not env.prov.exists()
+
+
+def test_a_page_matching_an_older_snapshot_is_archived_so_skip_fetch_parses_the_same_copy(
+    env, monkeypatch
+):
+    # The register went back to an earlier page. Reusing that older file would give an output
+    # that the next --skip-fetch run (reparse_offline) replaces with the newer, stale copy.
+    put_snapshot(env.src, "2026-12-01T0000Z", GOOD)
+    put_snapshot(env.src, "2026-12-09T1809Z", register_page({"2026": 7, "2025": 4}))
+    serve(monkeypatch, fetched(GOOD))
+
+    assert qld.main([]) == 0
+    new = env.src / f"{NEW_STAMP}.html"
+    assert new.read_bytes() == GOOD.encode("utf-8")
+    assert {r["source_snapshot"] for r in csv_rows(env.csv)} == {rel(new)}
+    fetched_csv = env.csv.read_bytes()
+
+    common.reset_skipped_snapshots()
+    assert qld.main(["--skip-fetch"]) == 0
+    assert env.csv.read_bytes() == fetched_csv
+
+
+def test_no_run_reads_anything_under_the_real_data_processed(env, monkeypatch):
+    touched: list[str] = []
+    real_processed = os.path.realpath(REAL_PROCESSED) + os.sep
+    for method in ("exists", "open", "stat", "read_text", "read_bytes"):
+        real = getattr(Path, method)
+
+        def spy(self, *args, _real=real, **kwargs):
+            if os.path.realpath(os.fspath(self)).startswith(real_processed):
+                touched.append(os.fspath(self))
+            return _real(self, *args, **kwargs)
+
+        monkeypatch.setattr(Path, method, spy)
+    put_snapshot(env.src, "2026-12-01T0000Z", GOOD)
+    serve(monkeypatch, fetched(register_page({"2026": 7, "2025": 4}, individual=True)))
+
+    assert qld.main([]) == 0
+    assert qld.main(["--skip-fetch"]) == 0
+    assert touched == []
 
 
 # --- selection of the snapshot to parse ------------------------------------------------------

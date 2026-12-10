@@ -8,7 +8,6 @@ import json
 import re
 from pathlib import Path
 
-import httpx
 from scrapers import parse_cth_ccs_enforcement as cth
 from scrapers.common import record_hash
 from scrapers.parse_cth_ccs_enforcement import (
@@ -348,14 +347,6 @@ def test_rows_conform_to_schema():
                 assert re.search(props[key]["pattern"], row[key])
         if row["date_issued"] is not None:
             assert re.search(props["date_issued"]["pattern"], row["date_issued"])
-
-
-def test_main_returns_2_when_site_unreachable(monkeypatch):
-    def boom(url, **kwargs):
-        raise httpx.ConnectError("unreachable")
-
-    monkeypatch.setattr(cth, "fetch", boom)
-    assert cth.main([]) == 2
 
 
 def test_is_individual_applies_the_shared_fail_closed_rule():

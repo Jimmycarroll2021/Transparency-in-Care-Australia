@@ -797,6 +797,192 @@ def test_network_mode_a_page_that_cannot_be_fetched_keeps_its_last_snapshot(last
     )
 
 
+def _forbidden(url: str) -> Exception:
+    request = httpx.Request("GET", url)
+    return httpx.HTTPStatusError(
+        "403", request=request, response=httpx.Response(403, request=request)
+    )
+
+
+# Every way common.fetch can fail for a page: an HTTP error (education.gov.au drops non-browser
+# clients), robots.txt refusing, a failed connection, a timeout.
+FETCH_FAILURES = {
+    "HTTP 403": _forbidden,
+    "robots.txt disallows it": lambda url: common.RobotsDisallowed(f"robots.txt disallows {url}"),
+    "connection fails": lambda url: httpx.ConnectError("unreachable"),
+    "read times out": lambda url: httpx.ReadTimeout("slow"),
+}
+
+
+@pytest.mark.parametrize("kind", FETCH_FAILURES)
+@pytest.mark.parametrize("failing", ["current", "past"])
+def test_network_mode_each_kind_of_fetch_failure_keeps_the_last_snapshot(
+    last_good, monkeypatch, kind, failing
+):
+    good = "past" if failing == "current" else "current"
+
+    def serve(url, **kwargs):
+        if url == cth.PAGES[failing]:
+            raise FETCH_FAILURES[kind](url)
+        return network_page(good, register_page(good, 11))
+
+    monkeypatch.setattr(cth, "fetch", serve)
+    before = set(listing(last_good.src))
+    assert cth.main([]) == common.EXIT_KEPT_LAST_GOOD
+    # Only the good page is archived.
+    assert set(listing(last_good.src)) - before == {
+        f"{NEW_STAMP}-{good}.html",
+        f"{NEW_STAMP}-{good}.html.meta.json",
+    }
+    kept = last_good.current if failing == "current" else last_good.past
+    assert snapshots_of(last_good.csv, failing) == {rel(kept)}
+    assert per_role(last_good.csv)[good] == 11
+    assert (
+        f"The {failing} page could not be fetched; the last good snapshot {kept.name} was used."
+        in json.loads(last_good.prov.read_text())["notes"]
+    )
+
+
+@pytest.mark.parametrize("kind", FETCH_FAILURES)
+def test_network_mode_no_page_fetched_rebuilds_from_the_last_snapshots(
+    last_good, monkeypatch, kind
+):
+    # The usual case: education.gov.au drops non-browser clients, so neither page is fetched.
+    def serve(url, **kwargs):
+        raise FETCH_FAILURES[kind](url)
+
+    monkeypatch.setattr(cth, "fetch", serve)
+    before = listing(last_good.src)
+    assert cth.main([]) == common.EXIT_KEPT_LAST_GOOD
+    assert listing(last_good.src) == before
+    assert per_role(last_good.csv) == {"current": 10, "past": 6}
+    prov = json.loads(last_good.prov.read_text())
+    assert prov["raw_inputs"] == [rel(last_good.current), rel(last_good.past)]
+    for role, kept in (("current", last_good.current), ("past", last_good.past)):
+        assert (
+            f"The {role} page could not be fetched; the last good snapshot {kept.name} was used."
+            in prov["notes"]
+        )
+
+
+def test_network_mode_a_page_never_captured_that_cannot_be_fetched_is_not_exit_0(env, monkeypatch):
+    def serve(url, **kwargs):
+        if url == cth.CURRENT_URL:
+            raise _forbidden(url)
+        return network_page("past", register_page("past", 6))
+
+    monkeypatch.setattr(cth, "fetch", serve)
+    before = previous_output(env)
+    code = cth.main([])
+    assert code not in (0, common.EXIT_KEPT_LAST_GOOD)
+    # Fails closed like a refused page with no snapshot: the good past page is archived, the
+    # output is left as it was (no table silently missing the current register).
+    assert set(listing(env.src)) == {f"{NEW_STAMP}-past.html", f"{NEW_STAMP}-past.html.meta.json"}
+    assert (env.csv.read_bytes(), env.prov.read_bytes()) == before
+
+
+def test_network_mode_with_no_page_and_no_snapshot_writes_nothing(env, monkeypatch):
+    monkeypatch.setattr(cth, "fetch", lambda url, **kwargs: (_ for _ in ()).throw(_forbidden(url)))
+    assert cth.main([]) not in (0, common.EXIT_KEPT_LAST_GOOD)
+    assert listing(env.src) == {}
+    assert not env.processed.exists()
+
+
+# --- given files: each kind of bad page ---------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("html", "reason"),
+    [
+        (register_page("current", 10, close=False), cth.CUT_SHORT),
+        (register_page("current", 0), cth.NO_ENTRIES),
+        (register_page("current", 10, last=5), cth.PART_SHOWN.format(first=1, last=5, total=10)),
+        (register_page("current", 10, state="qld"), cth.FILTERED),
+        (register_page("current", 9, total=10), cth.COUNT_MISMATCH.format(found=9, total=10)),
+    ],
+    ids=["cut short", "no entries", "part shown", "filtered", "count mismatch"],
+)
+def test_a_given_page_with_a_problem_is_not_archived_and_the_last_good_snapshot_is_used(
+    last_good, caplog, html, reason
+):
+    caplog.set_level(logging.INFO, logger="scrapers")
+    before = listing(last_good.src)
+    given = last_good.save("current.html", html)
+    assert cth.main(["--current-file", str(given)]) == common.EXIT_KEPT_LAST_GOOD
+    assert listing(last_good.src) == before
+    assert per_role(last_good.csv) == {"current": 10, "past": 6}
+    assert snapshots_of(last_good.csv, "current") == {rel(last_good.current)}
+    assert f"({reason}); the last good snapshot" in json.loads(last_good.prov.read_text())["notes"]
+    lines = refused_lines(caplog)
+    assert len(lines) == 1 and reason in lines[0].getMessage()
+    # A later offline run (reparse_offline) is unaffected: nothing new on disk to skip.
+    common.reset_skipped_snapshots()
+    assert cth.main(["--skip-fetch"]) == 0
+    assert common.skipped_snapshots() == []
+
+
+def test_both_pages_given_and_good_exit_0_and_both_are_archived(last_good):
+    current = last_good.save("current.html", register_page("current", 12))
+    past = last_good.save("past.html", register_page("past", 7))
+    assert cth.main(["--current-file", str(current), "--past-file", str(past)]) == 0
+    new = {role: last_good.src / f"{NEW_STAMP}-{role}.html" for role in cth.PAGES}
+    assert all(path.exists() for path in new.values())
+    assert per_role(last_good.csv) == {"current": 12, "past": 7}
+    prov = json.loads(last_good.prov.read_text())
+    assert prov["raw_inputs"] == [rel(new["current"]), rel(new["past"])]
+    assert prov["notes"] == cth.BASE_NOTES
+
+
+def test_skip_fetch_with_no_snapshot_at_all_writes_nothing(env):
+    assert cth.main(["--skip-fetch"]) == 2
+    assert listing(env.src) == {}
+    assert not env.processed.exists()
+
+
+# A snapshot's captured_at comes from its sidecar. A file with no sidecar, or one that records no
+# capture time, was once published with an empty captured_at; it is now skipped.
+SIDECARS = {
+    "missing": (None, "SIDECAR_MISSING"),
+    "not an object": ("[]", "SIDECAR_UNREADABLE"),
+    "no fetched_at": ({"role": "current"}, "NO_CAPTURE_TIME"),
+    "empty fetched_at": ({"role": "current", "fetched_at": ""}, "NO_CAPTURE_TIME"),
+    "fetched_at not a time": ({"role": "current", "fetched_at": "last week"}, "NO_CAPTURE_TIME"),
+    "fetched_at with no zone": (
+        {"role": "current", "fetched_at": "2026-12-09T03:00:00"},
+        "NO_CAPTURE_TIME",
+    ),
+}
+
+
+@pytest.mark.parametrize("kind", SIDECARS)
+def test_a_snapshot_with_no_capture_time_is_skipped(last_good, kind):
+    sidecar, reason_name = SIDECARS[kind]
+    reason = getattr(cth, reason_name)
+    newer = put_snapshot(last_good.src, f"{BAD}-current.html", register_page("current", 11))
+    meta = Path(f"{newer}.meta.json")
+    if sidecar is None:
+        meta.unlink()
+    else:
+        meta.write_text(sidecar if isinstance(sidecar, str) else json.dumps(sidecar))
+    common.reset_skipped_snapshots()
+    assert cth.main(["--skip-fetch"]) == 0
+    assert snapshots_of(last_good.csv, "current") == {rel(last_good.current)}
+    assert all(row["captured_at"] for row in csv_rows(last_good.csv))
+    assert common.skipped_snapshots() == [
+        {"source": cth.SOURCE, "unit": "current", "file": newer.name, "reason": reason}
+    ]
+    assert f"{newer.name} ({reason})" in json.loads(last_good.prov.read_text())["notes"]
+
+
+def test_a_role_whose_only_snapshot_has_no_capture_time_fails_closed(env):
+    current = put_snapshot(env.src, f"{OLD}-current.html", register_page("current", 10))
+    put_snapshot(env.src, f"{OLD}-past.html", register_page("past", 6))
+    Path(f"{current}.meta.json").unlink()
+    before = previous_output(env)
+    assert cth.main(["--skip-fetch"]) == 1
+    assert (env.csv.read_bytes(), env.prov.read_bytes()) == before
+
+
 # --- the output from the genuine snapshots ---------------------------------------------------
 
 

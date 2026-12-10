@@ -22,12 +22,19 @@ cannot be fetched (an HTTP error, robots.txt) keeps its last good snapshot too; 
 with no answer at all (a timeout, a refused connection) the remaining pages are not tried. The
 snapshot parsed for each page is always its newest usable one, so a bad file already on disk is
 skipped with a warning and named in the provenance notes. If the index is refused or not fetched,
-the pages its last good snapshot lists are fetched.
-Exit codes: 0 done (with --skip-fetch also when a bad file was skipped, and when no monthly page
-has a usable snapshot: then nothing is written and the previous outputs stay, so that
-reparse_offline goes on with the other registers); 1 no usable snapshot at all, or (fetch mode) no
-usable snapshot of any monthly page: nothing written; 3 an interrupted reparse_offline run; 4 a
-page was refused or not fetched and the outputs were written from the last good snapshots.
+the pages its last good snapshot lists are fetched. The index is a page with rows too: the pages
+it lists, so an index listing far fewer pages is refused like any other shrink. A held page the
+index no longer lists is kept from its last good snapshot, and a listed page with no snapshot is
+left out; both are named in the provenance notes. A fetched page is archived when it differs from
+the snapshot it would otherwise be parsed from, so a page that went back to an older copy is
+archived again and parsed.
+Fail closed: when a page has snapshots but none is usable (and this run did not fetch a good
+copy), or no monthly page has a usable snapshot, nothing is written and the previous outputs stay.
+Exit codes: 0 done (with --skip-fetch also when a bad file was skipped and an older good one
+used); 1 no usable snapshot at all, no usable monthly page, or (fetch mode) a held page with no
+usable snapshot: nothing written; 2 (--skip-fetch) a held page with no usable snapshot: nothing
+written; 3 an interrupted reparse_offline run; 4 a page was refused or not fetched and the
+outputs were written from the last good snapshots.
 
 Run: python3 scrapers/parse_vecra_enforcement.py [--force] [--skip-fetch] [--accept-shrink]
 """
@@ -65,7 +72,6 @@ from scrapers.common import (
     atomic_write_text,
     ensure_person_names,
     fetch,
-    known_hashes,
     log,
     newest_usable,
     normalise_pr,
@@ -639,6 +645,7 @@ SIDECAR_INCOMPLETE = "snapshot sidecar has no url or fetched_at"
 # The tables whose rows the shrink guard compares, as its reasons name them.
 DETAIL_TABLE = "detail table"
 COUNT_TABLE = "summary count table"
+PAGES_LISTED = "pages listed"  # the index: the enforcement pages it links to
 
 # Every genuine page ends with </html> (checked on all 15 snapshots of 2026-10-29 and
 # 2026-12-09). A comment after it is allowed (common.ends_with_closing_html).
@@ -702,8 +709,8 @@ def judge_page(
 
     The rows are those this parser reads from the page: for a monthly page its detail table (the
     rows parse_actions reads) and its own summary count table (parse_counts; 0 when the page has
-    none), for the summary page its count table, and nothing for the index, which has no rows of
-    its own. Pure: it reads and judges, and never writes, logs or notes a name."""
+    none), for the summary page its count table, and for the index the pages it lists
+    (discover_pages). Pure: it reads and judges, and never writes, logs or notes a name."""
     if final_url and not _is_address_of(final_url, slug):
         return REDIRECTED, {}
     soup = BeautifulSoup(html, "lxml")
@@ -714,8 +721,10 @@ def judge_page(
     if slug == INDEX_SLUG:
         # The index is judged by the pages it lists. One is enough (the summary table counts): a
         # genuine index may list no monthly page for a while, for example once VECRA moves a
-        # finished year into its PDF archive [Verify This].
-        return (None, {}) if discover_pages(html) else (NO_PAGES_LISTED, {})
+        # finished year into its PDF archive [Verify This]. A sudden drop in the pages listed is
+        # for the shrink guard, so --accept-shrink can admit a real change.
+        listed = len(discover_pages(html))
+        return (None, {PAGES_LISTED: listed}) if listed else (NO_PAGES_LISTED, {})
     summary, detail = find_tables(soup)
     counts = 0
     if summary is not None:
@@ -771,7 +780,7 @@ class UsableSnapshot:
 
     path: Path
     meta: dict
-    rows: dict[str, int]  # what the shrink guard compares (judge_page); empty for the index
+    rows: dict[str, int]  # what the shrink guard compares (judge_page)
     fetched_now: bool = False  # archived by this run's fetch
 
 
@@ -945,7 +954,9 @@ def collect(
             )
             refused.append(Refusal(slug, reason, fetched.fetched_at, kept(slug)))
             return False
-        if force or shrink_accepted or fetched.sha256 not in known_hashes(SOURCE, base_dir=RAW_DIR):
+        # Compared with the copy this page would otherwise be parsed from, not with every file of
+        # the source: a page that went back to an older copy is archived, so it becomes the newest.
+        if force or shrink_accepted or last is None or fetched.sha256 != last.meta.get("sha256"):
             path = write_named_snapshot(
                 slug, fetched, extra_meta={"shrink_accepted": True} if shrink_accepted else None
             )
@@ -983,14 +994,26 @@ def is_monthly(slug: str) -> bool:
     return slug not in {INDEX_SLUG, SUMMARY_SLUG}
 
 
+def listed_pages(snaps: dict[str, UsableSnapshot | None]) -> set[str] | None:
+    """The pages the index used this run lists (its newest usable snapshot, or the copy fetched
+    now), or None when there is no usable index."""
+    index = snaps.get(INDEX_SLUG)
+    if index is None:
+        return None
+    html = index.path.read_text(encoding="utf-8", errors="replace")
+    return set(discover_pages(html, index.meta.get("final_url") or INDEX_URL))
+
+
 def safety_notes(
     snaps: dict[str, UsableSnapshot | None],
     refused: list[Refusal],
     skipped: list[dict[str, str]],
+    listed: set[str] | None = None,
 ) -> str:
     """Provenance notes on the pages refused or not fetched this run, the snapshots skipped as
-    unusable and the pages left out, or "" when there is nothing to report. Page labels, file
-    names and fixed reasons only, never page text."""
+    unusable, the held pages the index (`listed`) no longer lists and the listed pages with no
+    snapshot, or "" when there is nothing to report. Page labels, file names and fixed reasons
+    only, never page text. Every page in `snaps` has a usable snapshot (main stops otherwise)."""
     notes: list[str] = []
 
     def outcome(r: Refusal) -> str:
@@ -1023,10 +1046,25 @@ def safety_notes(
             files.setdefault((s["unit"], s["file"]), f"{s['file']} ({s['reason']})")
     if files:
         notes.append("Snapshots skipped as unusable: " + "; ".join(files.values()) + ".")
-    refused_units = {r.unit for r in refused}
-    missing = sorted(s for s, snap in snaps.items() if snap is None and s not in refused_units)
-    if missing:
-        notes.append("Pages with no usable snapshot, left out: " + ", ".join(missing) + ".")
+    if listed is not None:
+        unlisted = sorted(
+            f"{slug} ({snap.path.name})"
+            for slug, snap in snaps.items()
+            if slug != INDEX_SLUG and slug not in listed and snap is not None
+        )
+        if unlisted:
+            notes.append(
+                "Pages the index no longer lists, kept from their last good snapshot: "
+                + "; ".join(unlisted)
+                + "."
+            )
+        # A page refused this run is already named above.
+        refused_units = {r.unit for r in refused}
+        absent = sorted(s for s in listed if s not in snaps and s not in refused_units)
+        if absent:
+            notes.append(
+                "Pages the index lists with no snapshot, left out: " + ", ".join(absent) + "."
+            )
     return " ".join(notes)
 
 
@@ -1177,20 +1215,32 @@ def main(argv: list[str] | None = None) -> int:
     for url in archives:
         log.info("archive file NOT fetched (robots.txt disallows): %s", url)
 
+    # Fail closed: nothing is written unless every page held on disk has a usable snapshot and at
+    # least one monthly page does. The previous outputs stay.
+    if all(snap is None for snap in snaps.values()):
+        log.error("no usable snapshot to parse; nothing written")
+        return 1
+    unusable = sorted(slug for slug, snap in snaps.items() if snap is None)
+    if unusable:
+        # Snapshots of these pages are held but none is usable (and a fetch this run, if any, did
+        # not give a good copy). Writing would leave them out: for the summary table that drops
+        # the register's own totals. --skip-fetch exits 2, so reparse_offline stops too.
+        log.error(
+            "%s: no usable snapshot of %s, though snapshots are held; nothing written, previous "
+            "outputs kept",
+            SOURCE,
+            ", ".join(unusable),
+        )
+        return 2 if args.skip_fetch else 1
+    if not any(is_monthly(slug) for slug in snaps):
+        # Writing would publish no Victorian action at all.
+        log.error("no usable snapshot of any monthly page; nothing written, previous outputs kept")
+        return 1
     action_rows, count_rows, inputs = parse_all(snaps)
     if not action_rows and not count_rows:
         log.error("no usable snapshot to parse; nothing written")
         return 1
-    monthly = {s for s in snaps if is_monthly(s)} | {r.unit for r in refused if is_monthly(r.unit)}
-    if monthly and all(snaps.get(s) is None for s in monthly):
-        # Monthly pages exist but none has a usable snapshot. Writing would publish no Victorian
-        # action at all, so nothing is written and the previous outputs stay. Fetch mode fails, so
-        # the weekly job reports the register as not refreshed. --skip-fetch (reparse_offline,
-        # which stops every register on a non-zero exit) returns 0: with nothing held for this
-        # parser, reparse_offline keeps its previous outputs and goes on with the others.
-        log.error("no usable snapshot of any monthly page; nothing written, previous outputs kept")
-        return 0 if args.skip_fetch else 1
-    extra = safety_notes(snaps, refused, skipped_snapshots()[already_skipped:])
+    extra = safety_notes(snaps, refused, skipped_snapshots()[already_skipped:], listed_pages(snaps))
     dupes = mark_duplicates(action_rows)
     null_se = sum(1 for r in action_rows if r["service_approval_number"] is None)
     for r in action_rows:
