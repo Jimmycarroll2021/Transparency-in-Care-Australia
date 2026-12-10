@@ -1,6 +1,6 @@
 {
   "output": "data/processed/qld-enforcement-actions.csv",
-  "written_at": "2026-12-09T18:23:41.679677+00:00",
+  "written_at": "2026-12-10T03:24:24.623190+00:00",
   "rows": 73,
   "schema": "data/schemas/enforcement-action.schema.json",
   "raw_inputs": [

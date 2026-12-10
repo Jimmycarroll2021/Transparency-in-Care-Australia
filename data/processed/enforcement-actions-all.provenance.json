@@ -1,7 +1,7 @@
 {
   "output": "data/processed/enforcement-actions-all.csv",
-  "written_at": "2026-12-09T18:24:45.248499+00:00",
-  "rows": 3576,
+  "written_at": "2026-12-10T03:25:08.585541+00:00",
+  "rows": 3591,
   "schema": "data/schemas/enforcement-action.schema.json",
   "raw_inputs": [
     "data/processed/acecqa-services-latest.csv",
@@ -66,8 +66,9 @@
     "data/raw/vecra-enforcement/2026-12-09T1809Z-september-2026.html",
     "data/raw/vecra-enforcement/2026-12-09T1809Z-summary-table.html",
     "data/raw/vecra-enforcement/2026-12-09T1809Z-index.html",
-    "data/raw/wa-enforcement/2026-10-29T0842Z.html",
+    "data/raw/wa-enforcement/2026-12-10T0322Z.html",
     "data/processed/enforcement-actions-all.csv",
+    "data/raw/wa-enforcement/2026-10-29T0842Z.html",
     "data/raw/acecqa-services/2026-10-30T2257Z.csv.gz",
     "data/raw/acecqa-services/2026-10-30T2257Z.csv.gz.meta.json",
     "data/raw/acecqa-providers/2026-10-30T2257Z.csv.gz",
@@ -107,8 +108,8 @@
   "names_withheld": {
     "rule": "trading, service and business names withheld when they may name an individual, and free text repeating a withheld name (scrapers.common.withhold_person_named_names)",
     "counts": {
-      "acecqa_service_name": 334,
-      "service_name": 415
+      "acecqa_service_name": 336,
+      "service_name": 418
     }
   }
 }
