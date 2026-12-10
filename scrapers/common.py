@@ -331,7 +331,9 @@ _CLOSING_HTML_TRIES = 8
 
 def ends_with_closing_html(text: str) -> bool:
     """True when a closing </html> tag is followed by nothing but white space and complete HTML
-    comments, so the page was not cut short.
+    comments, so the page was not cut short. Only the last eight closing tags are tried, so a page
+    whose trailing comments hold eight or more of them is refused: a safe answer, since the
+    collector then keeps its last good copy and reports the register.
 
     The scan is linear on purpose. The regular expression it replaces,
     `</html\\s*>\\s*(?:<!--.*?-->\\s*)*\\Z`, repeats a lazy comment match that can run past a `-->`.
