@@ -23,9 +23,20 @@ written to data/raw, and a page with a problem (not the register page, a page cu
 register page the parser cannot read) is never written. Nor is a register page that prints no
 entry (NO_ENTRY: this collector never publishes an empty table), or a page whose row count falls
 below half of the last good copy, unless --accept-shrink is given. A refused page keeps the last
-good snapshot: the outputs are rebuilt from it and the run exits 4 (EXIT_KEPT_LAST_GOOD).
---skip-fetch parses the newest usable snapshot, skipping (with a warning and a provenance note)
-any newer file with a problem.
+good snapshot: the outputs are rebuilt from it and the run exits 4 (EXIT_KEPT_LAST_GOOD). So does
+a page that could not be fetched at all (an HTTP error such as 403, a robots.txt refusal, a
+timeout or a connection error): this collector's error line and the provenance note give the
+class of the error, never its text. --skip-fetch parses the newest usable snapshot, skipping
+(with a warning and a provenance note) any newer file with a problem.
+
+Exit status: 0 the page was fetched, archived and parsed, or with --skip-fetch the newest usable
+snapshot was parsed, and the outputs were written. 4 (EXIT_KEPT_LAST_GOOD) the page was refused
+or could not be fetched: nothing was written to data/raw and the outputs were written from the
+last good snapshot. Any other status leaves the outputs as they were. 1: the fetched page was
+refused and no snapshot on disk is usable; or --skip-fetch found snapshots but none usable; or
+the chosen page gave no row. 2: the page could not be fetched and no snapshot on disk is usable;
+or --skip-fetch found no snapshot at all; or the command line was wrong. 3: an earlier
+reparse_offline run was interrupted.
 
 Run: python3 scrapers/parse_tas_enforcement.py [--skip-fetch] [--force] [--accept-shrink]
 """
@@ -571,37 +582,57 @@ def main(argv: list[str] | None = None) -> int:
         try:
             fetched = fetch(INDEX_URL, retries=1)
         except (httpx.HTTPError, common.RobotsDisallowed) as exc:
-            log.error("TAS ECU register unreachable: %r", exc)
-            return 2
-        last_good, skipped = snapshots.select()
-        reason, extra_meta = _judge_fetched(
-            fetched, snapshots, last_good, accept_shrink=args.accept_shrink
-        )
-        if reason is None:
-            snapshot_path = write_snapshot(
-                SOURCE, fetched, "html", base_dir=RAW_DIR, extra_meta=extra_meta
-            )
-        else:
+            # The page could not be fetched (HTTP 403, a robots.txt refusal, a timeout, a
+            # connection error). As for a refused page, nothing is written to data/raw and the
+            # last good snapshot is kept. Only the class of the error is shown: its text can
+            # hold a URL.
+            error_class = type(exc).__name__
             log.error(
-                "%s %s: fetched page refused, not written to data/raw: %s "
-                "(HTTP %s, %d bytes, final_url %s, sha256 %s)",
+                "%s %s: register page could not be fetched (%s); nothing written to data/raw",
                 SOURCE,
                 UNIT,
-                reason,
-                fetched.status,
-                len(fetched.content),
-                fetched.final_url,
-                fetched.sha256[:12],
+                error_class,
             )
+            last_good, skipped = snapshots.select()
             if last_good is None:
                 log.error("no usable %s snapshot to fall back on; outputs unchanged", SOURCE)
-                return 1
+                return 2  # as before for a register that could not be reached
             snapshot_path, kept_last_good = last_good, True
             fallback_notes = [
-                f"Fetched page refused, not archived ({reason}); "
-                f"last good snapshot {last_good.name} used.",
+                f"The register page could not be fetched in this run ({error_class}); "
+                "the last good snapshot was used.",
                 *_skipped_note(last_good, skipped),
             ]
+        else:
+            last_good, skipped = snapshots.select()
+            reason, extra_meta = _judge_fetched(
+                fetched, snapshots, last_good, accept_shrink=args.accept_shrink
+            )
+            if reason is None:
+                snapshot_path = write_snapshot(
+                    SOURCE, fetched, "html", base_dir=RAW_DIR, extra_meta=extra_meta
+                )
+            else:
+                log.error(
+                    "%s %s: fetched page refused, not written to data/raw: %s "
+                    "(HTTP %s, %d bytes, final_url %s, sha256 %s)",
+                    SOURCE,
+                    UNIT,
+                    reason,
+                    fetched.status,
+                    len(fetched.content),
+                    fetched.final_url,
+                    fetched.sha256[:12],
+                )
+                if last_good is None:
+                    log.error("no usable %s snapshot to fall back on; outputs unchanged", SOURCE)
+                    return 1
+                snapshot_path, kept_last_good = last_good, True
+                fallback_notes = [
+                    f"Fetched page refused, not archived ({reason}); "
+                    f"last good snapshot {last_good.name} used.",
+                    *_skipped_note(last_good, skipped),
+                ]
 
     meta = _read_meta(snapshot_path)
     captured_at = meta.get("fetched_at", "")

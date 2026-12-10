@@ -2,9 +2,11 @@
 
 A fetched page that is not the register, a register page cut short or one the parser cannot read
 is never written to data/raw; a page that lost more than half its rows is refused unless
---accept-shrink is given; and the snapshot parsed is always the newest usable one. No network:
-fetch is replaced, and every path the collector writes points under tmp_path. The committed
-snapshots in data/raw/qld-enforcement/ are only read. Every name below is synthetic."""
+--accept-shrink is given; a page that cannot be fetched at all is handled like a refused one; and
+the snapshot parsed is always the newest usable one. No network: fetch is replaced, and every path
+the collector reads or writes points under tmp_path, the ACECQA name tables included, so nothing
+under data/processed is read. Of the committed snapshots in data/raw/qld-enforcement/, only the
+pinned ones are read, to copy or parse them. Every name below is synthetic."""
 
 import copy
 import csv
@@ -16,13 +18,18 @@ import shutil
 from pathlib import Path
 from types import SimpleNamespace
 
+import httpx
 import pytest
 from bs4 import BeautifulSoup
-from scrapers import common
+from scrapers import common, profile_providers
 from scrapers import parse_qld_enforcement as qld
 
 ROOT = Path(__file__).resolve().parent.parent
 REAL_RAW = ROOT / "data" / "raw" / qld.SOURCE
+# The tables the name rule reads its ACECQA names from (profile_providers). Every run below looks
+# for them under its own tmp root, where there are none, so no test reads data/processed. A CI
+# checkout loads no ACECQA names either: the two ACECQA tables are not committed.
+NAME_TABLES = ("PROVIDERS_CSV", "SERVICES_CSV", "PROVIDER_ABN_CSV")
 # Raw files are immutable, so these names stay valid however many snapshots are archived later.
 # Every test that needs a genuine page names it here; none globs data/raw/qld-enforcement/.
 PINNED_OLDER = "2026-10-29T0723Z.html"
@@ -112,6 +119,22 @@ def _no_network(*args, **kwargs):
     raise AssertionError("a test reached fetch")
 
 
+def name_tables_under(root: Path) -> dict[str, Path]:
+    """Where the ACECQA name tables would be under `root` (nothing ever puts them there)."""
+    return {
+        table: root / "data" / "processed" / getattr(profile_providers, table).name
+        for table in NAME_TABLES
+    }
+
+
+@pytest.fixture(autouse=True)
+def _no_acecqa_name_tables(tmp_path, monkeypatch):
+    """Every test, a direct parse_register call included, looks for the name tables under its
+    tmp_path, where there are none (the reference fixture does the same under its own root)."""
+    for table, path in name_tables_under(tmp_path).items():
+        monkeypatch.setattr(profile_providers, table, path)
+
+
 @pytest.fixture
 def env(tmp_path, monkeypatch):
     """Point the collector at tmp_path for raw snapshots, processed outputs and the marker."""
@@ -171,6 +194,8 @@ def reference(tmp_path_factory):
         mp.setattr(qld, "RAW_DIR", raw)
         mp.setattr(common, "PROJECT_ROOT", root)
         mp.setattr(common, "PROCESSED_DIR", processed)
+        for table, path in name_tables_under(root).items():
+            mp.setattr(profile_providers, table, path)
         mp.setattr(common, "REPARSE_MARKER", root / "data" / ".reparse-in-progress")
         mp.setattr(common, "newest_usable", _newest_without_judging)
         mp.setattr(qld, "newest_usable", _newest_without_judging)
@@ -427,6 +452,57 @@ def test_a_page_that_lost_most_rows_is_refused_and_accept_shrink_accepts_it(
     assert good.exists()
 
 
+ACCEPTED_SHRINK_LINE = (
+    f"{qld.SOURCE} register page: 5 rows against 18 in the last good copy; "
+    "archived (--accept-shrink)"
+)
+
+
+def test_the_accept_shrink_warning_gives_the_counts_and_does_not_say_refused(
+    env, monkeypatch, caplog
+):
+    # The line used to embed shrink_problem's text: "... (below 50%); refused as a likely fault,
+    # last good copy kept; archived (--accept-shrink)", so it said refused, kept and archived.
+    put_snapshot(env.src, "2026-12-09T1809Z", register_page({"2026": 10, "2025": 8}))
+    serve(monkeypatch, fetched(register_page({"2026": 5})))
+
+    with caplog.at_level(logging.INFO, logger="scrapers"):
+        assert qld.main(["--accept-shrink"]) == 0
+
+    warnings = [r.getMessage() for r in caplog.records if r.levelno >= logging.WARNING]
+    assert warnings == [ACCEPTED_SHRINK_LINE]
+    assert "refused" not in caplog.text and "kept" not in caplog.text
+    assert (env.src / f"{NEW_STAMP}.html").exists()
+
+
+def test_an_accepted_shrink_the_parser_fails_on_is_never_logged_as_archived(
+    env, monkeypatch, caplog
+):
+    # The parse check runs after the shrink is accepted and can still refuse the page, so the
+    # line that says "archived" is logged only once the page has passed it.
+    good = put_snapshot(env.src, "2026-12-09T1809Z", register_page({"2026": 10, "2025": 8}))
+    serve(monkeypatch, fetched(register_page({"2024": 5})))  # only this page has a 2024 row
+    real = qld.parse_register
+
+    def fails_on_the_fetched_page(html, **kwargs):
+        if "202400" in html:
+            raise RecursionError("nested too deep")
+        return real(html, **kwargs)
+
+    monkeypatch.setattr(qld, "parse_register", fails_on_the_fetched_page)
+    before = listing(env.src)
+
+    with caplog.at_level(logging.INFO, logger="scrapers"):
+        assert qld.main(["--accept-shrink"]) == common.EXIT_KEPT_LAST_GOOD
+
+    assert listing(env.src) == before
+    assert {r["source_snapshot"] for r in csv_rows(env.csv)} == {rel(good)}
+    assert "archived (--accept-shrink)" not in caplog.text
+    errors = [r.getMessage() for r in caplog.records if r.levelno >= logging.ERROR]
+    assert len(errors) == 1
+    assert "refused, not archived: could not be parsed (RecursionError)" in errors[0]
+
+
 def test_a_good_page_is_archived_without_a_shrink_flag_and_exits_zero(env, monkeypatch):
     put_snapshot(env.src, "2026-12-09T1809Z", GOOD)
     page = fetched(register_page({"2026": 7, "2025": 4}))
@@ -457,6 +533,70 @@ def test_an_unchanged_page_still_reuses_its_snapshot(env, monkeypatch):
     assert {r["captured_at"] for r in rows} == {page.fetched_at}  # as before this change
 
 
+def test_a_page_that_went_back_to_an_older_snapshot_is_archived_again(env, monkeypatch):
+    # An edit to the register undone: the page fetched is byte for byte the older pinned one.
+    # Reusing that older file wrote these outputs from it and exited 0, while every --skip-fetch
+    # run (reparse_offline) parsed the newer snapshot, which the register no longer shows. Only the
+    # last good snapshot is reused, so the page is archived again and becomes the newest one.
+    copy_pinned(env.src)
+    older = env.src / PINNED_OLDER
+    page = common.Fetched(
+        url=qld.INDEX_URL,
+        final_url=qld.INDEX_URL,
+        status=200,
+        content=older.read_bytes(),
+        content_type="text/html; charset=utf-8",
+        last_modified=None,
+        etag=None,
+        fetched_at="2026-12-10T03:00:00+00:00",
+    )
+    serve(monkeypatch, page)
+    before = listing(env.src)
+
+    assert qld.main([]) == 0
+
+    new = env.src / f"{NEW_STAMP}.html"
+    after = listing(env.src)
+    assert set(after) == {*before, new.name, f"{new.name}.meta.json"}
+    assert {name: after[name] for name in before} == before  # the held files are untouched
+    assert new.read_bytes() == older.read_bytes()
+    rows = csv_rows(env.csv)
+    assert qld._judge_page(page.text) == (None, len(rows))  # every row of the older page
+    assert {r["source_snapshot"] for r in rows} == {rel(new)}
+    assert {r["captured_at"] for r in rows} == {page.fetched_at}
+    fetched_csv = env.csv.read_bytes()
+
+    # The --skip-fetch run that follows parses the same page and writes the same table.
+    common.reset_skipped_snapshots()
+    assert qld.main(["--skip-fetch"]) == 0
+    assert env.csv.read_bytes() == fetched_csv
+    prov = json.loads(env.prov.read_text())
+    assert prov["raw_inputs"] == [rel(new)]
+    assert prov["notes"] == qld.BASE_NOTES
+
+
+def test_a_held_copy_that_is_not_usable_is_never_reused(env, monkeypatch):
+    # A newer copy with the same bytes as the last good one but not usable itself (5 rows against
+    # 30 in the copy before it, whose sidecar cannot be read). Reusing it wrote the outputs from a
+    # file every --skip-fetch run skips; the last good snapshot is the one reused.
+    good = put_snapshot(env.src, "2026-12-01T0000Z", register_page({"2026": 5}))
+    big = put_snapshot(env.src, "2026-12-05T0000Z", register_page({"2026": 15, "2025": 15}))
+    Path(f"{big}.meta.json").write_text("{not json")
+    same = put_snapshot(env.src, "2026-12-09T0000Z", register_page({"2026": 5}))
+    serve(monkeypatch, fetched(register_page({"2026": 5})))
+    before = listing(env.src)
+
+    assert qld.main([]) == 0
+
+    assert listing(env.src) == before  # reused, nothing archived
+    assert {r["source_snapshot"] for r in csv_rows(env.csv)} == {rel(good)}
+
+    common.reset_skipped_snapshots()
+    assert qld.main(["--skip-fetch"]) == 0
+    assert {r["source_snapshot"] for r in csv_rows(env.csv)} == {rel(good)}
+    assert [s["file"] for s in common.skipped_snapshots()] == [same.name, big.name]
+
+
 def test_the_shrink_guard_compares_with_the_last_good_copy_not_a_bad_newer_file(env, monkeypatch):
     good = put_snapshot(env.src, "2026-12-01T0000Z", register_page({"2026": 10, "2025": 8}))
     put_snapshot(env.src, "2026-12-09T1809Z", BOT_CHECK)  # committed before the fix
@@ -471,6 +611,192 @@ def test_the_shrink_guard_compares_with_the_last_good_copy_not_a_bad_newer_file(
     assert {r["source_snapshot"] for r in csv_rows(env.csv)} == {
         f"data/raw/{qld.SOURCE}/{NEW_STAMP}.html"
     }
+
+
+# --- a page that cannot be fetched ----------------------------------------------------------
+
+# What fetch raises when it cannot get the page: common.RobotsDisallowed, or an httpx.HTTPError
+# once its own retries are used up. Each message here holds the address, as a real one can (httpx
+# names it in a status error, fetch in a robots.txt refusal).
+
+
+def _http_403() -> httpx.HTTPStatusError:
+    request = httpx.Request("GET", qld.INDEX_URL)
+    return httpx.HTTPStatusError(
+        f"Client error '403 Forbidden' for url '{qld.INDEX_URL}'",
+        request=request,
+        response=httpx.Response(403, request=request),
+    )
+
+
+def _robots_refusal() -> common.RobotsDisallowed:
+    return common.RobotsDisallowed(f"robots.txt disallows {qld.INDEX_URL} for {common.AGENT_TOKEN}")
+
+
+def _no_connection() -> httpx.ConnectError:
+    return httpx.ConnectError(
+        f"All connection attempts failed for {qld.INDEX_URL}",
+        request=httpx.Request("GET", qld.INDEX_URL),
+    )
+
+
+def _timeout() -> httpx.ReadTimeout:
+    return httpx.ReadTimeout(
+        f"The read operation timed out for {qld.INDEX_URL}",
+        request=httpx.Request("GET", qld.INDEX_URL),
+    )
+
+
+FETCH_ERRORS = [
+    pytest.param(_http_403, "HTTPStatusError", id="http-403"),
+    pytest.param(_robots_refusal, "RobotsDisallowed", id="robots"),
+    pytest.param(_no_connection, "ConnectError", id="connect-error"),
+    pytest.param(_timeout, "ReadTimeout", id="timeout"),
+]
+# Text that only the exceptions above hold. The collector shows an exception's class name and
+# nothing else, because the text of an exception can hold a URL and a URL can name a person.
+EXCEPTION_TEXT = (
+    "https://",
+    "403 Forbidden",
+    "robots.txt disallows",
+    "connection attempts",
+    "timed out",
+)
+
+
+def fail_fetch(monkeypatch, error: Exception) -> None:
+    """Make fetch raise `error`, as common.fetch does for a page it cannot get."""
+
+    def failing(url, **kwargs):
+        raise error
+
+    monkeypatch.setattr(qld, "fetch", failing)
+
+
+def logged_lines(caplog) -> list[tuple[str, str]]:
+    """(level, message) of every line the collector logged, in order."""
+    return [(r.levelname, r.getMessage()) for r in caplog.records if r.name == "scrapers"]
+
+
+def errors_and_warnings(lines: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    return [line for line in lines if line[0] not in ("DEBUG", "INFO")]
+
+
+def showing_exception_text(lines: list[tuple[str, str]]) -> list[str]:
+    """The logged messages that hold a URL or any of an exception's text: there must be none."""
+    return [message for _, message in lines if any(text in message for text in EXCEPTION_TEXT)]
+
+
+@pytest.mark.parametrize(("make_error", "class_name"), FETCH_ERRORS)
+def test_a_page_that_cannot_be_fetched_keeps_the_last_good_snapshot(
+    reference, env, monkeypatch, caplog, make_error, class_name
+):
+    # A 403, a robots.txt refusal, a connection error or a timeout used to end the run with a
+    # traceback and exit 1, the outputs not rebuilt. It is now handled like a refused page.
+    copy_pinned(env.src)
+    last_good = env.src / PINNED_NEWEST
+    fail_fetch(monkeypatch, make_error())
+    before = listing(env.src)
+
+    with caplog.at_level(logging.INFO, logger="scrapers"):
+        code = qld.main([])
+
+    assert code == common.EXIT_KEPT_LAST_GOOD == 4
+    assert listing(env.src) == before  # nothing written to data/raw
+    # The outputs are those of the reference run, which parsed this snapshot alone: the same
+    # bytes, so the capture time is the snapshot's own and not the time of this run.
+    assert env.csv.read_bytes() == reference.csv
+    sidecar = json.loads(Path(f"{last_good}.meta.json").read_text())
+    assert {r["captured_at"] for r in csv_rows(env.csv)} == {sidecar["fetched_at"]}
+    prov = json.loads(env.prov.read_text())
+    assert prov["raw_inputs"] == reference.prov["raw_inputs"] == [rel(last_good)]
+    assert prov["notes"] == (
+        f"{qld.BASE_NOTES} The register page could not be fetched in this run ({class_name}); "
+        "the last good snapshot was used."
+    )
+    lines = logged_lines(caplog)
+    assert errors_and_warnings(lines) == [
+        ("ERROR", f"{qld.SOURCE} register page: could not be fetched ({class_name})"),
+        ("WARNING", f"{qld.SOURCE}: keeping the last good snapshot {last_good.name}"),
+    ]
+    assert showing_exception_text(lines) == []  # the class name only: no URL, none of its text
+
+
+@pytest.mark.parametrize(("make_error", "class_name"), FETCH_ERRORS)
+def test_a_page_that_cannot_be_fetched_with_no_snapshot_writes_nothing(
+    env, monkeypatch, caplog, make_error, class_name
+):
+    fail_fetch(monkeypatch, make_error())
+
+    with caplog.at_level(logging.INFO, logger="scrapers"):
+        code = qld.main([])
+
+    assert code == 1
+    assert [p for p in env.processed.parent.rglob("*") if p.is_file()] == []  # nothing written
+    assert not env.processed.exists()
+    lines = logged_lines(caplog)
+    assert errors_and_warnings(lines) == [
+        ("ERROR", f"{qld.SOURCE} register page: could not be fetched ({class_name})"),
+        ("ERROR", f"no usable local snapshot under data/raw/{qld.SOURCE}; nothing written"),
+    ]
+    assert showing_exception_text(lines) == []
+
+
+def test_a_page_that_cannot_be_fetched_with_only_bad_snapshots_fails_closed(env, monkeypatch):
+    put_snapshot(env.src, "2026-12-01T0000Z", BOT_CHECK)
+    put_snapshot(env.src, "2026-12-09T0000Z", _cut_short(GOOD))
+    env.processed.mkdir(parents=True)
+    env.csv.write_text("previous good csv\n")
+    before = listing(env.src)
+    fail_fetch(monkeypatch, _http_403())
+
+    assert qld.main([]) == 1
+
+    assert listing(env.src) == before
+    assert env.csv.read_text() == "previous good csv\n"
+    assert not env.prov.exists()
+
+
+def test_a_page_that_cannot_be_fetched_still_reports_the_newer_snapshots_skipped(env, monkeypatch):
+    good = put_snapshot(env.src, "2026-12-01T0000Z", GOOD)
+    bad = put_snapshot(env.src, "2026-12-09T1809Z", BOT_CHECK)  # newer, and not the register
+    fail_fetch(monkeypatch, _no_connection())
+    before = listing(env.src)
+
+    assert qld.main([]) == common.EXIT_KEPT_LAST_GOOD
+
+    assert listing(env.src) == before
+    rows = csv_rows(env.csv)
+    assert len(rows) == 10 and {r["source_snapshot"] for r in rows} == {rel(good)}
+    assert {r["captured_at"] for r in rows} == {"2026-12-01T00:00:00+00:00"}
+    prov = json.loads(env.prov.read_text())
+    assert prov["raw_inputs"] == [rel(good)]
+    assert prov["notes"] == (
+        f"{qld.BASE_NOTES} The register page could not be fetched in this run (ConnectError); "
+        "the last good snapshot was used. Newer snapshots skipped as unusable: "
+        f"{bad.name} ({qld.NOT_REGISTER_PAGE})."
+    )
+    assert common.skipped_snapshots() == [
+        {"source": qld.SOURCE, "unit": "", "file": bad.name, "reason": qld.NOT_REGISTER_PAGE}
+    ]
+
+
+def test_an_error_that_is_not_a_fetch_error_still_stops_the_run(env, monkeypatch):
+    # Only what fetch raises for a page it cannot get is handled. Anything else, a coding error
+    # for one, must not be passed off as "the last good snapshot was used".
+    put_snapshot(env.src, "2026-12-09T1809Z", GOOD)
+
+    def broken(url, **kwargs):
+        raise TypeError("a coding error")
+
+    monkeypatch.setattr(qld, "fetch", broken)
+    before = listing(env.src)
+
+    with pytest.raises(TypeError):
+        qld.main([])
+
+    assert listing(env.src) == before
+    assert not env.processed.exists()
 
 
 # --- selection of the snapshot to parse ------------------------------------------------------

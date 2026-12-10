@@ -6,7 +6,9 @@ its role, a page cut short, a partial or filtered view, or one the parser cannot
 written to data/raw; a page with fewer than half the rows of the last good copy of its role is
 refused unless --accept-shrink is given; and each role is parsed from its newest usable snapshot.
 No network: fetch is replaced, and every path the collector writes points under tmp_path. The
-committed snapshots in data/raw/cth-ccs-enforcement/ are only read. Every name below is synthetic.
+committed snapshots in data/raw/cth-ccs-enforcement/ are only read, and nothing under
+data/processed/ is read: the tables the collector's name rule reads there are pointed at the
+test's own folder, which holds none. Every name below is synthetic.
 """
 
 import csv
@@ -14,13 +16,14 @@ import hashlib
 import json
 import logging
 import shutil
+from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 
 import httpx
 import pytest
 from bs4 import BeautifulSoup
-from scrapers import common
+from scrapers import common, profile_providers
 from scrapers import parse_cth_ccs_enforcement as cth
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -35,6 +38,15 @@ PINNED_FILES = tuple(name for page in PINNED_PAGES.values() for name in (page, f
 OLD = "2026-10-29T0749Z"  # the synthetic last good snapshots
 BAD = "2026-12-09T0300Z"  # a newer snapshot already on disk
 NEW_STAMP = "2026-12-10T0300Z"  # the stamp a page archived in these tests gets
+# A later copy placed beside a copy of a pinned page (only ever under a tmp root), so that
+# selection has two snapshots of each role to choose between. A genuine later copy is the pinned
+# page byte for byte, then a comment after the closing html tag: another file with another sha256
+# that is still the whole register page. The collector's own writer archives it, as the page of
+# its role saved from a browser at LATER_AT, so its name and sidecar are the collector's own.
+LATER = "2026-12-03T0412Z"
+LATER_AT = "2026-12-03T04:12:00+00:00"
+LATER_PAGES = {role: f"{LATER}-{role}.html" for role in PINNED_PAGES}
+LATER_COMMENT = b"<!-- saved again later: the same page -->\n"
 HEADINGS = {"current": "Enforcement action register", "past": "Past enforcement action register"}
 REFUSED = "fetched page refused, not archived"
 
@@ -139,6 +151,23 @@ def network_page(role: str, html: str, *, final_url: str | None = None) -> commo
 
 def _no_network(*args, **kwargs):
     raise AssertionError("a test reached fetch")
+
+
+def no_name_tables(mp, root: Path) -> None:
+    """Point the tables the name rule reads (scrapers.profile_providers reads the National
+    Registers and ABN tables from data/processed) at `root`, which holds none. No test then reads
+    data/processed, and no result depends on whether those tables have been built or on what they
+    hold today. The loaded copy common keeps is put back when `mp` is undone."""
+    for name in ("PROVIDERS_CSV", "SERVICES_CSV", "PROVIDER_ABN_CSV"):
+        table = getattr(profile_providers, name).name
+        mp.setattr(profile_providers, name, root / "data" / "processed" / table)
+    mp.setattr(common, "_LOADED_CONTEXT", None)
+
+
+@pytest.fixture(autouse=True)
+def _name_tables_out_of_reach(tmp_path, monkeypatch):
+    """Every test in this file, with or without env: parse_page applies the name rule too."""
+    no_name_tables(monkeypatch, tmp_path)
 
 
 @pytest.fixture
@@ -812,38 +841,126 @@ def _newest_without_judging(candidates, *args, **kwargs):
     return candidates[-1] if candidates else None
 
 
+def put_later_copy(root: Path, role: str) -> Path:
+    """Beside the copy of the pinned page of `role` under root/data/raw, a later genuine copy of
+    it: the pinned bytes, then a comment after the closing html tag. The collector archives it as
+    it archives a page given with --current-file / --past-file (_fetched_from_file, then
+    write_page_snapshot) with the clock at LATER_AT, so the file is named as the collector names a
+    snapshot of the role and its sidecar's fetched_at, bytes and sha256 are the collector's own."""
+    src = root / "data" / "raw" / cth.SOURCE
+    pinned = (src / PINNED_PAGES[role]).read_bytes()
+    assert pinned.rstrip().endswith(b"</html>"), "the comment must follow the closing html tag"
+    saved = root / "saves" / f"{role}.html"  # a browser save, outside data/raw
+    saved.parent.mkdir(exist_ok=True)
+    saved.write_bytes(pinned + LATER_COMMENT)
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(common, "utc_now", lambda: datetime.fromisoformat(LATER_AT))
+        mp.setattr(cth, "RAW_DIR", src.parent)
+        mp.setattr(cth, "PROJECT_ROOT", root)
+        fetched = cth._fetched_from_file(saved, cth.PAGES[role])
+        path = cth.write_page_snapshot(fetched, common.utc_stamp(), role)
+    assert path == src / LATER_PAGES[role], path.name
+    return path
+
+
+def skip_fetch_run(root: Path, *, checked: bool = True) -> SimpleNamespace:
+    """main(["--skip-fetch"]) over the snapshots under root/data/raw, writing under root: with the
+    full checks, or (checked=False) with selection reduced to the newest file. Also returned: each
+    choice selection made for a role, as (the candidates, the file chosen); what the collector
+    judged for each role, in order, as (file, reason, rows); and every shrink comparison it made,
+    as (rows, rows of the older copy, reason)."""
+    raw = root / "data" / "raw"
+    src = raw / cth.SOURCE
+    processed = root / "data" / "processed"
+    pages = sorted(src.glob("*.html"))
+    files = {p.read_text(encoding="utf-8", errors="replace"): p.name for p in pages}
+    assert len(files) == len(pages)  # no two files hold the same text, so a text names its file
+    choices: dict[str, list[tuple[list[str], str | None]]] = {role: [] for role in cth.PAGES}
+    judged: dict[str, list[tuple[str, str | None, int]]] = {role: [] for role in cth.PAGES}
+    shrink_checks: list[tuple[int, int | None, str | None]] = []
+    select_snapshot, judge_page, shrink_problem = (
+        cth.select_snapshot,
+        cth._judge_page,
+        cth.shrink_problem,
+    )
+
+    def recording_select(role, candidates):
+        chosen, rows, skipped = select_snapshot(role, candidates)
+        choices[role].append(([p.name for p in candidates], chosen.name if chosen else None))
+        return chosen, rows, skipped
+
+    def recording_judge(html, role):
+        reason, rows = judge_page(html, role)
+        judged[role].append((files.get(html, "(not a file on disk)"), reason, rows))
+        return reason, rows
+
+    def recording_shrink(new_rows, previous_rows, **kwargs):
+        reason = shrink_problem(new_rows, previous_rows, **kwargs)
+        shrink_checks.append((new_rows, previous_rows, reason))
+        return reason
+
+    _reset_names()
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(cth, "RAW_DIR", raw)
+        mp.setattr(cth, "PROJECT_ROOT", root)
+        mp.setattr(common, "PROJECT_ROOT", root)
+        mp.setattr(common, "PROCESSED_DIR", processed)
+        mp.setattr(common, "REPARSE_MARKER", root / "data" / ".reparse-in-progress")
+        mp.setattr(cth, "fetch", _no_network)
+        mp.setattr(cth, "select_snapshot", recording_select)
+        mp.setattr(cth, "_judge_page", recording_judge)
+        mp.setattr(cth, "shrink_problem", recording_shrink)
+        no_name_tables(mp, root)
+        if not checked:
+            mp.setattr(common, "newest_usable", _newest_without_judging)
+            if hasattr(cth, "newest_usable"):
+                mp.setattr(cth, "newest_usable", _newest_without_judging)
+        code = cth.main(["--skip-fetch"])
+        skipped = common.skipped_snapshots()
+    _reset_names()
+    csv_path = processed / f"{cth.OUTPUT_NAME}.csv"
+    return SimpleNamespace(
+        code=code,
+        skipped=skipped,
+        src=src,
+        csv_path=csv_path,
+        csv=csv_path.read_bytes(),
+        provenance=json.loads((processed / f"{cth.OUTPUT_NAME}.provenance.json").read_text()),
+        choices=choices,
+        judged=judged,
+        shrink_checks=shrink_checks,
+    )
+
+
 @pytest.fixture(scope="module")
 def genuine_run(tmp_path_factory):
-    """main(["--skip-fetch"]) over copies of the pinned snapshots, twice in separate tmp roots:
-    "normal" with the full checks, and "reference" with selection reduced to the newest file."""
+    """main(["--skip-fetch"]) twice in separate tmp roots, each over copies of the pinned snapshots
+    with a later genuine copy of each page beside it, so selection has a choice to make: "normal"
+    with the full checks, and "reference" with selection reduced to the newest file."""
     out = {}
     for label in ("normal", "reference"):
         root = tmp_path_factory.mktemp(label)
-        raw = root / "data" / "raw"
-        copy_pinned(raw)
-        processed = root / "data" / "processed"
-        _reset_names()
-        with pytest.MonkeyPatch.context() as mp:
-            mp.setattr(cth, "RAW_DIR", raw)
-            mp.setattr(cth, "PROJECT_ROOT", root)
-            mp.setattr(common, "PROJECT_ROOT", root)
-            mp.setattr(common, "PROCESSED_DIR", processed)
-            mp.setattr(common, "REPARSE_MARKER", root / "data" / ".reparse-in-progress")
-            mp.setattr(cth, "fetch", _no_network)
-            if label == "reference":
-                mp.setattr(common, "newest_usable", _newest_without_judging)
-                if hasattr(cth, "newest_usable"):
-                    mp.setattr(cth, "newest_usable", _newest_without_judging)
-            code = cth.main(["--skip-fetch"])
-            skipped = common.skipped_snapshots()
-        _reset_names()
-        out[label] = SimpleNamespace(
-            code=code,
-            skipped=skipped,
-            csv=(processed / f"{cth.OUTPUT_NAME}.csv").read_bytes(),
-            provenance=json.loads((processed / f"{cth.OUTPUT_NAME}.provenance.json").read_text()),
-        )
+        copy_pinned(root / "data" / "raw")
+        for role in cth.PAGES:
+            put_later_copy(root, role)
+        out[label] = skip_fetch_run(root, checked=label == "normal")
     return SimpleNamespace(**out)
+
+
+def origin(snapshot: Path) -> tuple[str, str]:
+    """What a row read from `snapshot` says of where it came from: its source_snapshot and the
+    captured_at in the snapshot's own sidecar."""
+    sidecar = json.loads(Path(f"{snapshot}.meta.json").read_text())
+    return rel(snapshot), sidecar["fetched_at"]
+
+
+def origins(path: Path, role: str) -> set[tuple[str, str]]:
+    """The (source_snapshot, captured_at) pairs on the rows of `role` in an output."""
+    return {
+        (r["source_snapshot"], r["captured_at"])
+        for r in csv_rows(path)
+        if r["period_label"] == role
+    }
 
 
 def test_the_output_from_the_genuine_snapshots_is_byte_identical_to_the_unchecked_selection(
@@ -853,8 +970,97 @@ def test_the_output_from_the_genuine_snapshots_is_byte_identical_to_the_unchecke
     assert run.code == 0 and run.skipped == []
     assert reference.code == 0 and reference.skipped == []
     assert run.csv == reference.csv
+    # Two snapshots of each role were on disk, and both runs chose the later one.
     assert run.provenance["raw_inputs"] == [
-        f"data/raw/{cth.SOURCE}/{PINNED_PAGES[role]}" for role in cth.PAGES
+        f"data/raw/{cth.SOURCE}/{LATER_PAGES[role]}" for role in cth.PAGES
     ]
     for key in ("raw_inputs", "notes", "names_withheld"):
         assert run.provenance[key] == reference.provenance[key], key
+    assert run.provenance["notes"] == cth.BASE_NOTES  # nothing skipped, nothing refused
+    choice = {
+        role: [([PINNED_PAGES[role], LATER_PAGES[role]], LATER_PAGES[role])] for role in cth.PAGES
+    }
+    assert run.choices == choice
+    assert reference.choices == choice
+    count = per_role(run.csv_path)
+    assert set(count) == set(cth.PAGES)
+    for role in cth.PAGES:
+        # The later copy is the pinned page and a trailing comment, with a sidecar that agrees.
+        later = run.src / LATER_PAGES[role]
+        data = later.read_bytes()
+        sidecar = json.loads(Path(f"{later}.meta.json").read_text())
+        assert data == (run.src / PINNED_PAGES[role]).read_bytes() + LATER_COMMENT
+        assert sidecar["bytes"] == len(data)
+        assert sidecar["sha256"] == hashlib.sha256(data).hexdigest()
+        assert sidecar["fetched_at"] == LATER_AT
+        assert common.utc_stamp(datetime.fromisoformat(sidecar["fetched_at"])) == LATER
+        # Every row of the role was read from it.
+        assert origins(run.csv_path, role) == {origin(later)}
+        # The checked run chose by its checks: it judged the later copy, then the pinned page
+        # below it, and found both whole, with the rows that reached the output.
+        assert run.judged[role] == [
+            (LATER_PAGES[role], None, count[role]),
+            (PINNED_PAGES[role], None, count[role]),
+        ]
+        # The reference chose without them: it never read the pinned page below the newest file.
+        assert PINNED_PAGES[role] not in {name for name, _, _ in reference.judged[role]}
+    # One shrink comparison for each role in the checked run, the later copy against the pinned
+    # page below it, and none in the reference.
+    assert run.shrink_checks == [(count[role], count[role], None) for role in cth.PAGES]
+    assert reference.shrink_checks == []
+
+
+def _facts(path: Path) -> list[dict[str, str]]:
+    """The rows of an output without the two columns that say which snapshot a row was read from."""
+    return [
+        {k: v for k, v in row.items() if k not in ("source_snapshot", "captured_at")}
+        for row in csv_rows(path)
+    ]
+
+
+@pytest.mark.parametrize("bad_role", list(cth.PAGES))
+def test_a_later_bot_check_page_is_skipped_and_the_other_role_keeps_its_later_copy(
+    bad_role, genuine_run, tmp_path, caplog
+):
+    caplog.set_level(logging.INFO, logger="scrapers")
+    (good_role,) = (role for role in cth.PAGES if role != bad_role)
+    src = copy_pinned(tmp_path / "data" / "raw")
+    bad = put_snapshot(src, LATER_PAGES[bad_role], BOT_CHECK)
+    later = put_later_copy(tmp_path, good_role)
+    run = skip_fetch_run(tmp_path)
+    assert run.code == 0  # reparse_offline treats non-zero as a failure
+    reason = cth.WRONG_PAGE.format(role=bad_role)
+    assert run.skipped == [
+        {"source": cth.SOURCE, "unit": bad_role, "file": bad.name, "reason": reason}
+    ]
+    # The role with the bad page falls back to its pinned page; the other keeps its later copy.
+    used = {bad_role: src / PINNED_PAGES[bad_role], good_role: later}
+    assert run.choices == {
+        role: [([PINNED_PAGES[role], LATER_PAGES[role]], used[role].name)] for role in cth.PAGES
+    }
+    assert run.provenance["raw_inputs"] == [rel(used[role]) for role in cth.PAGES]
+    assert run.provenance["notes"] == (
+        f"{cth.BASE_NOTES} Newer {bad_role} snapshots skipped as unusable: {bad.name} ({reason})."
+    )
+    for role in cth.PAGES:
+        assert origins(run.csv_path, role) == {origin(used[role])}
+    # The bot-check page was refused as not the register; the pinned page below it was judged
+    # whole and, being the oldest copy, had nothing to be compared with. The other role's later
+    # copy was judged whole and compared with the pinned page below it, as in the genuine run.
+    count = per_role(run.csv_path)
+    assert run.judged[bad_role] == [
+        (bad.name, reason, 0),
+        (PINNED_PAGES[bad_role], None, count[bad_role]),
+    ]
+    assert run.judged[good_role] == [
+        (LATER_PAGES[good_role], None, count[good_role]),
+        (PINNED_PAGES[good_role], None, count[good_role]),
+    ]
+    assert run.shrink_checks == [(count[good_role], count[good_role], None)]
+    # Nothing else differs from the run in which every later copy was genuine.
+    assert _facts(run.csv_path) == _facts(genuine_run.normal.csv_path)
+    assert run.provenance["names_withheld"] == genuine_run.normal.provenance["names_withheld"]
+    warnings = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
+    assert any(bad.name in message and reason in message for message in warnings)
+    assert "sampleton" not in caplog.text.lower()  # no text of the bad page in any log line
+    assert "sampleton" not in json.dumps(run.provenance).lower()

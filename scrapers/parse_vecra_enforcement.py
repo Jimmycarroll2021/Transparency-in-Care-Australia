@@ -18,16 +18,29 @@ bot check, an error page, a redirect to another page), a page cut short, or one 
 parser cannot read (page_problem) is never written to data/raw. Nor is a page whose detail table
 or summary count table has fewer than half the rows of its last good copy, unless --accept-shrink
 is given after checking on the live register that the actions were really removed. A page that
+passes is archived unless it is byte for byte the newest usable snapshot of that page. A page that
 cannot be fetched (an HTTP error, robots.txt) keeps its last good snapshot too; after a request
 with no answer at all (a timeout, a refused connection) the remaining pages are not tried. The
 snapshot parsed for each page is always its newest usable one, so a bad file already on disk is
 skipped with a warning and named in the provenance notes. If the index is refused or not fetched,
-the pages its last good snapshot lists are fetched.
-Exit codes: 0 done (with --skip-fetch also when a bad file was skipped, and when no monthly page
-has a usable snapshot: then nothing is written and the previous outputs stay, so that
-reparse_offline goes on with the other registers); 1 no usable snapshot at all, or (fetch mode) no
-usable snapshot of any monthly page: nothing written; 3 an interrupted reparse_offline run; 4 a
-page was refused or not fetched and the outputs were written from the last good snapshots.
+the pages its last good snapshot lists are fetched; with no usable index at all, no other page is
+tried. A page held on disk that the index used in the run does not list is not fetched, and its
+last good snapshot is still parsed. In fetch mode the provenance notes name every page refused or
+not fetched, with the last good snapshot used for it or the fact that it was left out.
+Nothing is written, and the previous outputs stay, when monthly pages exist on disk or are listed
+in this run but none has a usable snapshot, or when the summary table or a monthly page has
+snapshots on disk but no usable one: its rows would vanish from the outputs. A new page refused or
+not fetched on its first fetch has no snapshot at all: it is left out, and named in the notes of
+that fetch run. The index gives no row: with no usable snapshot it is left out, and named in the
+provenance notes. With no monthly page at all, on disk or listed, the actions file is written with
+no row.
+Exit codes: 0 the outputs were written and, in fetch mode, every page held on disk or listed by the
+index was fetched and archived or found unchanged; 1 nothing written, with --skip-fetch as in fetch
+mode (so reparse_offline stops before it writes anything): no usable snapshot gave a row, monthly
+pages exist but none has a usable snapshot, or the summary table or a monthly page has snapshots on
+disk but no usable one (the ERROR line names it); 3 an interrupted reparse_offline run; 4 a page
+was refused or not fetched (or, held on disk, not listed by the index) and the outputs were written
+from the last good snapshots.
 
 Run: python3 scrapers/parse_vecra_enforcement.py [--force] [--skip-fetch] [--accept-shrink]
 """
@@ -65,7 +78,7 @@ from scrapers.common import (
     atomic_write_text,
     ensure_person_names,
     fetch,
-    known_hashes,
+    file_sha256,
     log,
     newest_usable,
     normalise_pr,
@@ -754,15 +767,27 @@ def page_problem(slug: str, html: str, final_url: str | None = None) -> str | No
     return judge_page(slug, html, final_url)[0]
 
 
-def shrink_reason(rows: dict[str, int], previous: dict[str, int] | None) -> str | None:
-    """Why a page's rows are refused against those of its last good copy (`previous`): the first
-    table whose rows fell below common.shrink_problem's floor, named, or None. A table the last
-    good copy did not have, or had with too few rows to judge, is never refused."""
+def shrunk_table(
+    rows: dict[str, int], previous: dict[str, int] | None
+) -> tuple[str, int, int] | None:
+    """(table, its rows, its rows in the last good copy) for the first table of a page whose rows
+    fell below common.shrink_problem's floor against the last good copy (`previous`), or None. A
+    table the last good copy did not have, or had with too few rows to judge, is never refused."""
     for table, count in rows.items():
-        problem = shrink_problem(count, (previous or {}).get(table))
-        if problem:
-            return f"{table}: {problem}"
+        before = (previous or {}).get(table)
+        if before is not None and shrink_problem(count, before):
+            return table, count, before
     return None
+
+
+def shrink_reason(rows: dict[str, int], previous: dict[str, int] | None) -> str | None:
+    """Why a page's rows are refused against those of its last good copy (`previous`): the table
+    shrunk_table finds, named, with common.shrink_problem's reason, or None."""
+    shrunk = shrunk_table(rows, previous)
+    if shrunk is None:
+        return None
+    table, count, before = shrunk
+    return f"{table}: {shrink_problem(count, before)}"
 
 
 @dataclass
@@ -841,7 +866,8 @@ def select_snapshot(slug: str, snaps: list[tuple[Path, dict]]) -> UsableSnapshot
 
 def latest_snapshots() -> dict[str, UsableSnapshot | None]:
     """{page_slug: its newest usable snapshot, or None when it has none} for every page with a
-    snapshot on disk. A page VECRA no longer lists keeps being parsed from its last snapshot."""
+    snapshot on disk. A page VECRA no longer lists keeps being parsed from its last snapshot (in
+    fetch mode collect names it as not fetched)."""
     return {slug: select_snapshot(slug, snaps) for slug, snaps in snapshots_by_page().items()}
 
 
@@ -851,14 +877,18 @@ class Refusal:
 
     unit: str
     reason: str  # a short fixed phrase, never page text
-    at: str  # when the page was fetched, or when fetching it was tried
+    at: str  # when the page was fetched, or when fetching it was tried or passed over
     kept: str  # file name of the last good snapshot used instead, or "" when there is none
-    fetched: bool = True  # False: the page was not fetched (an HTTP error, robots.txt, no answer)
+    # False: the page was not fetched (an HTTP error, robots.txt, no answer, or not tried at all).
+    fetched: bool = True
 
 
 # Why a page was not fetched: fixed phrases (an exception's own text can carry the address).
 ROBOTS_DISALLOWED = "robots.txt disallows it"
 NOT_TRIED = "not tried: an earlier request in this run had no answer"
+# A page held on disk that this run does not fetch, because no index it can use lists it.
+NOT_LISTED = "not tried: the index used in this run does not list it"
+NO_INDEX = "not tried: no usable index lists the pages"
 
 
 def fetch_failure(exc: Exception) -> str:
@@ -880,13 +910,19 @@ def collect(
 
     Each fetched page is judged before anything is written: page_problem, then for a page with
     rows the shrink guard (shrink_reason) against the rows of its last good snapshot. A page with
-    a problem is never archived and keeps its last good snapshot. A page whose shrink is accepted
+    a problem is never archived and keeps its last good snapshot. A page that passes is archived
+    unless it is byte for byte that page's newest usable snapshot (the one parsed otherwise), so
+    a page served again as an older copy is archived and parsed. A page whose shrink is accepted
     (--accept-shrink) is archived even when unchanged, with "shrink_accepted": true in its sidecar.
     A page that cannot be fetched (an HTTP error, robots.txt) keeps its last good snapshot too.
     After a request with no answer at all (a timeout, a refused connection), which fetch has
     already retried, the remaining pages are not tried: each would wait as long again. If the
-    index is refused or not fetched, the pages listed by its last good snapshot are fetched."""
+    index is refused or not fetched, the pages listed by its last good snapshot are fetched; with
+    no usable index at all, no other page is tried. A page held on disk that the index used does
+    not list is not fetched (its last good snapshot is still parsed). Every page not fetched is
+    recorded, so that it is named in the provenance notes and the run exits 4."""
     snaps = latest_snapshots()  # read before this run's pages: the last good copy of each page
+    held = sorted(slug for slug in snaps if slug != INDEX_SLUG)  # pages with snapshots on disk
     refused: list[Refusal] = []
     stopped = False  # a request had no answer: the remaining pages are not tried
 
@@ -894,18 +930,8 @@ def collect(
         last = snaps.get(slug)
         return last.path.name if last is not None else ""
 
-    def get(slug: str, url: str) -> Fetched | None:
-        """The page fetched, or None when it was not (recorded; its last good snapshot is kept)."""
-        nonlocal stopped
-        tried_at = common.utc_now().isoformat()
-        if stopped:
-            reason, level = NOT_TRIED, logging.WARNING
-        else:
-            try:
-                return fetch(url)
-            except (httpx.HTTPError, RobotsDisallowed) as exc:
-                reason, level = fetch_failure(exc), logging.ERROR
-                stopped = isinstance(exc, httpx.TransportError)
+    def not_fetched(slug: str, reason: str, level: int, at: str) -> None:
+        """Log and record a page this run did not fetch; its last good snapshot, if any, is kept."""
         log.log(
             level,
             "%s %s: page not fetched: %s; %s",
@@ -914,8 +940,27 @@ def collect(
             reason,
             f"last good snapshot {kept(slug)} kept" if kept(slug) else "no usable earlier snapshot",
         )
-        refused.append(Refusal(slug, reason, tried_at, kept(slug), fetched=False))
-        return None
+        refused.append(Refusal(slug, reason, at, kept(slug), fetched=False))
+
+    def get(slug: str, url: str) -> Fetched | None:
+        """The page fetched, or None when it was not (recorded; its last good snapshot is kept)."""
+        nonlocal stopped
+        tried_at = common.utc_now().isoformat()
+        if stopped:
+            not_fetched(slug, NOT_TRIED, logging.WARNING, tried_at)
+            return None
+        try:
+            return fetch(url)
+        except (httpx.HTTPError, RobotsDisallowed) as exc:
+            stopped = isinstance(exc, httpx.TransportError)
+            not_fetched(slug, fetch_failure(exc), logging.ERROR, tried_at)
+            return None
+
+    def passed_over(slugs: list[str], reason: str) -> None:
+        """Record the held pages `slugs`, which this run does not try, as not fetched."""
+        at = common.utc_now().isoformat()
+        for slug in slugs:
+            not_fetched(slug, reason, logging.WARNING, at)
 
     def admit(slug: str, fetched: Fetched) -> bool:
         try:
@@ -925,12 +970,19 @@ def collect(
         last = snaps.get(slug)
         shrink_accepted = False
         if reason is None and rows:
-            shrink = shrink_reason(rows, last.rows if last is not None else None)
-            if shrink and accept_shrink:
-                log.warning("%s %s: %s; archived anyway (--accept-shrink)", SOURCE, slug, shrink)
+            previous = last.rows if last is not None else None
+            shrunk = shrunk_table(rows, previous)
+            if shrunk and accept_shrink:
+                log.warning(
+                    "%s %s: %s: %d rows against %d in the last good copy; archived "
+                    "(--accept-shrink)",
+                    SOURCE,
+                    slug,
+                    *shrunk,
+                )
                 shrink_accepted = True
-            elif shrink:
-                reason = shrink
+            elif shrunk:
+                reason = shrink_reason(rows, previous)
         if reason is not None:
             log.error(
                 "%s %s: fetched page refused, not archived: %s "
@@ -945,7 +997,11 @@ def collect(
             )
             refused.append(Refusal(slug, reason, fetched.fetched_at, kept(slug)))
             return False
-        if force or shrink_accepted or fetched.sha256 not in known_hashes(SOURCE, base_dir=RAW_DIR):
+        # Unchanged only when it is byte for byte the snapshot of this page that is parsed, not
+        # merely the same bytes as any file held: an older copy served again, or a copy held
+        # under an unusable sidecar, is archived, so that the outputs follow the register.
+        unchanged = last is not None and fetched.sha256 == file_sha256(last.path)
+        if force or shrink_accepted or not unchanged:
             path = write_named_snapshot(
                 slug, fetched, extra_meta={"shrink_accepted": True} if shrink_accepted else None
             )
@@ -968,6 +1024,7 @@ def collect(
         base_url = last_index.meta.get("final_url") or INDEX_URL
     else:
         log.error("index not usable this run and no usable earlier index snapshot: no page fetched")
+        passed_over(held, NO_INDEX)
         return [], snaps, refused
     pages = discover_pages(listing, base_url)
     archives = discover_archive_links(listing, base_url)
@@ -976,6 +1033,9 @@ def collect(
         fetched = get(slug, url)
         if fetched is not None:
             admit(slug, fetched)
+    # A page VECRA no longer lists (or one the index lost by a fault) is still parsed from its
+    # last good snapshot, so this run did not refresh it.
+    passed_over([slug for slug in held if slug not in pages], NOT_LISTED)
     return archives, snaps, refused
 
 
@@ -1094,7 +1154,8 @@ def parse_all(
     snaps: dict[str, UsableSnapshot | None] | None = None,
 ) -> tuple[list[dict], list[dict], list[Path]]:
     """Parse the newest usable snapshot of each page (`snaps`, default latest_snapshots()). A page
-    with no usable snapshot (None) is left out."""
+    with no usable snapshot (None) is left out; main() then writes nothing unless it is the
+    index."""
     usable = {
         slug: snap
         for slug, snap in (latest_snapshots() if snaps is None else snaps).items()
@@ -1184,12 +1245,26 @@ def main(argv: list[str] | None = None) -> int:
     monthly = {s for s in snaps if is_monthly(s)} | {r.unit for r in refused if is_monthly(r.unit)}
     if monthly and all(snaps.get(s) is None for s in monthly):
         # Monthly pages exist but none has a usable snapshot. Writing would publish no Victorian
-        # action at all, so nothing is written and the previous outputs stay. Fetch mode fails, so
-        # the weekly job reports the register as not refreshed. --skip-fetch (reparse_offline,
-        # which stops every register on a non-zero exit) returns 0: with nothing held for this
-        # parser, reparse_offline keeps its previous outputs and goes on with the others.
+        # action at all, so nothing is written and the previous outputs stay. The run fails in
+        # both modes. In fetch mode the weekly job reports the register as not refreshed. With
+        # --skip-fetch reparse_offline stops before it writes anything: it must not go on without
+        # the names this parser withholds, nor join the other registers to this one's old outputs.
         log.error("no usable snapshot of any monthly page; nothing written, previous outputs kept")
-        return 0 if args.skip_fetch else 1
+        return 1
+    lost = sorted(s for s, snap in snaps.items() if snap is None and s != INDEX_SLUG)
+    if lost:
+        # A monthly page or the summary table has snapshots on disk but no usable one (snaps
+        # holds None for it), and this run fetched no good copy of it. Writing would drop its
+        # rows from the outputs (a month's actions and counts, or the summary table's counts), so
+        # nothing is written, in both modes. The index gives no row, so with no usable copy it is
+        # left out and named in the notes. So is a new page refused or not fetched on its first
+        # fetch: it has no snapshot at all and is not in snaps.
+        log.error(
+            "%s %s: snapshots on disk but none usable; nothing written, previous outputs kept",
+            SOURCE,
+            ", ".join(lost),
+        )
+        return 1
     extra = safety_notes(snaps, refused, skipped_snapshots()[already_skipped:])
     dupes = mark_duplicates(action_rows)
     null_se = sum(1 for r in action_rows if r["service_approval_number"] is None)
