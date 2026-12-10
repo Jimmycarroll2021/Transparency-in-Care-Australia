@@ -12,7 +12,24 @@ Outputs:
 - data/processed/vecra-enforcement-actions.csv (one row per published action per service)
 - data/processed/vecra-enforcement-monthly-counts.csv (summary table counts, the denominator)
 
-Run: python3 scrapers/parse_vecra_enforcement.py [--force] [--skip-fetch]
+Snapshot safety (scrapers/common.py), page by page (the index, the summary table and each monthly
+page): a fetched page is checked before it is archived. A page that is not the page asked for (a
+bot check, an error page, a redirect to another page), a page cut short, or one whose table this
+parser cannot read (page_problem) is never written to data/raw. Nor is a page whose detail table
+or summary count table has fewer than half the rows of its last good copy, unless --accept-shrink
+is given after checking on the live register that the actions were really removed. A page that
+cannot be fetched (an HTTP error, robots.txt) keeps its last good snapshot too; after a request
+with no answer at all (a timeout, a refused connection) the remaining pages are not tried. The
+snapshot parsed for each page is always its newest usable one, so a bad file already on disk is
+skipped with a warning and named in the provenance notes. If the index is refused or not fetched,
+the pages its last good snapshot lists are fetched.
+Exit codes: 0 done (with --skip-fetch also when a bad file was skipped, and when no monthly page
+has a usable snapshot: then nothing is written and the previous outputs stay, so that
+reparse_offline goes on with the other registers); 1 no usable snapshot at all, or (fetch mode) no
+usable snapshot of any monthly page: nothing written; 3 an interrupted reparse_offline run; 4 a
+page was refused or not fetched and the outputs were written from the last good snapshots.
+
+Run: python3 scrapers/parse_vecra_enforcement.py [--force] [--skip-fetch] [--accept-shrink]
 """
 
 from __future__ import annotations
@@ -20,12 +37,15 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import logging
 import re
 import sys
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
+import httpx
 from bs4 import BeautifulSoup, Tag
 
 if __package__ in (None, ""):  # allow `python3 scrapers/parse_vecra_enforcement.py`
@@ -33,11 +53,13 @@ if __package__ in (None, ""):  # allow `python3 scrapers/parse_vecra_enforcement
 
 from scrapers import common
 from scrapers.common import (
+    EXIT_KEPT_LAST_GOOD,
     PROCESSED_DIR,
     PROJECT_ROOT,
     RAW_DIR,
     USER_AGENT,
     Fetched,
+    RobotsDisallowed,
     assign_record_ids,
     atomic_open,
     atomic_write_text,
@@ -45,11 +67,14 @@ from scrapers.common import (
     fetch,
     known_hashes,
     log,
+    newest_usable,
     normalise_pr,
     normalise_se,
     note_withheld_subject,
     printed_fingerprint,
     refuse_if_reparse_incomplete,
+    shrink_problem,
+    skipped_snapshots,
     utc_stamp,
     withhold_free_text,
     withhold_prose_naming_people,
@@ -240,45 +265,8 @@ def write_named_snapshot(label: str, fetched: Fetched, *, extra_meta: dict | Non
     return path
 
 
-def latest_snapshots() -> dict[str, tuple[Path, dict]]:
-    """{page_slug: (html path, meta)} using the newest snapshot of each page."""
-    out: dict[str, tuple[Path, dict]] = {}
-    directory = RAW_DIR / SOURCE
-    if not directory.exists():
-        return out
-    for meta_path in sorted(directory.glob("*.html.meta.json")):
-        try:
-            meta = json.loads(meta_path.read_text())
-        except json.JSONDecodeError:
-            continue
-        slug = meta.get("page_slug")
-        html_path = meta_path.with_name(meta_path.name.removesuffix(".meta.json"))
-        if slug and html_path.exists():
-            prior = out.get(slug)
-            if prior is None or meta.get("fetched_at", "") >= prior[1].get("fetched_at", ""):
-                out[slug] = (html_path, meta)
-    return out
-
-
-def collect(*, force: bool) -> list[str]:
-    """Fetch the index and every monthly page, snapshotting new content. Returns archive URLs."""
-    index = fetch(INDEX_URL)
-    hashes = known_hashes(SOURCE)
-    if force or index.sha256 not in hashes:
-        write_named_snapshot("index", index)
-    else:
-        log.info("index unchanged (sha256 %s), no new snapshot", index.sha256[:12])
-    pages = discover_pages(index.text, index.final_url)
-    archives = discover_archive_links(index.text, index.final_url)
-    log.info("found %d monthly pages and %d archive files", len(pages), len(archives))
-    for slug, url in pages.items():
-        page = fetch(url)
-        hashes = known_hashes(SOURCE)
-        if force or page.sha256 not in hashes:
-            write_named_snapshot(slug, page)
-        else:
-            log.info("%s unchanged (sha256 %s), no new snapshot", slug, page.sha256[:12])
-    return archives
+# The newest usable snapshot of each page (latest_snapshots) and the fetch run (collect) are in
+# "Snapshot safety" below, after the parsing they rely on.
 
 
 # ---------------------------------------------------------------------------
@@ -574,6 +562,24 @@ def parse_counts(
     if summary is None:
         log.warning("no summary table in %s", source_document)
         return []
+    return count_rows_of(
+        summary,
+        source_document=source_document,
+        captured_at=captured_at,
+        page_period_label=page_period_label,
+        source_snapshot=source_snapshot,
+    )
+
+
+def count_rows_of(
+    summary: Tag,
+    *,
+    source_document: str,
+    captured_at: str,
+    page_period_label: str,
+    source_snapshot: str | None = None,
+) -> list[dict]:
+    """The count rows of a summary count table (parse_counts, once the table is found)."""
     heads = header_texts(summary)
     period_labels = [h or page_period_label for h in heads[1:]] or [page_period_label]
     out: list[dict] = []
@@ -609,6 +615,422 @@ def parse_counts(
 
 
 # ---------------------------------------------------------------------------
+# Snapshot safety: which pages may become a usable snapshot (scrapers/common.py)
+# ---------------------------------------------------------------------------
+
+# Each page is its own unit: the index ("index"), the summary table (SUMMARY_SLUG) and each
+# monthly or multi-month page (its URL slug). Snapshots of one page share the sidecar page_slug.
+INDEX_SLUG = "index"
+INDEX_PATH = urlsplit(INDEX_URL).path
+VECRA_HOSTS = frozenset({"www.vecra.vic.gov.au", "vecra.vic.gov.au"})
+
+# Why a page is not used: short fixed phrases, never page text (a page can name individuals).
+# A page that is not the page asked for at all (a bot check, an error page, a redirect) ...
+NOT_REGISTER_PAGE = "not the register page: no heading, title or canonical link naming this page"
+REDIRECTED = "not the register page: served from another address"
+# ... is told apart from the right page that this parser cannot read in full.
+CUT_SHORT = "register page cut short: no closing html tag"
+NO_PAGES_LISTED = "register page the parser cannot read: the index lists no enforcement page"
+NO_COUNT_TABLE = "register page the parser cannot read: no summary count table"
+NO_COUNT_ROWS = "register page the parser cannot read: no rows in the summary count table"
+NO_DETAIL_TABLE = "register page the parser cannot read: no detail table"
+SIDECAR_INCOMPLETE = "snapshot sidecar has no url or fetched_at"
+
+# The tables whose rows the shrink guard compares, as its reasons name them.
+DETAIL_TABLE = "detail table"
+COUNT_TABLE = "summary count table"
+
+# Every genuine page ends with </html> (checked on all 15 snapshots of 2026-10-29 and
+# 2026-12-09). A comment after it is allowed (common.ends_with_closing_html).
+
+
+def page_path(slug: str) -> str:
+    """The address path of a page: the index, the summary table or a monthly page."""
+    if slug == INDEX_SLUG:
+        return INDEX_PATH
+    if slug == SUMMARY_SLUG:
+        return SUMMARY_PATH
+    return f"/enforcement-actions-{slug}"
+
+
+def _words(text: str | None) -> list[str]:
+    """The lower-case words of a heading: dashes, spacing and punctuation ignored."""
+    return re.findall(r"[a-z0-9]+", fold_dashes(clean(text)).casefold())
+
+
+def page_heading(slug: str) -> list[str]:
+    """The words of a page's own heading, as its h1 and its title (before ' | ') print them on
+    every genuine snapshot: 'Enforcement action', 'Enforcement action summary table' and
+    'Enforcement actions - August 2026' (a dash, en dash or none)."""
+    if slug == INDEX_SLUG:
+        return _words("Enforcement action")
+    if slug == SUMMARY_SLUG:
+        return _words("Enforcement action summary table")
+    return _words(f"Enforcement actions - {slug_to_label(slug)}")
+
+
+def _is_address_of(url: str | None, slug: str) -> bool:
+    """True when `url` is this page's address on a VECRA host (a trailing slash is ignored)."""
+    if not url:
+        return False
+    parts = urlsplit(urljoin(f"https://www.vecra.vic.gov.au{page_path(slug)}", url))
+    return (parts.hostname or "") in VECRA_HOSTS and (
+        parts.path.rstrip("/").lower() == page_path(slug).lower()
+    )
+
+
+def _names_this_page(soup: BeautifulSoup, slug: str) -> bool:
+    """True when the page's canonical link, its h1 or its title names this very page. Any one is
+    enough, so that a reworded heading alone does not refuse a genuine page; a bot check or an
+    error page has none of them, and another VECRA page names itself, not this one."""
+    for link in soup.find_all("link", href=True):
+        rel = link.get("rel") or []
+        rels = rel.split() if isinstance(rel, str) else rel
+        if "canonical" in {r.lower() for r in rels} and _is_address_of(str(link["href"]), slug):
+            return True
+    heading = page_heading(slug)
+    if any(_words(h.get_text(" ")) == heading for h in soup.find_all("h1")):
+        return True
+    title = soup.title.get_text(" ") if soup.title is not None else ""
+    return bool(title) and _words(title.split("|")[0]) == heading
+
+
+def judge_page(
+    slug: str, html: str, final_url: str | None = None
+) -> tuple[str | None, dict[str, int]]:
+    """(page_problem's reason or None, {table: rows} for the shrink guard).
+
+    The rows are those this parser reads from the page: for a monthly page its detail table (the
+    rows parse_actions reads) and its own summary count table (parse_counts; 0 when the page has
+    none), for the summary page its count table, and nothing for the index, which has no rows of
+    its own. Pure: it reads and judges, and never writes, logs or notes a name."""
+    if final_url and not _is_address_of(final_url, slug):
+        return REDIRECTED, {}
+    soup = BeautifulSoup(html, "lxml")
+    if not _names_this_page(soup, slug):
+        return NOT_REGISTER_PAGE, {}
+    if not common.ends_with_closing_html(html[-8192:]):
+        return CUT_SHORT, {}
+    if slug == INDEX_SLUG:
+        # The index is judged by the pages it lists. One is enough (the summary table counts): a
+        # genuine index may list no monthly page for a while, for example once VECRA moves a
+        # finished year into its PDF archive [Verify This].
+        return (None, {}) if discover_pages(html) else (NO_PAGES_LISTED, {})
+    summary, detail = find_tables(soup)
+    counts = 0
+    if summary is not None:
+        counts = len(
+            count_rows_of(summary, source_document="", captured_at="", page_period_label="")
+        )
+    if slug == SUMMARY_SLUG:
+        # The summary table lists every action type, with a dash where the count is nil, so a
+        # genuine one always has rows.
+        if summary is None:
+            return NO_COUNT_TABLE, {}
+        return (None, {COUNT_TABLE: counts}) if counts else (NO_COUNT_ROWS, {})
+    # A monthly page. Its own summary count table is optional: the January to March, April to May
+    # and June 2026 pages have none. Its detail table must be there (a soft error page in the
+    # site's layout has none), but it may have no rows: a genuine page can, for example when VECRA
+    # withdraws every action of a month or publishes a month's counts first [Verify This]. A drop
+    # against the last good copy is for the shrink guard, so --accept-shrink can admit a real
+    # withdrawal. The detail rows mirror parse_actions: each row with four or more cells.
+    if detail is None:
+        return NO_DETAIL_TABLE, {}
+    rows = sum(1 for tr in detail.find_all("tr") if len(tr.find_all("td")) >= 4)
+    return None, {DETAIL_TABLE: rows, COUNT_TABLE: counts}
+
+
+def page_problem(slug: str, html: str, final_url: str | None = None) -> str | None:
+    """Why `html` cannot be used as the page `slug` ("index", "summary-table" or a monthly slug
+    such as "august-2026"), as a short fixed phrase, or None.
+
+    "not the register page" means the page is not the page asked for: it was served from another
+    address (`final_url`, when known), or no canonical link, h1 or title names it.
+    "register page cut short" and "register page the parser cannot read" mean it is the page but
+    it has no closing html tag, or (by kind) the index lists no enforcement page, the summary page
+    has no count table or no count rows, or the monthly page has no detail table. A monthly page
+    whose detail table has no rows is a register page (judge_page says why).
+    Pure: it reads and judges, and never writes, logs or notes a name."""
+    return judge_page(slug, html, final_url)[0]
+
+
+def shrink_reason(rows: dict[str, int], previous: dict[str, int] | None) -> str | None:
+    """Why a page's rows are refused against those of its last good copy (`previous`): the first
+    table whose rows fell below common.shrink_problem's floor, named, or None. A table the last
+    good copy did not have, or had with too few rows to judge, is never refused."""
+    for table, count in rows.items():
+        problem = shrink_problem(count, (previous or {}).get(table))
+        if problem:
+            return f"{table}: {problem}"
+    return None
+
+
+@dataclass
+class UsableSnapshot:
+    """The snapshot of one page chosen to parse."""
+
+    path: Path
+    meta: dict
+    rows: dict[str, int]  # what the shrink guard compares (judge_page); empty for the index
+    fetched_now: bool = False  # archived by this run's fetch
+
+
+def snapshots_by_page() -> dict[str, list[tuple[Path, dict]]]:
+    """Every snapshot with a readable sidecar, grouped by its page_slug, oldest first: by
+    fetched_at, then file name, the order in which the newest has always been chosen."""
+    pages: dict[str, list[tuple[Path, dict]]] = {}
+    directory = RAW_DIR / SOURCE
+    if not directory.exists():
+        return pages
+    for meta_path in sorted(directory.glob("*.html.meta.json")):
+        try:
+            meta = json.loads(meta_path.read_text())
+        except (OSError, ValueError):
+            continue
+        if not isinstance(meta, dict):
+            continue
+        slug = meta.get("page_slug")
+        html_path = meta_path.with_name(meta_path.name.removesuffix(".meta.json"))
+        if slug and isinstance(slug, str) and html_path.exists():
+            pages.setdefault(slug, []).append((html_path, meta))
+    for snaps in pages.values():
+        snaps.sort(key=lambda snap: (str(snap[1].get("fetched_at") or ""), snap[0].name))
+    return pages
+
+
+def select_snapshot(slug: str, snaps: list[tuple[Path, dict]]) -> UsableSnapshot | None:
+    """The newest usable snapshot of one page, from `snaps` (oldest first), or None.
+
+    A snapshot is usable when its sidecar names its url and fetched_at, page_problem finds
+    nothing, and the rows of each of its tables are not below the shrink floor of the next older
+    snapshot of the page that page_problem accepts (shrink_reason), unless its sidecar records
+    "shrink_accepted": true (archived with --accept-shrink). common.newest_usable logs and
+    records each newer file skipped. Nothing is written, and each file is read and judged at most
+    once."""
+    metas = dict(snaps)
+    paths = [path for path, _ in snaps]
+    judged: dict[Path, tuple[str | None, dict[str, int]]] = {}
+
+    def judge(path: Path) -> tuple[str | None, dict[str, int]]:
+        if path not in judged:
+            try:
+                html = path.read_text(encoding="utf-8", errors="replace")  # as parse_all reads it
+                judged[path] = judge_page(slug, html, metas[path].get("final_url"))
+            except Exception as exc:  # a file that cannot be read or judged is a problem
+                judged[path] = (f"could not be parsed ({type(exc).__name__})", {})
+        return judged[path]
+
+    def problem(path: Path) -> str | None:
+        meta = metas[path]
+        if not meta.get("url") or not meta.get("fetched_at"):
+            return SIDECAR_INCOMPLETE
+        reason, rows = judge(path)
+        if reason is not None:
+            return reason
+        if not rows or meta.get("shrink_accepted") is True:
+            return None
+        for older in reversed(paths[: paths.index(path)]):
+            older_reason, older_rows = judge(older)
+            if older_reason is None:
+                return shrink_reason(rows, older_rows)
+        return None
+
+    chosen = newest_usable(paths, problem, source=SOURCE, unit=slug)
+    return None if chosen is None else UsableSnapshot(chosen, metas[chosen], judge(chosen)[1])
+
+
+def latest_snapshots() -> dict[str, UsableSnapshot | None]:
+    """{page_slug: its newest usable snapshot, or None when it has none} for every page with a
+    snapshot on disk. A page VECRA no longer lists keeps being parsed from its last snapshot."""
+    return {slug: select_snapshot(slug, snaps) for slug, snaps in snapshots_by_page().items()}
+
+
+@dataclass
+class Refusal:
+    """A page this run did not archive: refused once fetched, or not fetched at all."""
+
+    unit: str
+    reason: str  # a short fixed phrase, never page text
+    at: str  # when the page was fetched, or when fetching it was tried
+    kept: str  # file name of the last good snapshot used instead, or "" when there is none
+    fetched: bool = True  # False: the page was not fetched (an HTTP error, robots.txt, no answer)
+
+
+# Why a page was not fetched: fixed phrases (an exception's own text can carry the address).
+ROBOTS_DISALLOWED = "robots.txt disallows it"
+NOT_TRIED = "not tried: an earlier request in this run had no answer"
+
+
+def fetch_failure(exc: Exception) -> str:
+    """A fixed phrase for a failed fetch: the HTTP status, robots.txt, or the error's type."""
+    if isinstance(exc, httpx.HTTPStatusError):
+        return f"HTTP {exc.response.status_code}"
+    if isinstance(exc, RobotsDisallowed):
+        return ROBOTS_DISALLOWED
+    if isinstance(exc, httpx.TransportError):
+        return f"no answer ({type(exc).__name__})"
+    return f"request failed ({type(exc).__name__})"
+
+
+def collect(
+    *, force: bool, accept_shrink: bool = False
+) -> tuple[list[str], dict[str, UsableSnapshot | None], list[Refusal]]:
+    """Fetch the index and every page it lists, snapshotting new content. Returns (archive URLs,
+    the snapshot to parse for each page, the pages refused or not fetched).
+
+    Each fetched page is judged before anything is written: page_problem, then for a page with
+    rows the shrink guard (shrink_reason) against the rows of its last good snapshot. A page with
+    a problem is never archived and keeps its last good snapshot. A page whose shrink is accepted
+    (--accept-shrink) is archived even when unchanged, with "shrink_accepted": true in its sidecar.
+    A page that cannot be fetched (an HTTP error, robots.txt) keeps its last good snapshot too.
+    After a request with no answer at all (a timeout, a refused connection), which fetch has
+    already retried, the remaining pages are not tried: each would wait as long again. If the
+    index is refused or not fetched, the pages listed by its last good snapshot are fetched."""
+    snaps = latest_snapshots()  # read before this run's pages: the last good copy of each page
+    refused: list[Refusal] = []
+    stopped = False  # a request had no answer: the remaining pages are not tried
+
+    def kept(slug: str) -> str:
+        last = snaps.get(slug)
+        return last.path.name if last is not None else ""
+
+    def get(slug: str, url: str) -> Fetched | None:
+        """The page fetched, or None when it was not (recorded; its last good snapshot is kept)."""
+        nonlocal stopped
+        tried_at = common.utc_now().isoformat()
+        if stopped:
+            reason, level = NOT_TRIED, logging.WARNING
+        else:
+            try:
+                return fetch(url)
+            except (httpx.HTTPError, RobotsDisallowed) as exc:
+                reason, level = fetch_failure(exc), logging.ERROR
+                stopped = isinstance(exc, httpx.TransportError)
+        log.log(
+            level,
+            "%s %s: page not fetched: %s; %s",
+            SOURCE,
+            slug,
+            reason,
+            f"last good snapshot {kept(slug)} kept" if kept(slug) else "no usable earlier snapshot",
+        )
+        refused.append(Refusal(slug, reason, tried_at, kept(slug), fetched=False))
+        return None
+
+    def admit(slug: str, fetched: Fetched) -> bool:
+        try:
+            reason, rows = judge_page(slug, fetched.text, fetched.final_url)
+        except Exception as exc:  # a page that cannot be judged is refused, not a crash
+            reason, rows = f"could not be parsed ({type(exc).__name__})", {}
+        last = snaps.get(slug)
+        shrink_accepted = False
+        if reason is None and rows:
+            shrink = shrink_reason(rows, last.rows if last is not None else None)
+            if shrink and accept_shrink:
+                log.warning("%s %s: %s; archived anyway (--accept-shrink)", SOURCE, slug, shrink)
+                shrink_accepted = True
+            elif shrink:
+                reason = shrink
+        if reason is not None:
+            log.error(
+                "%s %s: fetched page refused, not archived: %s "
+                "(HTTP %s, %d bytes, final_url %s, sha256 %s)",
+                SOURCE,
+                slug,
+                reason,
+                fetched.status,
+                len(fetched.content),
+                fetched.final_url,
+                fetched.sha256[:12],
+            )
+            refused.append(Refusal(slug, reason, fetched.fetched_at, kept(slug)))
+            return False
+        if force or shrink_accepted or fetched.sha256 not in known_hashes(SOURCE, base_dir=RAW_DIR):
+            path = write_named_snapshot(
+                slug, fetched, extra_meta={"shrink_accepted": True} if shrink_accepted else None
+            )
+            meta = json.loads(Path(f"{path}.meta.json").read_text())
+            snaps[slug] = UsableSnapshot(path, meta, rows, fetched_now=True)
+        else:
+            log.info("%s unchanged (sha256 %s), no new snapshot", slug, fetched.sha256[:12])
+        return True
+
+    last_index = snaps.get(INDEX_SLUG)
+    index = get(INDEX_SLUG, INDEX_URL)
+    if index is not None and admit(INDEX_SLUG, index):
+        listing, base_url = index.text, index.final_url
+    elif last_index is not None:
+        log.warning(
+            "index not usable this run: fetching the pages listed by its last good snapshot %s",
+            last_index.path.name,
+        )
+        listing = last_index.path.read_text(encoding="utf-8", errors="replace")
+        base_url = last_index.meta.get("final_url") or INDEX_URL
+    else:
+        log.error("index not usable this run and no usable earlier index snapshot: no page fetched")
+        return [], snaps, refused
+    pages = discover_pages(listing, base_url)
+    archives = discover_archive_links(listing, base_url)
+    log.info("found %d monthly pages and %d archive files", len(pages), len(archives))
+    for slug, url in pages.items():
+        fetched = get(slug, url)
+        if fetched is not None:
+            admit(slug, fetched)
+    return archives, snaps, refused
+
+
+def is_monthly(slug: str) -> bool:
+    return slug not in {INDEX_SLUG, SUMMARY_SLUG}
+
+
+def safety_notes(
+    snaps: dict[str, UsableSnapshot | None],
+    refused: list[Refusal],
+    skipped: list[dict[str, str]],
+) -> str:
+    """Provenance notes on the pages refused or not fetched this run, the snapshots skipped as
+    unusable and the pages left out, or "" when there is nothing to report. Page labels, file
+    names and fixed reasons only, never page text."""
+    notes: list[str] = []
+
+    def outcome(r: Refusal) -> str:
+        return (
+            f"last good snapshot {r.kept} used"
+            if r.kept
+            else "no usable earlier snapshot, left out"
+        )
+
+    rejected = [r for r in refused if r.fetched]
+    if rejected:
+        notes.append(
+            "Fetched pages refused and not archived: "
+            + "; ".join(f"{r.unit} fetched at {r.at} ({r.reason}), {outcome(r)}" for r in rejected)
+            + "."
+        )
+    unfetched = [r for r in refused if not r.fetched]
+    if unfetched:
+        notes.append(
+            "Pages not fetched: "
+            + "; ".join(f"{r.unit} at {r.at} ({r.reason}), {outcome(r)}" for r in unfetched)
+            + "."
+        )
+    # A file skipped while choosing a baseline for a page archived by this run was not passed
+    # over: that page is parsed from its new, newest snapshot.
+    fresh = {slug for slug, snap in snaps.items() if snap is not None and snap.fetched_now}
+    files: dict[tuple[str, str], str] = {}
+    for s in skipped:
+        if s["source"] == SOURCE and s["unit"] not in fresh:
+            files.setdefault((s["unit"], s["file"]), f"{s['file']} ({s['reason']})")
+    if files:
+        notes.append("Snapshots skipped as unusable: " + "; ".join(files.values()) + ".")
+    refused_units = {r.unit for r in refused}
+    missing = sorted(s for s, snap in snaps.items() if snap is None and s not in refused_units)
+    if missing:
+        notes.append("Pages with no usable snapshot, left out: " + ", ".join(missing) + ".")
+    return " ".join(notes)
+
+
+# ---------------------------------------------------------------------------
 # Orchestration
 # ---------------------------------------------------------------------------
 
@@ -626,7 +1048,23 @@ def mark_duplicates(rows: list[dict]) -> int:
     return dupes
 
 
-def write_counts(rows: list[dict], raw_inputs: list[Path]) -> Path:
+ACTIONS_NOTES = (
+    "VECRA published enforcement actions under the National Law, parsed from monthly "
+    "HTML pages. Latest snapshot of each page. CC BY 4.0, (c) State Government of "
+    "Victoria. Historical years 2020 to 2025 are PDF/Word files disallowed by "
+    "robots.txt and are not included. legal_references is a JSON array."
+)
+COUNTS_NOTES = (
+    "Summary table counts of all compliance actions by type per period, as printed. "
+    "count_raw keeps the printed cell; a printed dash is read as 0 [Verify This]. "
+    "Administrative actions (caution and compliance report letters) are counted here "
+    "but their details are not published, so counts exceed published rows."
+)
+
+
+def write_counts(
+    rows: list[dict], raw_inputs: list[Path], *, extra_notes: str | None = None
+) -> Path:
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
     out = PROCESSED_DIR / f"{COUNTS_NAME}.csv"
     with atomic_open(out, newline="") as fh:
@@ -642,12 +1080,7 @@ def write_counts(rows: list[dict], raw_inputs: list[Path]) -> Path:
         "rows": len(rows),
         "schema": None,
         "raw_inputs": [p.relative_to(PROJECT_ROOT).as_posix() for p in raw_inputs],
-        "notes": (
-            "Summary table counts of all compliance actions by type per period, as printed. "
-            "count_raw keeps the printed cell; a printed dash is read as 0 [Verify This]. "
-            "Administrative actions (caution and compliance report letters) are counted here "
-            "but their details are not published, so counts exceed published rows."
-        ),
+        "notes": f"{COUNTS_NOTES} {extra_notes}" if extra_notes else COUNTS_NOTES,
     }
     provenance = common.redact_urls_in_obj(provenance)  # the URL rule (Codex round 5)
     atomic_write_text(
@@ -657,12 +1090,20 @@ def write_counts(rows: list[dict], raw_inputs: list[Path]) -> Path:
     return out
 
 
-def parse_all() -> tuple[list[dict], list[dict], list[Path]]:
-    snaps = latest_snapshots()
+def parse_all(
+    snaps: dict[str, UsableSnapshot | None] | None = None,
+) -> tuple[list[dict], list[dict], list[Path]]:
+    """Parse the newest usable snapshot of each page (`snaps`, default latest_snapshots()). A page
+    with no usable snapshot (None) is left out."""
+    usable = {
+        slug: snap
+        for slug, snap in (latest_snapshots() if snaps is None else snaps).items()
+        if snap is not None
+    }
     action_rows: list[dict] = []
     count_rows: list[dict] = []
     inputs: list[Path] = []
-    month_snaps = {slug: v for slug, v in snaps.items() if slug not in {"index", SUMMARY_SLUG}}
+    month_snaps = {slug: v for slug, v in usable.items() if is_monthly(slug)}
     # Chronological order: by year then by first month named in the slug.
     order = {m: i for i, m in enumerate(MONTHS.split("|"))}
 
@@ -671,7 +1112,7 @@ def parse_all() -> tuple[list[dict], list[dict], list[Path]]:
         return int(parts[-1]), order.get(parts[0], 99)
 
     for slug in sorted(month_snaps, key=sort_key):
-        path, meta = month_snaps[slug]
+        path, meta = month_snaps[slug].path, month_snaps[slug].meta
         html = path.read_text(encoding="utf-8", errors="replace")
         rel = path.relative_to(PROJECT_ROOT).as_posix()
         label = slug_to_label(slug)
@@ -686,8 +1127,8 @@ def parse_all() -> tuple[list[dict], list[dict], list[Path]]:
         action_rows.extend(rows)
         count_rows.extend(counts)
         inputs.append(path)
-    if SUMMARY_SLUG in snaps:
-        path, meta = snaps[SUMMARY_SLUG]
+    if SUMMARY_SLUG in usable:
+        path, meta = usable[SUMMARY_SLUG].path, usable[SUMMARY_SLUG].meta
         counts = parse_counts(
             path.read_text(encoding="utf-8", errors="replace"),
             source_document=meta["url"],
@@ -698,8 +1139,8 @@ def parse_all() -> tuple[list[dict], list[dict], list[Path]]:
         log.info("%s: %d count rows", SUMMARY_SLUG, len(counts))
         count_rows.extend(counts)
         inputs.append(path)
-    if "index" in snaps:
-        inputs.append(snaps["index"][0])
+    if INDEX_SLUG in usable:
+        inputs.append(usable[INDEX_SLUG].path)
     common.withhold_source_locations(count_rows)  # URL and snapshot rule (Codex round 6)
     return action_rows, count_rows, inputs
 
@@ -711,24 +1152,45 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--force", action="store_true", help="write new snapshots even if unchanged")
     ap.add_argument("--skip-fetch", action="store_true", help="parse existing snapshots only")
+    ap.add_argument(
+        "--accept-shrink",
+        action="store_true",
+        help="archive a fetched page with fewer than half the rows of its last good copy, after "
+        "checking on the live register that the actions were really removed",
+    )
     args = ap.parse_args(argv)
 
+    already_skipped = len(skipped_snapshots())
     archives: list[str] = []
+    refused: list[Refusal] = []
     if not args.skip_fetch:
-        archives = collect(force=args.force)
+        archives, snaps, refused = collect(force=args.force, accept_shrink=args.accept_shrink)
     else:
+        if args.accept_shrink:
+            log.warning("--accept-shrink applies to fetched pages only; ignored with --skip-fetch")
         snaps = latest_snapshots()
-        if "index" in snaps:
+        index = snaps.get(INDEX_SLUG)
+        if index is not None:
             archives = discover_archive_links(
-                snaps["index"][0].read_text(encoding="utf-8", errors="replace")
+                index.path.read_text(encoding="utf-8", errors="replace")
             )
     for url in archives:
         log.info("archive file NOT fetched (robots.txt disallows): %s", url)
 
-    action_rows, count_rows, inputs = parse_all()
+    action_rows, count_rows, inputs = parse_all(snaps)
     if not action_rows and not count_rows:
-        log.error("no monthly snapshots to parse")
+        log.error("no usable snapshot to parse; nothing written")
         return 1
+    monthly = {s for s in snaps if is_monthly(s)} | {r.unit for r in refused if is_monthly(r.unit)}
+    if monthly and all(snaps.get(s) is None for s in monthly):
+        # Monthly pages exist but none has a usable snapshot. Writing would publish no Victorian
+        # action at all, so nothing is written and the previous outputs stay. Fetch mode fails, so
+        # the weekly job reports the register as not refreshed. --skip-fetch (reparse_offline,
+        # which stops every register on a non-zero exit) returns 0: with nothing held for this
+        # parser, reparse_offline keeps its previous outputs and goes on with the others.
+        log.error("no usable snapshot of any monthly page; nothing written, previous outputs kept")
+        return 0 if args.skip_fetch else 1
+    extra = safety_notes(snaps, refused, skipped_snapshots()[already_skipped:])
     dupes = mark_duplicates(action_rows)
     null_se = sum(1 for r in action_rows if r["service_approval_number"] is None)
     for r in action_rows:
@@ -740,14 +1202,9 @@ def main(argv: list[str] | None = None) -> int:
         FIELDNAMES,
         raw_inputs=inputs,
         schema=SCHEMA_PATH,
-        notes=(
-            "VECRA published enforcement actions under the National Law, parsed from monthly "
-            "HTML pages. Latest snapshot of each page. CC BY 4.0, (c) State Government of "
-            "Victoria. Historical years 2020 to 2025 are PDF/Word files disallowed by "
-            "robots.txt and are not included. legal_references is a JSON array."
-        ),
+        notes=f"{ACTIONS_NOTES} {extra}" if extra else ACTIONS_NOTES,
     )
-    write_counts(count_rows, inputs)
+    write_counts(count_rows, inputs, extra_notes=extra or None)
     log.info(
         "pages parsed: %d; rows: %d; null SE-: %d; duplicate ids: %d; archive files unfetched: %d",
         len(
@@ -758,6 +1215,15 @@ def main(argv: list[str] | None = None) -> int:
         dupes,
         len(archives),
     )
+    if refused:
+        log.warning(
+            "%s: %d page(s) refused or not fetched (%s); outputs written from the last good "
+            "snapshots",
+            SOURCE,
+            len(refused),
+            ", ".join(r.unit for r in refused),
+        )
+        return EXIT_KEPT_LAST_GOOD
     return 0
 
 

@@ -3,8 +3,13 @@
 from __future__ import annotations
 
 import gzip
+import json
+import logging
+from types import SimpleNamespace
 
 import pytest
+from scrapers import common
+from scrapers import snapshot_acecqa_registers as sar
 from scrapers.snapshot_acecqa_registers import (
     PROVIDERS,
     SERVICES,
@@ -135,3 +140,141 @@ def test_gzip_bytes_round_trips_and_is_deterministic():
     packed = gzip_bytes(data)
     assert gzip.decompress(packed) == data
     assert gzip_bytes(data) == packed
+
+
+# --- the guard against a cut-short download ----------------------------------------------------
+
+
+def _services_csv(n: int) -> bytes:
+    lines = ["ServiceApprovalNumber,Provider Approval Number,ServiceName,Suburb"]
+    lines += [
+        f"SE-{i:08d},PR-{i % 900 + 1:08d},Example Centre {i},Testville" for i in range(1, n + 1)
+    ]
+    return ("\n".join(lines) + "\n").encode()
+
+
+def _providers_csv(n: int) -> bytes:
+    lines = ["Provider Approval Number,Service Approval Number,Legal Name,State"]
+    lines += [f"PR-{i:08d},,Example {i} Pty Ltd,NSW" for i in range(1, n + 1)]
+    return ("\n".join(lines) + "\n").encode()
+
+
+@pytest.fixture
+def registers(tmp_path, monkeypatch):
+    """run() against tmp_path, with the download replaced. serve(stamp, services, providers) sets
+    the row counts the next run downloads and the stamp its snapshots are given."""
+    raw = tmp_path / "data" / "raw"
+    processed = tmp_path / "data" / "processed"
+    monkeypatch.setattr(common, "PROJECT_ROOT", tmp_path)
+    monkeypatch.setattr(common, "PROCESSED_DIR", processed)
+    monkeypatch.setattr(common, "REPARSE_MARKER", tmp_path / "data" / ".reparse-in-progress")
+    monkeypatch.setattr(sar, "PROCESSED_DIR", processed)
+    state: dict = {}
+
+    def fake_fetch(url, **kwargs):
+        body = state["services"] if "/services/" in url else state["providers"]
+        return common.Fetched(
+            url=url,
+            final_url=url,
+            status=200,
+            content=body,
+            content_type="text/csv",
+            last_modified="Wed, 09 Dec 2026 04:00:00 GMT",
+            etag=None,
+            fetched_at=state["fetched_at"],
+        )
+
+    monkeypatch.setattr(sar, "fetch", fake_fetch)
+
+    def serve(stamp: str, services: int, providers: int) -> None:
+        state["services"] = _services_csv(services)
+        state["providers"] = _providers_csv(providers)
+        state["fetched_at"] = f"{stamp[:10]}T{stamp[11:13]}:{stamp[13:15]}:00+00:00"
+        monkeypatch.setattr(common, "utc_stamp", lambda dt=None: stamp)
+
+    def run(**kwargs) -> int:
+        return sar.run(force=False, no_fetch=False, raw_dir=raw, **kwargs)
+
+    def sidecars(source: str) -> list[dict]:
+        folder = raw / source
+        if not folder.exists():
+            return []
+        return [json.loads(p.read_text()) for p in sorted(folder.glob("*.meta.json"))]
+
+    return SimpleNamespace(serve=serve, run=run, sidecars=sidecars, raw=raw, processed=processed)
+
+
+def _listing(folder) -> dict[str, bytes]:
+    return {
+        str(p.relative_to(folder)): p.read_bytes() for p in sorted(folder.rglob("*")) if p.is_file()
+    }
+
+
+def test_a_first_download_and_a_small_fall_in_rows_are_archived(registers):
+    registers.serve("2026-12-08T0400Z", 12_000, 6_000)
+    assert registers.run() == 0
+    registers.serve("2026-12-09T0400Z", 11_950, 5_990)  # 0.4% and 0.2% fewer: an ordinary day
+    assert registers.run() == 0
+
+    for source, counts in (
+        ("acecqa-services", [12_000, 11_950]),
+        ("acecqa-providers", [6_000, 5_990]),
+    ):
+        metas = registers.sidecars(source)
+        assert [m["row_count"] for m in metas] == counts
+        assert all("shrink_accepted" not in m for m in metas)
+
+
+@pytest.mark.parametrize(
+    ("services", "providers", "named"),
+    [(11_000, 6_000, "acecqa-services"), (12_000, 5_500, "acecqa-providers")],
+    ids=["services cut short", "providers cut short"],
+)
+def test_a_download_with_under_95_percent_of_the_last_rows_is_refused_and_nothing_is_written(
+    registers, caplog, services, providers, named
+):
+    registers.serve("2026-12-08T0400Z", 12_000, 6_000)
+    assert registers.run() == 0
+    before = _listing(registers.raw.parent)
+
+    registers.serve("2026-12-09T0400Z", services, providers)
+    with caplog.at_level(logging.ERROR, logger="scrapers.acecqa"):
+        assert registers.run() == 2
+
+    # Neither register is archived, not even the one that was whole, and no output is rebuilt.
+    assert _listing(registers.raw.parent) == before
+    (line,) = [r.getMessage() for r in caplog.records if "refused" in r.getMessage()]
+    assert line.startswith(f"{named}: ") and "below 95%" in line and "nothing written" in line
+
+
+def test_accept_shrink_archives_the_download_and_records_it(registers):
+    registers.serve("2026-12-08T0400Z", 12_000, 6_000)
+    assert registers.run() == 0
+    registers.serve("2026-12-09T0400Z", 11_000, 6_000)
+    assert registers.run() == 2
+
+    assert registers.run(accept_shrink=True) == 0
+
+    services = registers.sidecars("acecqa-services")
+    assert [m["row_count"] for m in services] == [12_000, 11_000]
+    assert services[-1]["shrink_accepted"] is True
+    # The providers file did not shrink: unchanged, so not archived again and not flagged.
+    providers = registers.sidecars("acecqa-providers")
+    assert [m["row_count"] for m in providers] == [6_000]
+    assert "shrink_accepted" not in providers[0]
+    # The next ordinary day is judged against the accepted copy.
+    registers.serve("2026-12-10T0400Z", 10_990, 6_000)
+    assert registers.run() == 0
+    assert [m["row_count"] for m in registers.sidecars("acecqa-services")] == [
+        12_000,
+        11_000,
+        10_990,
+    ]
+
+
+def test_last_row_count_reads_the_newest_sidecar_that_records_one(registers, tmp_path):
+    assert sar.last_row_count(SERVICES, registers.raw) is None
+    registers.serve("2026-12-08T0400Z", 12_000, 6_000)
+    assert registers.run() == 0
+    assert sar.last_row_count(SERVICES, registers.raw) == 12_000
+    assert sar.last_row_count(PROVIDERS, registers.raw) == 6_000

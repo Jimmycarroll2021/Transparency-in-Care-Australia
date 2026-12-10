@@ -7,11 +7,16 @@ rebuilds the processed tables under data/processed/ from the newest snapshot.
 Licence note: ACECQA content is not openly licensed. These files are for internal archive and
 analysis only; no public republication without written consent (CLAUDE.md rule 8).
 
-Usage:
-    python3 scrapers/snapshot_acecqa_registers.py [--force] [--no-fetch]
+A download with under 95% of the rows of the last archived snapshot is refused as a likely
+cut-short file: nothing is written, and the daily job then rebuilds nothing from it. Rerun with
+--accept-shrink only after checking the live register; the sidecar then records
+"shrink_accepted": true.
 
-Exit codes: 0 success (including "unchanged"), 1 fetch failure, 2 validation failure,
-3 no raw snapshot available for --no-fetch.
+Usage:
+    python3 scrapers/snapshot_acecqa_registers.py [--force] [--no-fetch] [--accept-shrink]
+
+Exit codes: 0 success (including "unchanged"), 1 fetch failure, 2 validation failure (nothing
+written; this includes a refused drop in rows), 3 no raw snapshot available for --no-fetch.
 """
 
 from __future__ import annotations
@@ -42,6 +47,7 @@ from scrapers.common import (
     list_snapshots,
     normalise_pr,
     normalise_se,
+    shrink_problem,
     write_processed,
     write_snapshot,
 )
@@ -51,6 +57,11 @@ log = logging.getLogger("scrapers.acecqa")
 BASE = "https://www.acecqa.gov.au/sites/default/files/national-registers"
 GZIP_LEVEL = 9
 MAX_NULL_LOG_LINES = 20
+# The registers barely move from day to day: across the 41 services and 35 providers snapshots to
+# 2026-12-09, the largest fall in rows from one snapshot to the next was 0.04% and 0.46%. A
+# download with under 95% of the last archived row count is therefore far likelier to be cut
+# short than a real change. The site rebuilds from each new snapshot, so it is refused.
+SHRINK_FLOOR = 0.95
 
 # Columns whose names look like these may hold a personal number or a named person. They are
 # dropped from processed outputs. The raw snapshot is kept exactly as published.
@@ -131,6 +142,18 @@ def validate_parsed(parsed: ParsedCsv, spec: SourceSpec) -> None:
         raise ValidationError(
             f"{spec.name}: {parsed.row_count} rows, expected more than {spec.min_rows}"
         )
+
+
+def last_row_count(spec: SourceSpec, raw_dir: Path = RAW_DIR) -> int | None:
+    """The row count recorded by the newest archived snapshot that records one, or None."""
+    for path in reversed(list_snapshots(spec.name, base_dir=raw_dir)):
+        try:
+            count = json.loads(Path(f"{path}.meta.json").read_text()).get("row_count")
+        except (OSError, ValueError):
+            continue
+        if type(count) is int:
+            return count
+    return None
 
 
 def split_columns(columns: list[str]) -> tuple[list[str], list[str]]:
@@ -216,7 +239,13 @@ def with_cache_buster(url: str) -> str:
 
 
 def write_if_new(
-    spec: SourceSpec, fetched: Fetched, parsed: ParsedCsv, *, force: bool, raw_dir: Path = RAW_DIR
+    spec: SourceSpec,
+    fetched: Fetched,
+    parsed: ParsedCsv,
+    *,
+    force: bool,
+    raw_dir: Path = RAW_DIR,
+    shrink_accepted: bool = False,
 ) -> Path | None:
     """Write a gzip snapshot unless its uncompressed hash is already stored. None if unchanged."""
     sha_plain = hashlib.sha256(fetched.content).hexdigest()
@@ -241,6 +270,7 @@ def write_if_new(
             "row_count": parsed.row_count,
             "columns": parsed.columns,
             "text_encoding": parsed.encoding,
+            **({"shrink_accepted": True} if shrink_accepted else {}),
         },
     )
 
@@ -278,12 +308,14 @@ def build_processed(spec: SourceSpec, raw_dir: Path = RAW_DIR) -> Path:
     )
 
 
-def run(*, force: bool, no_fetch: bool) -> int:
+def run(
+    *, force: bool, no_fetch: bool, accept_shrink: bool = False, raw_dir: Path = RAW_DIR
+) -> int:
     specs = (SERVICES, PROVIDERS)
     wrote_any = False
 
     if not no_fetch:
-        downloaded: list[tuple[SourceSpec, Fetched, ParsedCsv]] = []
+        downloaded: list[tuple[SourceSpec, Fetched, ParsedCsv, bool]] = []
         for spec in specs:
             try:
                 fetched = fetch(with_cache_buster(spec.url))
@@ -303,18 +335,42 @@ def run(*, force: bool, no_fetch: bool) -> int:
                 log.error("validation failed, nothing written: %s", exc)
                 return 2
             log.info("%s: %d rows, %d columns", spec.name, parsed.row_count, len(parsed.columns))
-            downloaded.append((spec, fetched, parsed))
+            previous = last_row_count(spec, raw_dir)
+            shrunk = shrink_problem(parsed.row_count, previous, floor=SHRINK_FLOOR) is not None
+            if shrunk and not accept_shrink:
+                log.error(
+                    "%s: %d rows against %d in the last archived snapshot (below %.0f%%); refused "
+                    "as a likely cut-short download, nothing written. Rerun with --accept-shrink "
+                    "only after checking the live register.",
+                    spec.name,
+                    parsed.row_count,
+                    previous,
+                    SHRINK_FLOOR * 100,
+                )
+                return 2
+            if shrunk:
+                log.warning(
+                    "%s: %d rows against %d in the last archived snapshot; archived "
+                    "(--accept-shrink)",
+                    spec.name,
+                    parsed.row_count,
+                    previous,
+                )
+            downloaded.append((spec, fetched, parsed, shrunk))
 
         # Both files are valid: only now write anything.
-        for spec, fetched, parsed in downloaded:
-            if write_if_new(spec, fetched, parsed, force=force) is not None:
+        for spec, fetched, parsed, shrunk in downloaded:
+            written = write_if_new(
+                spec, fetched, parsed, force=force, raw_dir=raw_dir, shrink_accepted=shrunk
+            )
+            if written is not None:
                 wrote_any = True
 
     for spec in specs:
         out_exists = (PROCESSED_DIR / f"{spec.name}-latest.csv").exists()
         if no_fetch or wrote_any or not out_exists:
             try:
-                build_processed(spec)
+                build_processed(spec, raw_dir)
             except FileNotFoundError as exc:
                 log.error("%s", exc)
                 return 3
@@ -332,8 +388,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument(
         "--no-fetch", action="store_true", help="rebuild processed outputs from the latest snapshot"
     )
+    ap.add_argument(
+        "--accept-shrink",
+        action="store_true",
+        help="archive a download with under 95%% of the rows of the last archived snapshot, after "
+        "checking on the live register that the entries were really removed",
+    )
     args = ap.parse_args(argv)
-    return run(force=args.force, no_fetch=args.no_fetch)
+    return run(force=args.force, no_fetch=args.no_fetch, accept_shrink=args.accept_shrink)
 
 
 if __name__ == "__main__":

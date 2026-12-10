@@ -24,10 +24,11 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib import robotparser
 from urllib.parse import unquote, urlsplit
 
 import httpx
+
+from scrapers._robotparser import RobotFileParser
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 RAW_DIR = PROJECT_ROOT / "data" / "raw"
@@ -50,7 +51,7 @@ log = logging.getLogger("scrapers")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
 _last_request_at: dict[str, float] = {}
-_robots: dict[str, robotparser.RobotFileParser | None] = {}
+_robots: dict[str, RobotFileParser | None] = {}
 _crawl_delay: dict[str, float] = {}
 
 
@@ -71,13 +72,32 @@ def _host(url: str) -> str:
     return urlsplit(url).netloc.lower()
 
 
-def _load_robots(url: str, user_agent: str | None = None) -> robotparser.RobotFileParser | None:
+def _robots_lines(text: str) -> list[str]:
+    """The lines of a robots.txt file without its blank lines.
+
+    A blank line does not end a group of rules (RFC 9309). The parser used here
+    (scrapers/_robotparser.py, CPython 3.13's) already reads it that way; the parser in Python 3.12
+    did not, and on 2026-12-10 it read www.nsw.gov.au's `Disallow: /sites/default/files/noindex/`,
+    listed after a blank line, as allowed. Removing blank lines keeps any parser on the safe side."""
+    return [line for line in text.splitlines() if line.strip()]
+
+
+def _disallow_everything() -> RobotFileParser:
+    rp = RobotFileParser()
+    rp.disallow_all = True
+    return rp
+
+
+def _load_robots(url: str, user_agent: str | None = None) -> RobotFileParser | None:
+    """The host's robots.txt rules, read once per run, following RFC 9309 section 2.3.1:
+    a 200 answer is parsed; a 4xx answer means there are none to honour (None); a 5xx answer or a
+    request that fails means the file is unreachable, and everything is treated as disallowed."""
     host = _host(url)
     if host in _robots:
         return _robots[host]
     parts = urlsplit(url)
     robots_url = f"{parts.scheme}://{parts.netloc}/robots.txt"
-    rp = robotparser.RobotFileParser()
+    rp = RobotFileParser()
     ua = user_agent or USER_AGENT
     try:
         resp = httpx.get(
@@ -86,19 +106,43 @@ def _load_robots(url: str, user_agent: str | None = None) -> robotparser.RobotFi
             timeout=TIMEOUT_SECONDS,
             follow_redirects=True,
         )
-        if resp.status_code == 200:
-            rp.parse(resp.text.splitlines())
-            delay = rp.crawl_delay(AGENT_TOKEN) or rp.crawl_delay("*")
-            if delay:
-                _crawl_delay[host] = float(delay)
-            _robots[host] = rp
-        else:
-            # No robots.txt (404) or blocked (403): nothing to honour beyond our own delay.
-            _robots[host] = None
-    except httpx.HTTPError as exc:  # pragma: no cover - network dependent
-        log.warning("robots.txt fetch failed for %s: %s", host, exc)
+    except httpx.HTTPError as exc:  # network dependent
+        log.warning(
+            "robots.txt could not be read for %s (%s); treated as disallowing everything",
+            host,
+            type(exc).__name__,
+        )
+        _robots[host] = _disallow_everything()
+        return _robots[host]
+    if resp.status_code == 200:
+        rp.parse(_robots_lines(resp.text))
+        delay = rp.crawl_delay(AGENT_TOKEN) or rp.crawl_delay("*")
+        if delay:
+            _crawl_delay[host] = float(delay)
+        _robots[host] = rp
+    elif resp.status_code >= 500:
+        log.warning(
+            "robots.txt for %s answered HTTP %s; treated as disallowing everything",
+            host,
+            resp.status_code,
+        )
+        _robots[host] = _disallow_everything()
+    else:
+        # No robots.txt (404) or not available to us (403): nothing to honour beyond our delay.
         _robots[host] = None
     return _robots[host]
+
+
+def robots_allows(url: str, user_agent: str | None = None) -> bool:
+    """Whether the host's robots.txt lets this project read `url`: allowed for our own agent
+    token and for "*". True when the host answers 4xx for its robots.txt (there is none); False
+    when the file cannot be reached (a 5xx answer or a failed request).
+
+    fetch() applies this itself, to the address asked for and to every address a redirect goes
+    through. A collector that reads a page some other way, such as through a browser, must ask
+    before it starts."""
+    rp = _load_robots(url, user_agent=user_agent)
+    return rp is None or (rp.can_fetch(AGENT_TOKEN, url) and rp.can_fetch("*", url))
 
 
 def _respect_rate_limit(url: str) -> None:
@@ -148,10 +192,9 @@ def fetch(
     """
     ua = user_agent or USER_AGENT
     shown = redact or (lambda text: text)
-    rp = _load_robots(url, user_agent=ua)
-    if rp is not None and not allow_disallowed:
-        if not (rp.can_fetch(AGENT_TOKEN, url) and rp.can_fetch("*", url)):
-            raise RobotsDisallowed(shown(f"robots.txt disallows {url} for {AGENT_TOKEN}"))
+    allowed = robots_allows(url, user_agent=ua)  # also loads the host's crawl delay
+    if not allowed and not allow_disallowed:
+        raise RobotsDisallowed(shown(f"robots.txt disallows {url} for {AGENT_TOKEN}"))
 
     attempt = 0
     while True:
@@ -165,6 +208,14 @@ def fetch(
                 follow_redirects=True,
             )
             resp.raise_for_status()
+            if not allow_disallowed:
+                # A redirect can lead to another host, or to a path its robots.txt disallows.
+                for hop in [*getattr(resp, "history", []), resp]:
+                    hop_url = str(getattr(hop, "url", url))
+                    if hop_url != url and not robots_allows(hop_url, user_agent=ua):
+                        raise RobotsDisallowed(
+                            shown(f"robots.txt disallows {hop_url} (a redirect from {url})")
+                        )
             return Fetched(
                 url=url,
                 final_url=str(resp.url),
@@ -249,6 +300,113 @@ def list_snapshots(source: str, *, base_dir: Path = RAW_DIR) -> list[Path]:
     if not d.exists():
         return []
     return sorted(p for p in d.iterdir() if p.is_file() and not p.name.endswith(".meta.json"))
+
+
+# ---- Snapshot safety: a page that is not the register must never become the usable snapshot ----
+#
+# Regulator sites sometimes answer with a page that is not the register: a bot check, an error page,
+# a page cut short. Every collector follows the same three rules, using the helpers below:
+#   1. Check a fetched page before writing it to data/raw; a page with a problem is never written.
+#   2. When choosing a snapshot to parse, take the newest one without a problem (newest_usable), so a
+#      bad file already on disk (raw files are immutable) is skipped, with a warning, not parsed.
+#   3. A page whose row count falls below SHRINK_FLOOR of its last good copy is refused
+#      (shrink_problem): a sudden large drop is far likelier to be a fault than a real change.
+# A collector that refuses a fetched page keeps its last good snapshot, still writes its outputs
+# from it, and exits EXIT_KEPT_LAST_GOOD, so the weekly job reports it without losing other registers.
+
+EXIT_KEPT_LAST_GOOD = 4
+SHRINK_FLOOR = 0.5
+SHRINK_MIN_PREVIOUS = 4  # below this many rows the floor is not applied: too few to judge
+
+# In-memory record of the snapshots skipped as unusable in this process (reparse_offline reports it).
+_SKIPPED: list[dict[str, str]] = []
+
+
+def newest_usable(
+    candidates: list[Path],
+    problem: Callable[[Path], str | None],
+    *,
+    source: str,
+    unit: str = "",
+) -> Path | None:
+    """The newest of `candidates` (given oldest first, as list_snapshots returns them) for which
+    `problem(path)` returns None. Each newer file skipped is logged as a WARNING and recorded for
+    skipped_snapshots(). Returns None when no candidate is usable; the caller then fails closed.
+    `problem` must be pure: read the file and judge it, never write anything."""
+    for path in reversed(candidates):
+        try:
+            reason = problem(path)
+        except Exception as exc:  # a file the parser cannot read is a problem, not a crash
+            reason = f"could not be parsed ({type(exc).__name__})"
+        if reason is None:
+            return path
+        where = f"{source} {unit}".strip()
+        log.warning("%s: skipping unusable snapshot %s: %s", where, path.name, reason)
+        _SKIPPED.append({"source": source, "unit": unit, "file": path.name, "reason": reason})
+    return None
+
+
+def skipped_snapshots() -> list[dict[str, str]]:
+    """Snapshots skipped as unusable in this process so far, in the order they were skipped."""
+    return list(_SKIPPED)
+
+
+def reset_skipped_snapshots() -> None:
+    _SKIPPED.clear()
+
+
+def shrink_problem(
+    new_rows: int,
+    previous_rows: int | None,
+    *,
+    floor: float = SHRINK_FLOOR,
+    min_previous: int = SHRINK_MIN_PREVIOUS,
+) -> str | None:
+    """A reason to refuse a page whose rows fell below `floor` of its last good copy, or None.
+    No previous copy, or a previous copy with fewer than `min_previous` rows, is never refused."""
+    if previous_rows is None or previous_rows < min_previous:
+        return None
+    if new_rows < previous_rows * floor:
+        return (
+            f"{new_rows} rows against {previous_rows} in the last good copy "
+            f"(below {floor:.0%}); refused as a likely fault, last good copy kept"
+        )
+    return None
+
+
+_CLOSING_HTML_TAG = re.compile(r"</html\s*>", re.IGNORECASE)
+# A genuine page has one closing tag. A later one can sit inside a trailing comment, so the last
+# few are tried, newest first; capping the tries keeps the scan linear on a crafted page.
+_CLOSING_HTML_TRIES = 8
+
+
+def ends_with_closing_html(text: str) -> bool:
+    """True when a closing </html> tag is followed by nothing but white space and complete HTML
+    comments, so the page was not cut short. Only the last eight closing tags are tried, so a page
+    whose trailing comments hold eight or more of them is refused: a safe answer, since the
+    collector then keeps its last good copy and reports the register.
+
+    The scan is linear on purpose. The regular expression it replaces,
+    `</html\\s*>\\s*(?:<!--.*?-->\\s*)*\\Z`, repeats a lazy comment match that can run past a `-->`.
+    A run of comments followed by any other text then backtracks exponentially, and the
+    collector would hang instead of refusing the page."""
+    ends = [m.end() for m in _CLOSING_HTML_TAG.finditer(text)]
+    return any(_only_space_and_comments(text, end) for end in reversed(ends[-_CLOSING_HTML_TRIES:]))
+
+
+def _only_space_and_comments(text: str, start: int) -> bool:
+    i = start
+    while i < len(text):
+        if text[i].isspace():
+            i += 1
+        elif text.startswith("<!--", i):
+            end = text.find("-->", i + 4)
+            if end < 0:
+                return False
+            i = end + 3
+        else:
+            return False
+    return True
 
 
 def known_hashes(source: str, *, base_dir: Path = RAW_DIR, key: str = "sha256") -> set[str]:

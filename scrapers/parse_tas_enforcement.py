@@ -18,7 +18,16 @@ Mapping:
 Privacy:
 Natural persons (sole traders / individuals) have their names withheld and INDIVIDUAL_NOTE added.
 
-Run: python3 scrapers/parse_tas_enforcement.py [--skip-fetch] [--force]
+Snapshot safety (scrapers/common.py): a fetched page is checked with page_problem before it is
+written to data/raw, and a page with a problem (not the register page, a page cut short, or a
+register page the parser cannot read) is never written. Nor is a register page that prints no
+entry (NO_ENTRY: this collector never publishes an empty table), or a page whose row count falls
+below half of the last good copy, unless --accept-shrink is given. A refused page keeps the last
+good snapshot: the outputs are rebuilt from it and the run exits 4 (EXIT_KEPT_LAST_GOOD).
+--skip-fetch parses the newest usable snapshot, skipping (with a warning and a provenance note)
+any newer file with a problem.
+
+Run: python3 scrapers/parse_tas_enforcement.py [--skip-fetch] [--force] [--accept-shrink]
 """
 
 from __future__ import annotations
@@ -28,6 +37,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import httpx
 from bs4 import BeautifulSoup
@@ -37,17 +47,22 @@ if __package__ in (None, ""):
 
 from scrapers import common
 from scrapers.common import (
+    EXIT_KEPT_LAST_GOOD,
     PROJECT_ROOT,
+    RAW_DIR,
+    Fetched,
     assign_record_ids,
     ensure_person_names,
     fetch,
     list_snapshots,
     log,
+    newest_usable,
     normalise_pr,
     normalise_se,
     note_withheld_subject,
     printed_fingerprint,
     refuse_if_reparse_incomplete,
+    shrink_problem,
     withhold_free_text,
     withhold_prose_naming_people,
     write_processed,
@@ -66,6 +81,42 @@ JURISDICTION = "TAS"
 INDEX_URL = "https://educationandcare.tas.gov.au/families-and-communities/published-enforcement-actions-under-the-national-law/"
 SCHEMA_PATH = "data/schemas/enforcement-action.schema.json"
 OUTPUT_NAME = "tas-enforcement-actions"
+PROVENANCE_NOTES = "Tasmania ECU published enforcement actions. Joined with SE- and PR- keys."
+UNIT = "index"  # the register is one page: one unit
+
+# Register markers, verified on the genuine page (data/raw/tas-enforcement/2026-10-29T0819Z.html).
+# The heading phrase also appears in the site-wide menus (links on every page of the site), so it
+# is looked for only in the <title> and an <h1>, never anywhere in the page.
+REGISTER_HEADING = "Published Enforcement Actions under the National Law"
+# Each section heading of the register content (h2 or h3 in <main>) names an enforcement action:
+# 'National Quality Framework - Current Enforcement Action', '... Requirements Satisfied', the
+# archive accordion, 'Enforcement Action:'. No menu or sidebar heading does.
+SECTION_PHRASE = "enforcement action"
+# What shows that the page prints entries: one label per printed entry, and approval numbers.
+_ENTRY_LABEL = re.compile(r"nature of the enforcement action", re.I)
+_APPROVAL_NUMBER = re.compile(r"\b(?:SE|PR)[\s_-]*\d{5,8}\b")
+_HTTP_URL = re.compile(r"(?i)^https?://")
+# Completeness markers, verified on the genuine page (character offsets): one <html> start tag
+# (17), the end of <main> (123,366), the site footer after it (126,545) and </html> at the very end
+# (134,783). A closing </html> alone proves nothing: on a PHP fatal error after the headers are
+# sent, WordPress can answer HTTP 200 with the partial page followed by its own complete error
+# document (wp_die), which has its own <html> ... </html>. Cut inside an entry, such a page
+# publishes values the page does not print (the parser's defaults); cut before the first entry,
+# it prints no entry at all.
+_COMMENT = re.compile(r"<!--.*?-->", re.S)
+_HTML_START = re.compile(r"<html\b", re.I)
+_MAIN_END = re.compile(r"</main\s*>", re.I)
+_FOOTER_START = re.compile(r"<footer\b", re.I)
+_DOCUMENT_END = re.compile(r"</html\s*>\s*\Z", re.I)
+# A register page that prints no entry passes page_problem: rows are not required for validity,
+# because a genuine page can print none (the page says actions are archived two years after
+# publication, and archived ones can be removed). But this collector never publishes an empty
+# table (main fails closed on zero rows, as before), so such a page is not usable here, in
+# selection and before writing alike: fetch mode refuses it without writing it (the last good
+# snapshot is kept, exit 4), and --skip-fetch passes over one already on disk to the newest
+# snapshot with rows. Otherwise it would become the newest usable snapshot, and every later
+# --skip-fetch, and with it reparse_offline, would fail on it.
+NO_ENTRY = "register page with no entry: an empty table is never published"
 
 FIELDNAMES = [
     "record_id",
@@ -131,6 +182,14 @@ def parse_tas_address(text: str | None) -> dict[str, str | None]:
     return out
 
 
+def _entry_blocks(soup: BeautifulSoup) -> list:
+    """The <p> each entry is anchored on. parse_page makes exactly one row per block, so the
+    length of this list is the page's row count (page_problem counts rows with it, purely)."""
+    return soup.find_all(
+        lambda el: el.name == "p" and "service name and number" in el.get_text().lower()
+    )
+
+
 def parse_page(
     html: str,
     *,
@@ -139,9 +198,7 @@ def parse_page(
     source_snapshot: str = "",
 ) -> list[dict]:
     soup = BeautifulSoup(html, "lxml")
-    blocks = soup.find_all(
-        lambda el: el.name == "p" and "service name and number" in el.get_text().lower()
-    )
+    blocks = _entry_blocks(soup)
     rows: list[dict] = []
 
     for b in blocks:
@@ -273,35 +330,282 @@ def parse_page(
     return rows
 
 
+# ---- Snapshot safety: check a page before it is written or parsed (scrapers/common.py) ----------
+
+
+def _norm(text: str) -> str:
+    return " ".join(text.split()).casefold()
+
+
+def _url_path(url: str) -> str:
+    return urlsplit(url).path.rstrip("/")
+
+
+def _cut_short(html: str) -> str | None:
+    """'page cut short: ...' unless the page is one whole document, else None. Pure. Comments are
+    set aside first: a cache plugin can add comments after </html>, and an old-style conditional
+    comment can hold an <html> tag; neither is a second document."""
+    code = _COMMENT.sub("", html)
+    if not _DOCUMENT_END.search(code):
+        return "page cut short: the document does not end with </html>"
+    starts = len(_HTML_START.findall(code))
+    if starts > 1:
+        return "page cut short: another html document follows the page"
+    if starts == 0:
+        return "page cut short: no html start tag"
+    main_end = _MAIN_END.search(code)
+    if main_end is None:
+        return "page cut short: the main content does not end"
+    if not _FOOTER_START.search(code, main_end.end()):
+        return "page cut short: no page footer after the main content"
+    return None
+
+
+def _usable_problem(reason: str | None, rows: int | None) -> str | None:
+    """The validity reason, else NO_ENTRY for a valid page with no entry, else None."""
+    return NO_ENTRY if reason is None and rows == 0 else reason
+
+
+def _check_page(
+    html: str, *, status: int | None = None, final_url: str | None = None
+) -> tuple[str | None, int | None]:
+    """(problem, rows) for one copy of the register page. Pure: reads its arguments only (it
+    never calls parse_page, which notes withheld names in memory). `rows` is the number of rows
+    parse_page would make; it is None when the page fails before rows are counted. Every reason
+    is a fixed phrase (with counts at most), never page text."""
+    if isinstance(status, int) and status != 200:
+        return f"not the register page: HTTP status {status}", None
+    if (
+        isinstance(final_url, str)
+        and _HTTP_URL.match(final_url)
+        and _url_path(final_url) != _url_path(INDEX_URL)
+    ):
+        return "not the register page: answered from another address", None
+    soup = BeautifulSoup(html, "lxml")
+    heading = _norm(REGISTER_HEADING)
+    title = soup.title.get_text(" ", strip=True) if soup.title is not None else ""
+    if heading not in _norm(title):
+        return "not the register page: no register title", None
+    # After the title (it ends at character 362 of the genuine page): once the register's title is
+    # there, a missing part further down is far likelier a page cut short than another page.
+    cut = _cut_short(html)
+    if cut is not None:
+        return cut, None
+    if not any(heading in _norm(h.get_text(" ", strip=True)) for h in soup.find_all("h1")):
+        return "not the register page: no register heading", None
+    canonical = soup.find("link", rel="canonical")
+    if canonical is not None and canonical.get("href"):
+        if _url_path(canonical["href"]) != _url_path(INDEX_URL):
+            return "not the register page: canonical link names another page", None
+    # The register content is in <main> (article and archive accordion), away from the menus.
+    # A tag with no children is falsy, so test for None: an empty <main> must stay empty.
+    content = soup.find("main")
+    if content is None:
+        content = soup.body if soup.body is not None else soup
+    if not any(
+        SECTION_PHRASE in _norm(h.get_text(" ", strip=True)) for h in content.find_all(["h2", "h3"])
+    ):
+        return "not the register page: no enforcement action sections", None
+    rows = len(_entry_blocks(soup))
+    if rows == 0:
+        # Rows are not required: a genuine page can print no entry at all (actions are archived
+        # and later removed), and that page passes with zero rows (it is still not used here: see
+        # NO_ENTRY). But a page that prints entries (their labels or approval numbers) from which
+        # the parser reads none is a register page the parser cannot read: using it would
+        # silently drop every printed action.
+        text = content.get_text(" ", strip=True)
+        labels = len(_ENTRY_LABEL.findall(text))
+        numbers = len(_APPROVAL_NUMBER.findall(text))
+        if labels or numbers:
+            return (
+                f"register page the parser cannot read: {labels} entries and {numbers} "
+                "approval numbers printed, no row parsed",
+                0,
+            )
+    return None, rows
+
+
+def page_problem(
+    html: str, *, status: int | None = None, final_url: str | None = None
+) -> str | None:
+    """Why this copy of the register page must not be used, or None. Pure.
+
+    'not the register page: ...' when a register marker is missing: the <title> or <h1> naming
+    the register, the canonical link (when there is one), or the enforcement action sections in
+    the main content; also when the answer was not HTTP 200 or came from another address (status
+    and final_url, when known). 'page cut short: ...' when the page is not one whole document:
+    it must hold a single <html> start tag, the end of <main> with the site footer after it, and
+    end with </html>. 'register page the parser cannot read: ...' when the markers are there and
+    the page prints entries but no row parses. A register page that prints no entry at all is
+    accepted (zero rows); this collector still does not use it (NO_ENTRY)."""
+    return _check_page(html, status=status, final_url=final_url)[0]
+
+
+def _read_meta(path: Path) -> dict:
+    """A snapshot's sidecar, or {} when it has none (as before)."""
+    meta_path = Path(f"{path}.meta.json")
+    return json.loads(meta_path.read_text()) if meta_path.exists() else {}
+
+
+def _read_page(path: Path) -> str:
+    return path.read_text(encoding="utf-8", errors="replace")
+
+
+class _Snapshots:
+    """The snapshots on disk (oldest first), judged read-only and cached for one run."""
+
+    def __init__(self, paths: list[Path]) -> None:
+        self.paths = paths
+        self._judged: dict[Path, tuple[str | None, int | None]] = {}
+
+    def judge(self, path: Path) -> tuple[str | None, int | None]:
+        """(problem, rows) from the validity check, with the sidecar's status and final_url."""
+        if path not in self._judged:
+            meta = _read_meta(path)
+            self._judged[path] = _check_page(
+                _read_page(path), status=meta.get("status"), final_url=meta.get("final_url")
+            )
+        return self._judged[path]
+
+    def rows(self, path: Path) -> int | None:
+        return self.judge(path)[1]
+
+    def previous_valid(self, path: Path) -> Path | None:
+        """The next older snapshot that passes the validity check (the shrink check's base)."""
+        for older in reversed(self.paths[: self.paths.index(path)]):
+            try:
+                if self.judge(older)[0] is None:
+                    return older
+            except Exception:  # an unreadable older file is not valid: look further back
+                continue
+        return None
+
+    def problem(self, path: Path) -> str | None:
+        """The selection check: validity (and NO_ENTRY), then the shrink check against the next
+        older valid snapshot, unless this snapshot's sidecar records shrink_accepted. Reads only."""
+        reason, rows = self.judge(path)
+        reason = _usable_problem(reason, rows)
+        if reason is not None:
+            return reason
+        if _read_meta(path).get("shrink_accepted") is True:
+            return None
+        previous = self.previous_valid(path)
+        return None if previous is None else shrink_problem(rows, self.rows(previous))
+
+    def select(self) -> tuple[Path | None, list[dict[str, str]]]:
+        """The newest usable snapshot (None if none is) and the newer ones skipped on the way."""
+        before = len(common.skipped_snapshots())
+        path = newest_usable(self.paths, self.problem, source=SOURCE, unit=UNIT)
+        skipped = [s for s in common.skipped_snapshots()[before:] if s["source"] == SOURCE]
+        return path, skipped
+
+
+def _judge_fetched(
+    fetched: Fetched, snapshots: _Snapshots, last_good: Path | None, *, accept_shrink: bool
+) -> tuple[str | None, dict | None]:
+    """(problem, extra sidecar fields) for a fetched page, before anything is written."""
+    reason, rows = _check_page(fetched.text, status=fetched.status, final_url=fetched.final_url)
+    reason = _usable_problem(reason, rows)
+    if reason is not None:
+        return reason, None
+    previous = None if last_good is None else snapshots.rows(last_good)
+    shrunk = shrink_problem(rows, previous)
+    if shrunk is None:
+        return None, None
+    if not accept_shrink:
+        return shrunk, None
+    log.warning(
+        "%s %s: %d rows against %d in the last good copy; accepted by --accept-shrink",
+        SOURCE,
+        UNIT,
+        rows,
+        previous,
+    )
+    return None, {"shrink_accepted": True}
+
+
+def _skipped_note(used: Path, skipped: list[dict[str, str]]) -> list[str]:
+    """A provenance note naming each newer snapshot skipped as unusable (file and reason)."""
+    if not skipped:
+        return []
+    listed = "; ".join(f"{s['file']} ({s['reason']})" for s in skipped)
+    return [f"Snapshot fallback: parsed {used.name}; newer unusable snapshots skipped: {listed}."]
+
+
 def main(argv: list[str] | None = None) -> int:
     if refuse_if_reparse_incomplete():  # an interrupted reparse_offline run (Codex round 5)
         return 3
     ensure_person_names()  # in-memory names for the prose rule (Codex round 3)
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--skip-fetch", action="store_true", help="parse newest local snapshot")
+    ap.add_argument(
+        "--skip-fetch", action="store_true", help="parse the newest usable local snapshot"
+    )
     ap.add_argument("--force", action="store_true", help="write snapshot even if duplicate")
+    ap.add_argument(
+        "--accept-shrink",
+        action="store_true",
+        help="fetch mode: accept a page whose rows fell below half of the last good copy "
+        "(recorded as shrink_accepted in its sidecar)",
+    )
     args = ap.parse_args(argv)
 
-    snapshots = list_snapshots(SOURCE)
+    snapshots = _Snapshots(list_snapshots(SOURCE, base_dir=RAW_DIR))
     snapshot_path: Path | None = None
+    fallback_notes: list[str] = []
+    kept_last_good = False
 
     if args.skip_fetch:
-        if not snapshots:
+        if not snapshots.paths:
             log.error("no local %s snapshot found; run without --skip-fetch", SOURCE)
             return 2
-        snapshot_path = snapshots[-1]
+        snapshot_path, skipped = snapshots.select()
+        if snapshot_path is None:
+            log.error(
+                "no usable %s snapshot among %d on disk; outputs unchanged",
+                SOURCE,
+                len(snapshots.paths),
+            )
+            return 1
+        fallback_notes = _skipped_note(snapshot_path, skipped)
     else:
         try:
             fetched = fetch(INDEX_URL, retries=1)
         except (httpx.HTTPError, common.RobotsDisallowed) as exc:
             log.error("TAS ECU register unreachable: %r", exc)
             return 2
-        snapshot_path = write_snapshot(SOURCE, fetched, "html")
+        last_good, skipped = snapshots.select()
+        reason, extra_meta = _judge_fetched(
+            fetched, snapshots, last_good, accept_shrink=args.accept_shrink
+        )
+        if reason is None:
+            snapshot_path = write_snapshot(
+                SOURCE, fetched, "html", base_dir=RAW_DIR, extra_meta=extra_meta
+            )
+        else:
+            log.error(
+                "%s %s: fetched page refused, not written to data/raw: %s "
+                "(HTTP %s, %d bytes, final_url %s, sha256 %s)",
+                SOURCE,
+                UNIT,
+                reason,
+                fetched.status,
+                len(fetched.content),
+                fetched.final_url,
+                fetched.sha256[:12],
+            )
+            if last_good is None:
+                log.error("no usable %s snapshot to fall back on; outputs unchanged", SOURCE)
+                return 1
+            snapshot_path, kept_last_good = last_good, True
+            fallback_notes = [
+                f"Fetched page refused, not archived ({reason}); "
+                f"last good snapshot {last_good.name} used.",
+                *_skipped_note(last_good, skipped),
+            ]
 
-    meta_path = Path(f"{snapshot_path}.meta.json")
-    meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
+    meta = _read_meta(snapshot_path)
     captured_at = meta.get("fetched_at", "")
-    html = snapshot_path.read_text(encoding="utf-8", errors="replace")
+    html = _read_page(snapshot_path)
 
     rows = parse_page(
         html,
@@ -311,7 +615,9 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     if not rows:
-        log.error("no enforcement rows parsed from TAS ECU page")
+        # Kept as before: an empty table never replaces the last outputs (fail closed). The
+        # selection and the fetch check already pass over a page with no entry (NO_ENTRY).
+        log.error("no enforcement rows parsed from TAS ECU page %s", snapshot_path.name)
         return 1
 
     out_rows = [{**r, "legal_references": json.dumps(r["legal_references"])} for r in rows]
@@ -321,10 +627,10 @@ def main(argv: list[str] | None = None) -> int:
         FIELDNAMES,
         raw_inputs=[snapshot_path],
         schema=SCHEMA_PATH,
-        notes="Tasmania ECU published enforcement actions. Joined with SE- and PR- keys.",
+        notes=" ".join([PROVENANCE_NOTES, *fallback_notes]),
     )
     log.info("%d rows parsed from %s", len(rows), snapshot_path.name)
-    return 0
+    return EXIT_KEPT_LAST_GOOD if kept_last_good else 0
 
 
 if __name__ == "__main__":
