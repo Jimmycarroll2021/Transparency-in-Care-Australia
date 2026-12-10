@@ -718,20 +718,6 @@ def test_reparse_offline_keeps_going_past_a_bad_file_on_disk(env, reference, mon
     assert counts_kwargs["extra_notes"] == extra
 
 
-def test_a_page_whose_only_snapshot_is_bad_is_left_out_and_named(env, reference, caplog):
-    copy_real(env.src)
-    new_year = f"{sa.YEAR_PREFIX}2023-24"
-    bad = put(env.src, new_year, BOT_PAGE)
-    with caplog.at_level(logging.INFO, logger="scrapers"):
-        assert sa.main(["--skip-fetch"]) == 0
-    assert env.actions.read_bytes() == reference.actions_bytes
-    assert notes(env.prov) == (
-        f"{sa.ACTIONS_NOTES} Snapshots skipped as unusable: {bad.name} ({sa.NOT_REGISTER_PAGE}). "
-        f"Pages with no usable snapshot, left out: {new_year}."
-    )
-    assert f"{sa.SOURCE} {new_year}: no usable snapshot; page left out" in caplog.text
-
-
 # --- failing closed -------------------------------------------------------------------------
 
 
@@ -758,6 +744,256 @@ def test_a_first_fetch_with_only_bad_pages_writes_nothing(env, monkeypatch):
     assert url_for(Y2021) in asked
     assert listing(env.src) == {}
     assert not env.processed.exists()
+
+
+# --- round two: listings, retries, the breaker and sidecars ---------------------------------
+
+Y2022 = f"{sa.YEAR_PREFIX}2022"  # listed by sitemap.xml only, never by the index's link text
+
+
+def http_error(url: str, status: int) -> httpx.HTTPStatusError:
+    request = httpx.Request("GET", url)
+    return httpx.HTTPStatusError(
+        f"HTTP {status}", request=request, response=httpx.Response(status, request=request)
+    )
+
+
+def serve_with(monkeypatch, pages: dict[str, common.Fetched], errors: dict[str, list]):
+    """Like serve, but `errors[url]` is a list of exceptions raised by the first asks of `url`
+    (one per ask, in order); later asks are answered from `pages`. Pauses are recorded, never
+    slept."""
+    asked: list[str] = []
+    pauses: list[float] = []
+
+    def fake_fetch(url: str, **kwargs) -> common.Fetched:
+        asked.append(url)
+        if errors.get(url):
+            raise errors[url].pop(0)
+        if url in pages:
+            return pages[url]
+        raise httpx.ConnectError(f"not served in this test: {url}")
+
+    monkeypatch.setattr(sa, "fetch", fake_fetch)
+    monkeypatch.setattr(sa, "_pause", pauses.append)
+    return asked, pauses
+
+
+def test_the_2022_page_is_listed_by_the_sitemap_only():
+    linked = {sa.slug_for(u) for u in sa.discover_historical(real_html(INDEX))}
+    assert Y2022 not in linked and Y2021 in linked
+
+
+@pytest.mark.parametrize(
+    "failure", [httpx.ConnectError("down"), common.RobotsDisallowed("robots.txt disallows")]
+)
+def test_without_sitemap_xml_the_2022_page_is_kept_from_its_last_good_copy_and_exit_4(
+    env, reference, monkeypatch, failure
+):
+    copy_real(env.src)
+    before = listing(env.src)
+    pages = genuine_pages()
+    del pages[sa.SITEMAP_URL]
+    asked, _ = serve_with(monkeypatch, pages, {sa.SITEMAP_URL: [failure] * 5})
+
+    assert sa.main([]) == common.EXIT_KEPT_LAST_GOOD
+
+    assert url_for(Y2022) not in asked
+    assert listing(env.src) == before
+    assert env.actions.read_bytes() == reference.actions_bytes
+    kept = newest_real()[Y2022].name
+    text = notes(env.prov)
+    assert "Not fetched this run: sitemap.xml (" in text
+    assert f"Pages held but not listed this run, last good snapshot used: {Y2022} ({kept})." in text
+
+
+def test_a_page_the_listings_no_longer_mention_is_kept_with_a_note_and_exit_4(
+    env, reference, monkeypatch
+):
+    copy_real(env.src)
+    pages = genuine_pages()
+    # The index without its link to 2019, and a sitemap.xml without 2019.
+    soup = BeautifulSoup(real_html(INDEX), "lxml")
+    for a in soup.find_all("a", href=True):
+        if re.search(r"historical compliance action:?\s*2019\s*$", a.get_text(" "), re.I):
+            a.decompose()
+    index = str(soup)
+    assert url_for(Y2019) not in sa.discover_historical(index)
+    pages[sa.HISTORICAL_INDEX_URL] = as_fetched(sa.HISTORICAL_INDEX_URL, index)
+    sitemap = pages[sa.SITEMAP_URL].text.replace(f"<url><loc>{url_for(Y2019)}</loc></url>", "")
+    pages[sa.SITEMAP_URL] = as_fetched(sa.SITEMAP_URL, sitemap)
+    asked = serve(monkeypatch, pages)
+
+    assert sa.main([]) == common.EXIT_KEPT_LAST_GOOD
+
+    assert url_for(Y2019) not in asked
+    assert env.actions.read_bytes() == reference.actions_bytes
+    kept = newest_real()[Y2019].name
+    assert notes(env.prov) == (
+        f"{sa.ACTIONS_NOTES} Pages held but not listed this run, last good snapshot used: "
+        f"{Y2019} ({kept})."
+    )
+
+
+def test_a_page_that_fails_once_is_retried_after_a_pause(env, reference, monkeypatch):
+    copy_real(env.src)
+    url = url_for(Y2021)
+    asked, pauses = serve_with(monkeypatch, genuine_pages(), {url: [httpx.ReadTimeout("slow")]})
+
+    assert sa.main([]) == 0
+
+    assert asked.count(url) == 2
+    assert pauses == [sa.RETRY_PAUSE_SECONDS]
+    assert env.actions.read_bytes() == reference.actions_bytes
+    assert notes(env.prov) == sa.ACTIONS_NOTES
+
+
+def test_a_page_that_keeps_failing_is_kept_from_its_last_good_copy_and_exit_4(
+    env, reference, monkeypatch
+):
+    copy_real(env.src)
+    url = url_for(Y2021)
+    asked, pauses = serve_with(monkeypatch, genuine_pages(), {url: [http_error(url, 503)] * 5})
+
+    assert sa.main([]) == common.EXIT_KEPT_LAST_GOOD
+
+    assert asked.count(url) == sa.FETCH_ATTEMPTS
+    assert env.actions.read_bytes() == reference.actions_bytes
+    kept = newest_real()[Y2021].name
+    assert notes(env.prov) == (
+        f"{sa.ACTIONS_NOTES} Not fetched this run: {Y2021} (could not be fetched (HTTP 503)), "
+        f"last good snapshot {kept} used."
+    )
+
+
+def test_a_404_or_a_robots_refusal_is_not_retried(env, monkeypatch):
+    copy_real(env.src)
+    y2020, y2021 = url_for(Y2020), url_for(Y2021)
+    errors = {y2020: [http_error(y2020, 404)], y2021: [common.RobotsDisallowed("no")]}
+    asked, pauses = serve_with(monkeypatch, genuine_pages(), errors)
+
+    assert sa.main([]) == common.EXIT_KEPT_LAST_GOOD
+
+    assert asked.count(y2020) == 1 and asked.count(y2021) == 1
+    assert pauses == []
+    assert f"{Y2020} (could not be fetched (HTTP 404))" in notes(env.prov)
+    assert f"{Y2021} ({sa.ROBOTS_REFUSED})" in notes(env.prov)
+
+
+def test_the_front_pages_that_cannot_be_fetched_keep_their_last_good_copies(
+    env, reference, monkeypatch
+):
+    # The copyright page, the current page and the index: a failure is not a crash.
+    copy_real(env.src)
+    pages = genuine_pages()
+    errors = {u: [httpx.ConnectError("down")] * 2 for u in (sa.COPYRIGHT_URL, sa.CURRENT_URL)}
+    errors[sa.HISTORICAL_INDEX_URL] = [http_error(sa.HISTORICAL_INDEX_URL, 500)] * 2
+    asked, _ = serve_with(monkeypatch, pages, errors)
+    before = listing(env.src)
+
+    monkeypatch.setattr(sa, "BREAKER_LIMIT", 4)  # three failures in a row do not stop this run
+    assert sa.main([]) == common.EXIT_KEPT_LAST_GOOD
+
+    assert listing(env.src) == before
+    assert env.actions.read_bytes() == reference.actions_bytes
+    assert all(url_for(s) in asked for s in newest_real() if s.startswith(sa.YEAR_PREFIX))
+    text = notes(env.prov)
+    for slug in (COPYRIGHT, CURRENT, INDEX):
+        assert f"{slug} (could not be fetched (" in text, slug
+
+
+def test_the_breaker_stops_fetching_after_consecutive_failures(env, reference, monkeypatch):
+    copy_real(env.src)
+    asked, pauses = serve_with(monkeypatch, {}, {})  # the host answers nothing
+
+    assert sa.main([]) == common.EXIT_KEPT_LAST_GOOD
+
+    assert len(asked) == sa.BREAKER_LIMIT * sa.FETCH_ATTEMPTS
+    assert len(pauses) == sa.BREAKER_LIMIT * (sa.FETCH_ATTEMPTS - 1)
+    assert env.actions.read_bytes() == reference.actions_bytes
+    text = notes(env.prov)
+    assert f"{Y2021} ({sa.BREAKER_OPEN}), last good snapshot" in text
+    assert f"sitemap.xml ({sa.BREAKER_OPEN})" in text
+
+
+@pytest.mark.parametrize(
+    ("sidecar_change", "reason"),
+    [
+        ({"fetched_at": "unknown"}, sa.NO_CAPTURE_TIME),
+        ({"fetched_at": "2026-12-10T09:00:00"}, sa.NO_CAPTURE_TIME),  # no zone
+        ({"fetched_at": None}, sa.NO_CAPTURE_TIME),
+        ({"url": None}, sa.NO_URL),
+        (None, sa.SIDECAR_MISSING),
+        ("not json", sa.SIDECAR_UNREADABLE),
+    ],
+)
+def test_a_snapshot_without_a_usable_sidecar_is_skipped_and_named(
+    env, reference, sidecar_change, reason
+):
+    copy_real(env.src)
+    changed = real_html(Y2021) + "<!-- a later copy -->\n"
+    assert sa.page_problem(Y2021, changed) is None
+    bad = put(env.src, Y2021, changed)
+    meta_path = Path(f"{bad}.meta.json")
+    if sidecar_change is None:
+        meta_path.unlink()
+    elif isinstance(sidecar_change, str):
+        meta_path.write_text(sidecar_change)
+    else:
+        meta = sidecar(bad)
+        meta.update(sidecar_change)
+        meta_path.write_text(json.dumps(meta, indent=2) + "\n")
+
+    assert sa.main(["--skip-fetch"]) == 0
+
+    assert env.actions.read_bytes() == reference.actions_bytes
+    assert common.skipped_snapshots() == [
+        {"source": sa.SOURCE, "unit": Y2021, "file": bad.name, "reason": reason}
+    ]
+    assert notes(env.prov) == (
+        f"{sa.ACTIONS_NOTES} Snapshots skipped as unusable: {bad.name} ({reason})."
+    )
+
+
+def test_a_fetched_page_matching_an_unusable_snapshot_is_archived_and_used(env, monkeypatch):
+    # The live page has the bytes of a file on disk whose sidecar records no capture time. That
+    # file is not usable, so the page is archived again with a sidecar of its own and parsed.
+    copy_real(env.src)
+    changed = real_html(Y2021) + "<!-- a later copy -->\n"
+    assert sa.page_problem(Y2021, changed) is None
+    bad = put(env.src, Y2021, changed, stamp="2026-12-10T0800Z", fetched_at="unknown")
+    pages = genuine_pages()
+    pages[url_for(Y2021)] = as_fetched(url_for(Y2021), changed)
+    serve(monkeypatch, pages)
+
+    assert sa.main([]) == 0
+
+    archived = env.src / f"{NEW_STAMP}-{Y2021}.html"
+    assert archived.read_text(encoding="utf-8") == changed
+    assert sidecar(archived)["fetched_at"] == NEW_FETCHED_AT
+    used = {r["source_snapshot"] for r in csv_rows(env.actions)}
+    assert f"data/raw/{sa.SOURCE}/{archived.name}" in used
+    assert f"data/raw/{sa.SOURCE}/{bad.name}" not in used
+
+
+def test_skip_fetch_stops_when_a_page_has_snapshots_but_none_is_usable(env, caplog):
+    copy_real(env.src)
+    new_year = f"{sa.YEAR_PREFIX}2023-24"
+    put(env.src, new_year, BOT_PAGE)
+    with caplog.at_level(logging.INFO, logger="scrapers"):
+        code = sa.main(["--skip-fetch"])
+    assert code not in (0, common.EXIT_KEPT_LAST_GOOD)
+    assert not env.processed.exists()
+    assert f"{sa.SOURCE} {new_year}: no usable snapshot" in caplog.text
+
+
+def test_skip_fetch_stops_when_the_only_snapshot_of_a_page_has_no_sidecar(env):
+    copy_real(env.src)
+    new_year = f"{sa.YEAR_PREFIX}2023-24"
+    only = put(env.src, new_year, with_canonical(real_html(Y2021), url_for(new_year)))
+    Path(f"{only}.meta.json").unlink()
+    assert sa.main(["--skip-fetch"]) not in (0, common.EXIT_KEPT_LAST_GOOD)
+    assert not env.processed.exists()
+    assert common.skipped_snapshots()[-1]["reason"] == sa.SIDECAR_MISSING
 
 
 # --- unchanged output when every snapshot is good -------------------------------------------

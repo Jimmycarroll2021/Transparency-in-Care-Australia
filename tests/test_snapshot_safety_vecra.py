@@ -369,7 +369,7 @@ def test_every_committed_snapshot_passes_the_validity_check():
         counts = len(vecra.parse_counts(html, page_period_label="x", **kwargs))
         if slug == INDEX:
             kinds.add("index")
-            assert rows == {}, path.name
+            assert rows == {vecra.PAGES_LISTED: len(vecra.discover_pages(html))}, path.name
         elif slug == SUMMARY:
             kinds.add("summary")
             assert rows == {COUNTS: counts} and counts > 0, path.name
@@ -594,13 +594,15 @@ def test_a_new_page_refused_on_its_first_fetch_is_left_out_and_reported(env, mon
         f"{NEW_FETCHED_AT} ({vecra.NOT_REGISTER_PAGE}), no usable earlier snapshot, left out."
     )
 
-    # The state this leaves (an archived index listing a page with no snapshot) rebuilds cleanly,
-    # as reparse_offline does after the weekly fetch.
+    # The state this leaves (an archived index listing a page with no snapshot) rebuilds, as
+    # reparse_offline does after the weekly fetch, and the page left out is still named.
     fresh_process()
     assert vecra.main(["--skip-fetch"]) == 0
     assert env.actions.read_bytes() == expected.actions
     assert env.counts.read_bytes() == expected.counts
-    assert notes(env.prov) == vecra.ACTIONS_NOTES
+    assert notes(env.prov) == (
+        f"{vecra.ACTIONS_NOTES} Pages the index lists with no snapshot, left out: {NEW_MONTH}."
+    )
 
 
 # --- fetch mode: the shrink guard -----------------------------------------------------------
@@ -952,19 +954,26 @@ def test_reparse_offline_keeps_going_past_a_bad_file_on_disk(env, expected):
     assert counts_kwargs["extra_notes"] == extra
 
 
-def test_a_page_whose_only_snapshot_is_bad_is_left_out_and_named(env, expected):
-    # No earlier copy to fall back on: the page is left out (it never gave a row) and named.
-    copy_pinned(env.src)
-    bad = put(env.src, NEW_MONTH, BOT_PAGE)
-    assert vecra.main(["--skip-fetch"]) == 0
-    assert env.actions.read_bytes() == expected.actions
-    assert notes(env.prov) == (
-        f"{vecra.ACTIONS_NOTES} Snapshots skipped as unusable: {bad.name} "
-        f"({vecra.NOT_REGISTER_PAGE}). Pages with no usable snapshot, left out: {NEW_MONTH}."
-    )
-
-
 # --- failing closed -------------------------------------------------------------------------
+
+
+def seed_previous(env) -> dict[str, bytes]:
+    """Earlier outputs in the fake processed directory, to show a run left them untouched."""
+    env.processed.mkdir(parents=True)
+    previous = {
+        f"{vecra.ACTIONS_NAME}.csv": b"previous\n",
+        f"{vecra.ACTIONS_NAME}.provenance.json": b"{}\n",
+        f"{vecra.COUNTS_NAME}.csv": b"previous\n",
+        f"{vecra.COUNTS_NAME}.provenance.json": b"{}\n",
+    }
+    for name, data in previous.items():
+        (env.processed / name).write_bytes(data)
+    return previous
+
+
+def only_page(slug: str):
+    """A copy_pinned filter that leaves out every pinned snapshot of the page `slug`."""
+    return lambda name: f"-{slug}.html" not in name
 
 
 def test_with_only_bad_snapshots_the_collector_fails_closed(env):
@@ -974,33 +983,163 @@ def test_with_only_bad_snapshots_the_collector_fails_closed(env):
     assert not env.processed.exists()
 
 
-def test_with_no_usable_monthly_snapshot_skip_fetch_writes_nothing_and_lets_reparse_go_on(
-    env, caplog
-):
-    # The summary table alone would give count rows, but writing would publish no action at all,
-    # so the previous outputs stay. reparse_offline runs every parser with --skip-fetch and stops
-    # every register on a non-zero exit, so this returns 0 and holds no write.
+@pytest.mark.parametrize("slug", [SUMMARY, INDEX, AUGUST, NEW_MONTH])
+def test_skip_fetch_writes_nothing_when_a_page_has_snapshots_but_none_is_usable(env, caplog, slug):
+    # Before round two the page was left out and the rest written with exit 0: for the summary
+    # table that rewrote the counts file without the register's own totals.
     from scrapers import reparse_offline
 
-    copy_pinned(env.src, keep=lambda name: "-summary-table." in name or "-index." in name)
-    put(env.src, AUGUST, BOT_PAGE)
-    env.processed.mkdir(parents=True)
-    previous = {
-        f"{vecra.ACTIONS_NAME}.csv": b"previous\n",
-        f"{vecra.COUNTS_NAME}.csv": b"previous\n",
-    }
-    for name, data in previous.items():
-        (env.processed / name).write_bytes(data)
+    copy_pinned(env.src, keep=only_page(slug))
+    put(env.src, slug, BOT_PAGE)
+    previous = seed_previous(env)
 
     with caplog.at_level(logging.INFO, logger="scrapers"):
-        assert vecra.main(["--skip-fetch"]) == 0
+        assert vecra.main(["--skip-fetch"]) == 2
     assert listing(env.processed) == previous
     errors = errors_logged(caplog)
-    assert len(errors) == 1 and "no usable snapshot of any monthly page" in errors[0]
+    assert len(errors) == 1 and f"no usable snapshot of {slug}" in errors[0]
+
+    # reparse_offline stops on it, as on any other parser that cannot build its outputs.
+    fresh_process()
+    with pytest.raises(reparse_offline.ParserFailed):
+        reparse_offline._held_writes(vecra)
+    assert listing(env.processed) == previous
+
+
+@pytest.mark.parametrize("failure", ["refused", "not fetched"])
+def test_fetch_writes_nothing_when_a_page_fails_and_its_held_snapshots_are_all_bad(
+    env, monkeypatch, failure
+):
+    # The summary table's only held copy is bad and the fetch does not give a good one: before
+    # round two the counts file was rewritten without it and the run exited 4.
+    copy_pinned(env.src, keep=only_page(SUMMARY))
+    put(env.src, SUMMARY, BOT_PAGE)
+    before = listing(env.src)
+    previous = seed_previous(env)
+    pages = genuine_pages()
+    if failure == "refused":
+        pages[SUMMARY] = page(SUMMARY, BOT_PAGE)
+        serve(monkeypatch, pages)
+    else:
+        serve(monkeypatch, pages, errors={SUMMARY: http_error(SUMMARY, 503)})
+
+    assert vecra.main([]) == 1
+    assert listing(env.src) == before
+    assert listing(env.processed) == previous
+
+
+def test_with_no_monthly_snapshot_at_all_nothing_is_written(env, monkeypatch):
+    # A first fetch where every monthly page was refused archives the index and the summary page
+    # only. Before round two the --skip-fetch run after it (reparse_offline) wrote an actions file
+    # with no row and a counts file, and exited 0.
+    pages = genuine_pages()
+    for slug in pages:
+        if vecra.is_monthly(slug):
+            pages[slug] = page(slug, BOT_PAGE)
+    serve(monkeypatch, pages)
+    assert vecra.main([]) == 1
+    assert not env.processed.exists()
 
     fresh_process()
-    assert reparse_offline._held_writes(vecra) == []  # no ParserFailed, and nothing to write
-    assert listing(env.processed) == previous
+    assert vecra.main(["--skip-fetch"]) == 1
+    assert not env.processed.exists()
+
+
+# --- the pages the index lists --------------------------------------------------------------
+
+JULY = "july-2026"
+
+
+def drop_links(match):
+    """An edit that removes from an index every link whose href `match` accepts."""
+
+    def edit(soup):
+        for a in soup.find_all("a", href=True):
+            if match(str(a["href"])):
+                a.decompose()
+
+    return edit
+
+
+def test_a_held_page_the_index_no_longer_lists_is_kept_and_noted(env, monkeypatch, expected):
+    # Before round two the page was kept from its last snapshot with no note at all.
+    copy_pinned(env.src)
+    pages = genuine_pages()
+    pages[INDEX] = page(INDEX, edited(INDEX, drop_links(lambda h: JULY in h)))
+    del pages[JULY]
+    asked = serve(monkeypatch, pages)
+
+    assert vecra.main([]) == 0
+
+    assert url_of(JULY) not in asked
+    assert (env.src / f"{NEW_STAMP}-index.html").exists()
+    assert env.actions.read_bytes() == expected.actions
+    assert env.counts.read_bytes() == expected.counts
+    extra = (
+        "Pages the index no longer lists, kept from their last good snapshot: "
+        f"{JULY} ({pinned_newest()[JULY].name})."
+    )
+    assert notes(env.prov) == f"{vecra.ACTIONS_NOTES} {extra}"
+    assert notes(env.counts_prov) == f"{vecra.COUNTS_NOTES} {extra}"
+
+    # The note survives the --skip-fetch rebuild (reparse_offline rewrites every output).
+    fresh_process()
+    assert vecra.main(["--skip-fetch"]) == 0
+    assert env.actions.read_bytes() == expected.actions
+    assert notes(env.prov) == f"{vecra.ACTIONS_NOTES} {extra}"
+
+
+def test_an_index_listing_far_fewer_pages_is_refused_unless_accept_shrink(
+    env, monkeypatch, expected
+):
+    # Before round two an index that still named itself and closed its html was archived however
+    # few pages it listed, and the next runs fetched only those.
+    copy_pinned(env.src)
+    before = listing(env.src)
+    full = len(listed())
+    short = edited(INDEX, drop_links(lambda h: "/enforcement-actions-" in h))
+    assert vecra.judge_page(INDEX, short) == (None, {vecra.PAGES_LISTED: 1})
+    pages = genuine_pages()
+    pages[INDEX] = page(INDEX, short)
+    asked = serve(monkeypatch, pages)
+
+    assert vecra.main([]) == common.EXIT_KEPT_LAST_GOOD
+    assert asked == [vecra.INDEX_URL, *(url_of(slug) for slug in listed())]
+    assert listing(env.src) == before
+    assert env.actions.read_bytes() == expected.actions
+    assert f"({vecra.PAGES_LISTED}: {common.shrink_problem(1, full)})" in notes(env.prov)
+
+    fresh_process()
+    assert vecra.main(["--accept-shrink"]) == 0
+    assert _sidecar(env.src / f"{NEW_STAMP}-index.html")["shrink_accepted"] is True
+    assert env.actions.read_bytes() == expected.actions
+    newest = pinned_newest()
+    kept = "; ".join(f"{s} ({newest[s].name})" for s in sorted(listed()) if vecra.is_monthly(s))
+    assert notes(env.prov) == (
+        f"{vecra.ACTIONS_NOTES} Pages the index no longer lists, kept from their last good "
+        f"snapshot: {kept}."
+    )
+
+
+def test_a_page_that_went_back_to_an_earlier_copy_is_archived_and_parsed(env, monkeypatch):
+    # August is served as it was in October. Before round two its hash was already on disk, so
+    # it was not archived and the different December copy went on being published, with exit 0.
+    october = REAL_RAW / "2026-10-29T0720Z-august-2026.html"
+    assert october.read_bytes() != pinned_newest()[AUGUST].read_bytes()
+    copy_pinned(env.src)
+    pages = genuine_pages()
+    pages[AUGUST] = page(AUGUST, october.read_bytes())
+    serve(monkeypatch, pages)
+
+    assert vecra.main([]) == 0
+
+    new = env.src / f"{NEW_STAMP}-{AUGUST}.html"
+    assert new.read_bytes() == october.read_bytes()
+    label = vecra.slug_to_label(AUGUST)
+    august = [r for r in csv_rows(env.actions) if r["period_label"] == label]
+    assert august and {r["source_snapshot"] for r in august} == {
+        f"data/raw/{vecra.SOURCE}/{new.name}"
+    }
 
 
 def test_a_first_fetch_with_no_usable_page_writes_nothing(env, monkeypatch):
