@@ -4,19 +4,27 @@ Each page is its own unit: the index, the summary table and each monthly page. A
 is not the page asked for, a page cut short or one whose table the parser cannot read is never
 written to data/raw; a page whose detail table or summary count table lost more than half its rows
 is refused unless --accept-shrink is given; a page that cannot be fetched keeps its last good
-snapshot; and the snapshot parsed for each page is its newest usable one.
+snapshot; and the snapshot parsed for each page is its newest usable one. A fetched page is
+archived unless it is byte for byte that page's newest usable snapshot. A page held on disk that
+the run does not fetch (the index no longer lists it, or no usable index lists the pages) is named
+in the notes and the run exits 4. When no monthly page has a usable snapshot, or the summary table
+or a monthly page has snapshots on disk but no usable one, nothing is written and the run fails,
+with --skip-fetch as in fetch mode.
 
 No network: fetch is replaced, and every path the collector writes points under tmp_path. No test
 reads data/processed (reparse_offline writes it with cross-register name rules, and CI rebuilds it)
-or globs data/raw. Every test starts from a fixed, named set of committed snapshots (PINNED: raw
-files are immutable and never deleted), serves only the pages its index lists, and compares with a
---skip-fetch build of that same set, so snapshots the weekly job adds later cannot change what
-these tests see. One test checks that every pinned snapshot passes the validity check, and one that
-the checked build is byte-identical to a standalone build made in the session with the selection
-rule that applied before the checks existed (the newest snapshot of each page, judged by nothing).
-No assertion prints page text."""
+or globs data/raw: the ACECQA tables the name rules read from data/processed are pointed under
+tmp_path too, where there are none (as in CI, where the providers table is not committed), and
+each test starts with the in-memory name state of a new process. Every test starts from a fixed,
+named set of committed snapshots (PINNED: raw files are immutable and never deleted), serves only
+the pages its index lists, and compares with a --skip-fetch build of that same set, so snapshots
+the weekly job adds later cannot change what these tests see. One test checks that every pinned
+snapshot passes the validity check, and one that the checked build is byte-identical to a
+standalone build made in the session with the selection rule that applied before the checks
+existed (the newest snapshot of each page, judged by nothing). No assertion prints page text."""
 
 import csv
+import hashlib
 import io
 import json
 import logging
@@ -28,7 +36,7 @@ from types import SimpleNamespace
 import httpx
 import pytest
 from bs4 import BeautifulSoup
-from scrapers import common
+from scrapers import common, profile_providers
 from scrapers import parse_vecra_enforcement as vecra
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -74,6 +82,22 @@ BOT_PAGE = (
     "<p>Enable JavaScript and cookies to continue.</p></body></html>"
 )
 BOT_WORDS = ("Just a moment", "Checking your browser")
+# A bad file planted as an earlier run could have archived it: dated after every pinned snapshot
+# and before any page fetched in these tests.
+BAD_STAMP = "2026-12-10T0200Z"
+BAD_FETCHED_AT = "2026-12-10T02:00:00+00:00"
+
+# The ERROR line of a run that writes nothing because no monthly page has a usable snapshot.
+NO_MONTHLY = "no usable snapshot of any monthly page; nothing written, previous outputs kept"
+
+
+def lost_error(*slugs: str) -> str:
+    """The ERROR line of a run that writes nothing because the monthly pages `slugs` have
+    snapshots on disk but no usable one."""
+    return (
+        f"{vecra.SOURCE} {', '.join(slugs)}: snapshots on disk but none usable; nothing written, "
+        "previous outputs kept"
+    )
 
 
 # --- helpers --------------------------------------------------------------------------------
@@ -153,6 +177,17 @@ def add_link(slug: str):
     return edit
 
 
+def drop_link(slug: str):
+    """An edit that removes every link to the page `slug` from an index."""
+
+    def edit(soup):
+        for link in soup.find_all("a", href=True):
+            if str(link["href"]).split("#")[0].rstrip("/").endswith(vecra.page_path(slug)):
+                link.decompose()
+
+    return edit
+
+
 def page(slug: str, content, *, final_url: str | None = None) -> common.Fetched:
     data = content.encode("utf-8") if isinstance(content, str) else content
     return common.Fetched(
@@ -222,10 +257,13 @@ def copy_pinned(src: Path, keep=lambda name: True) -> None:
                 shutil.copy2(REAL_RAW / file, src / file)
 
 
-def put(src: Path, slug: str, content: str, *, stamp: str = NEW_STAMP, **meta) -> Path:
+def put(src: Path, slug: str, content: str | bytes, *, stamp: str = NEW_STAMP, **meta) -> Path:
     """Write a snapshot and its sidecar into the fake raw directory, as an old run would have."""
     path = src / f"{stamp}-{slug}.html"
-    path.write_text(content, encoding="utf-8")
+    if isinstance(content, bytes):
+        path.write_bytes(content)
+    else:
+        path.write_text(content, encoding="utf-8")
     sidecar = {
         "source": vecra.SOURCE,
         "url": url_of(slug),
@@ -239,8 +277,28 @@ def put(src: Path, slug: str, content: str, *, stamp: str = NEW_STAMP, **meta) -
     return path
 
 
+def only_a_bad_copy_of(src: Path, *slugs: str) -> list[Path]:
+    """Fill the fake raw directory with the pinned set, except that each page in `slugs` has no
+    snapshot but one bot-check page with a valid sidecar. Returns the bad files."""
+    copy_pinned(src, keep=lambda name: not any(f"-{slug}." in name for slug in slugs))
+    return [put(src, slug, BOT_PAGE, stamp=BAD_STAMP, fetched_at=BAD_FETCHED_AT) for slug in slugs]
+
+
 def listing(src: Path) -> dict[str, bytes]:
     return {p.name: p.read_bytes() for p in sorted(src.iterdir())}
+
+
+def plant_previous_outputs(env) -> dict[str, bytes]:
+    """Write stand-ins for the four output files of an earlier run and return them by file name,
+    to compare byte for byte with listing(env.processed) after a run that must write nothing."""
+    env.processed.mkdir(parents=True)
+    previous = {
+        path.name: f"previous {path.name}\n".encode()
+        for path in (env.actions, env.counts, env.prov, env.counts_prov)
+    }
+    for name, data in previous.items():
+        (env.processed / name).write_bytes(data)
+    return previous
 
 
 def csv_rows(path: Path) -> list[dict[str, str]]:
@@ -249,6 +307,35 @@ def csv_rows(path: Path) -> list[dict[str, str]]:
 
 def rows_of(data: bytes) -> list[dict[str, str]]:
     return list(csv.DictReader(io.StringIO(data.decode("utf-8"), newline="")))
+
+
+def from_snapshot(rows: list[dict[str, str]], name: str) -> tuple[list[dict], list[dict]]:
+    """(the rows parsed from the snapshot file `name`, every other row), each in file order."""
+    path = f"data/raw/{vecra.SOURCE}/{name}"
+    return (
+        [r for r in rows if r["source_snapshot"] == path],
+        [r for r in rows if r["source_snapshot"] != path],
+    )
+
+
+def without_capture(rows: list[dict[str, str]]) -> list[dict[str, str]]:
+    """The rows with the columns that name the snapshot and its capture time set aside."""
+    return [
+        {k: v for k, v in r.items() if k not in {"source_snapshot", "captured_at"}} for r in rows
+    ]
+
+
+def assert_reparsed_from(env, expected, slug: str, new: Path) -> None:
+    """The outputs equal the pinned build's, except that the rows of the page `slug` come from the
+    snapshot `new` (the same rows, with its file name and capture time)."""
+    for out, want in ((env.actions, expected.actions), (env.counts, expected.counts)):
+        got_page, got_rest = from_snapshot(csv_rows(out), new.name)
+        want_page, want_rest = from_snapshot(rows_of(want), pinned_newest()[slug].name)
+        assert got_rest == want_rest
+        assert without_capture(got_page) == without_capture(want_page)
+        assert {r["captured_at"] for r in got_page} <= {NEW_FETCHED_AT}
+    page_rows = from_snapshot(csv_rows(env.actions) + csv_rows(env.counts), new.name)[0]
+    assert page_rows  # the page gave rows, so the comparison above was not empty
 
 
 def notes(path: Path) -> str:
@@ -267,8 +354,25 @@ def fresh_process() -> None:
     common.reset_withheld_names()
 
 
+def away_from_acecqa_tables(mp, root: Path) -> None:
+    """Point the name rules at the ACECQA tables of `root`, which has none: profile_providers binds
+    their paths under the real data/processed when it is imported, so point_at's PROCESSED_DIR
+    alone does not move them."""
+    processed = root / "data" / "processed"
+    for attr in ("PROVIDERS_CSV", "SERVICES_CSV", "PROVIDER_ABN_CSV"):
+        mp.setattr(profile_providers, attr, processed / getattr(profile_providers, attr).name)
+
+
+@pytest.fixture(autouse=True)
+def no_acecqa_tables(tmp_path, monkeypatch):
+    """Every test, including those that only parse, reads no ACECQA table (tests/conftest.py
+    already starts each test with no name held in memory)."""
+    away_from_acecqa_tables(monkeypatch, tmp_path)
+
+
 def point_at(mp, root: Path) -> SimpleNamespace:
-    """Point the collector at `root` for raw snapshots, processed outputs and the marker."""
+    """Point the collector at `root` for raw snapshots, processed outputs, the ACECQA tables and
+    the marker."""
     raw = root / "data" / "raw"
     src = raw / vecra.SOURCE
     src.mkdir(parents=True)
@@ -277,6 +381,7 @@ def point_at(mp, root: Path) -> SimpleNamespace:
         mp.setattr(module, "PROJECT_ROOT", root)
         mp.setattr(module, "RAW_DIR", raw)
         mp.setattr(module, "PROCESSED_DIR", processed)
+    away_from_acecqa_tables(mp, root)
     mp.setattr(common, "REPARSE_MARKER", root / "data" / ".reparse-in-progress")
     mp.setattr(vecra, "utc_stamp", lambda dt=None: NEW_STAMP)
     mp.setattr(vecra, "fetch", _no_network)
@@ -716,6 +821,60 @@ def test_accept_shrink_never_admits_a_page_that_is_not_readable(env, monkeypatch
     assert listing(env.src) == before
 
 
+@pytest.mark.parametrize(
+    "slug, make, table",
+    [
+        (AUGUST, lambda: keep_rows(AUGUST, 3), DETAIL),
+        (AUGUST, lambda: edited(AUGUST, drop_count_table), COUNTS),
+        (SUMMARY, lambda: keep_rows(SUMMARY, 3), COUNTS),
+    ],
+)
+def test_the_accept_shrink_warning_states_the_table_and_the_counts_only(
+    env, monkeypatch, caplog, slug, make, table
+):
+    # The page is archived, so the line must not repeat the refusal ("refused as a likely fault,
+    # last good copy kept"): it names the table and gives the two row counts.
+    copy_pinned(env.src)
+    full = vecra.judge_page(slug, genuine(slug))[1][table]
+    short = vecra.judge_page(slug, make())[1][table]
+    assert short < full / 2
+    pages = genuine_pages()
+    pages[slug] = page(slug, make())
+    serve(monkeypatch, pages)
+
+    with caplog.at_level(logging.INFO, logger="scrapers"):
+        assert vecra.main(["--accept-shrink"]) == 0
+
+    accepted = [
+        r.getMessage()
+        for r in caplog.records
+        if r.levelno == logging.WARNING and "--accept-shrink" in r.getMessage()
+    ]
+    assert accepted == [
+        f"{vecra.SOURCE} {slug}: {table}: {short} rows against {full} in the last good copy; "
+        "archived (--accept-shrink)"
+    ]
+    assert "refused as a likely fault" not in caplog.text
+    assert errors_logged(caplog) == []
+
+
+def test_the_shrunk_table_is_the_first_below_the_floor_with_both_row_counts():
+    last = {DETAIL: 19, COUNTS: 20}
+    assert vecra.shrunk_table({DETAIL: 3, COUNTS: 20}, last) == (DETAIL, 3, 19)
+    assert vecra.shrunk_table({DETAIL: 19, COUNTS: 0}, last) == (COUNTS, 0, 20)
+    assert vecra.shrunk_table({DETAIL: 3, COUNTS: 0}, last) == (DETAIL, 3, 19)
+    assert vecra.shrunk_table({DETAIL: 10, COUNTS: 20}, last) is None  # not below half
+    # No last good copy, or a table it did not have or had with too few rows: never refused.
+    assert vecra.shrunk_table({DETAIL: 0, COUNTS: 0}, None) is None
+    assert vecra.shrunk_table({DETAIL: 0}, {COUNTS: 20}) is None
+    assert vecra.shrunk_table({DETAIL: 0}, {DETAIL: common.SHRINK_MIN_PREVIOUS - 1}) is None
+    # The refusal reason names the same table, with common.shrink_problem's wording.
+    assert vecra.shrink_reason({DETAIL: 3, COUNTS: 0}, last) == (
+        f"{DETAIL}: {common.shrink_problem(3, 19)}"
+    )
+    assert vecra.shrink_reason({DETAIL: 10, COUNTS: 20}, last) is None
+
+
 def test_the_shrink_guard_compares_with_the_last_good_copy_not_a_bad_newer_file(
     env, monkeypatch, expected
 ):
@@ -807,6 +966,34 @@ def test_a_page_that_cannot_be_fetched_keeps_its_last_good_snapshot_and_the_rest
     )
 
 
+@pytest.mark.parametrize("slug", [INDEX, SUMMARY])
+def test_the_index_or_the_summary_table_that_cannot_be_fetched_is_named_and_the_run_exits_4(
+    env, monkeypatch, caplog, expected, slug
+):
+    # Not only a monthly page: the index (whose last good snapshot then lists the pages) and the
+    # summary table are recorded when they cannot be fetched, named in the notes, and exit 4.
+    copy_pinned(env.src)
+    before = listing(env.src)
+    asked = serve(monkeypatch, genuine_pages(), errors={slug: http_error(slug, 403)})
+
+    with caplog.at_level(logging.INFO, logger="scrapers"):
+        assert vecra.main([]) == common.EXIT_KEPT_LAST_GOOD
+
+    assert asked == [vecra.INDEX_URL, *(url_of(page_slug) for page_slug in listed())]
+    assert listing(env.src) == before
+    assert env.actions.read_bytes() == expected.actions
+    assert env.counts.read_bytes() == expected.counts
+    kept = pinned_newest()[slug].name
+    extra = (
+        f"Pages not fetched: {slug} at {NEW_FETCHED_AT} (HTTP 403), last good snapshot {kept} used."
+    )
+    assert notes(env.prov) == f"{vecra.ACTIONS_NOTES} {extra}"
+    assert notes(env.counts_prov) == f"{vecra.COUNTS_NOTES} {extra}"
+    assert errors_logged(caplog) == [
+        f"{vecra.SOURCE} {slug}: page not fetched: HTTP 403; last good snapshot {kept} kept"
+    ]
+
+
 def test_a_new_page_that_cannot_be_fetched_is_left_out_and_reported(env, monkeypatch, expected):
     copy_pinned(env.src)
     pages = genuine_pages()
@@ -853,6 +1040,190 @@ def test_a_request_with_no_answer_stops_fetching_and_every_page_keeps_its_last_g
     errors = errors_logged(caplog)
     assert len(errors) == 1
     assert f"{vecra.SOURCE} {failing}: page not fetched: no answer (ConnectTimeout)" in errors[0]
+
+
+@pytest.mark.parametrize("slug", [AUGUST, SUMMARY])
+def test_a_page_held_on_disk_that_the_index_no_longer_lists_is_named_and_the_run_exits_4(
+    env, monkeypatch, caplog, expected, slug
+):
+    # The fetched index no longer lists a page held on disk (VECRA moved it to its archive, or the
+    # index lost the link by a fault). The page is not fetched, so this run did not refresh it,
+    # yet its last good snapshot is still parsed: it is named in the notes, and the run exits 4,
+    # not 0, so the weekly job does not report the register as refreshed in full.
+    copy_pinned(env.src)
+    before = listing(env.src)
+    pages = genuine_pages()
+    pages[INDEX] = page(INDEX, edited(INDEX, drop_link(slug)))
+    del pages[slug]
+    asked = serve(monkeypatch, pages)
+
+    with caplog.at_level(logging.INFO, logger="scrapers"):
+        assert vecra.main([]) == common.EXIT_KEPT_LAST_GOOD
+
+    assert asked == [vecra.INDEX_URL, *(url_of(s) for s in listed() if s != slug)]
+    new_index = {f"{NEW_STAMP}-{INDEX}.html", f"{NEW_STAMP}-{INDEX}.html.meta.json"}
+    assert set(listing(env.src)) - set(before) == new_index  # the changed index is a good page
+    assert env.actions.read_bytes() == expected.actions
+    assert env.counts.read_bytes() == expected.counts
+    kept = pinned_newest()[slug].name
+    extra = (
+        f"Pages not fetched: {slug} at {NEW_FETCHED_AT} ({vecra.NOT_LISTED}), last good snapshot "
+        f"{kept} used."
+    )
+    assert notes(env.prov) == f"{vecra.ACTIONS_NOTES} {extra}"
+    assert notes(env.counts_prov) == f"{vecra.COUNTS_NOTES} {extra}"
+    assert errors_logged(caplog) == []
+    warnings = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
+    assert (
+        f"{vecra.SOURCE} {slug}: page not fetched: {vecra.NOT_LISTED}; last good snapshot {kept} "
+        "kept"
+    ) in warnings
+
+    # reparse_offline (--skip-fetch) keeps parsing the page from that snapshot, as before.
+    fresh_process()
+    assert vecra.main(["--skip-fetch"]) == 0
+    assert env.actions.read_bytes() == expected.actions
+    assert env.counts.read_bytes() == expected.counts
+    assert notes(env.prov) == vecra.ACTIONS_NOTES
+
+
+@pytest.mark.parametrize("how", ["refused", "not fetched"])
+def test_with_no_usable_index_every_page_held_is_named_as_not_tried_and_the_run_exits_4(
+    env, monkeypatch, caplog, expected, how
+):
+    # No usable index is held and this run's index is refused (or answers HTTP 403), so no index
+    # lists the pages and none is tried. Each page held on disk is still parsed from its last
+    # good snapshot, so each is named in the notes as not tried, with that snapshot.
+    (bad,) = only_a_bad_copy_of(env.src, INDEX)
+    before = listing(env.src)
+    pages, failing = genuine_pages(), {}
+    if how == "refused":
+        pages[INDEX] = page(INDEX, BOT_PAGE)
+    else:
+        failing[INDEX] = http_error(INDEX, 403)
+    asked = serve(monkeypatch, pages, failing)
+
+    with caplog.at_level(logging.INFO, logger="scrapers"):
+        assert vecra.main([]) == common.EXIT_KEPT_LAST_GOOD
+
+    assert asked == [vecra.INDEX_URL]
+    assert listing(env.src) == before
+    assert env.actions.read_bytes() == expected.actions
+    assert env.counts.read_bytes() == expected.counts
+    newest = pinned_newest()
+    held = sorted(s for s in newest if s != INDEX)
+    passed_over = "; ".join(
+        f"{s} at {NEW_FETCHED_AT} ({vecra.NO_INDEX}), last good snapshot {newest[s].name} used"
+        for s in held
+    )
+    if how == "refused":
+        extra = (
+            f"Fetched pages refused and not archived: index fetched at {NEW_FETCHED_AT} "
+            f"({vecra.NOT_REGISTER_PAGE}), no usable earlier snapshot, left out. "
+            f"Pages not fetched: {passed_over}."
+        )
+    else:
+        extra = (
+            f"Pages not fetched: index at {NEW_FETCHED_AT} (HTTP 403), no usable earlier "
+            f"snapshot, left out; {passed_over}."
+        )
+    extra += f" Snapshots skipped as unusable: {bad.name} ({vecra.NOT_REGISTER_PAGE})."
+    assert notes(env.prov) == f"{vecra.ACTIONS_NOTES} {extra}"
+    assert notes(env.counts_prov) == f"{vecra.COUNTS_NOTES} {extra}"
+    raw_inputs = json.loads(env.prov.read_text())["raw_inputs"]
+    assert sorted(raw_inputs) == sorted(
+        f"data/raw/{vecra.SOURCE}/{name}" for name in DECEMBER if "-index." not in name
+    )
+    warnings = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
+    for s in held:
+        assert (
+            f"{vecra.SOURCE} {s}: page not fetched: {vecra.NO_INDEX}; last good snapshot "
+            f"{newest[s].name} kept"
+        ) in warnings
+    assert not any(word in caplog.text for word in BOT_WORDS)
+
+
+# --- fetch mode: what counts as unchanged ---------------------------------------------------
+
+
+def august_rows_built_from(root: Path, snapshot: Path) -> dict[str, list[dict[str, str]]]:
+    """The action and count rows that a --skip-fetch build under `root` parses from `snapshot`
+    when it is August's only copy beside the other pinned pages (built in the session)."""
+    with pytest.MonkeyPatch.context() as mp:
+        built = point_at(mp, root)
+        copy_pinned(built.src, keep=lambda name: f"-{AUGUST}." not in name)
+        for file in (snapshot.name, f"{snapshot.name}.meta.json"):
+            shutil.copy2(snapshot.parent / file, built.src / file)
+        fresh_process()
+        assert vecra.main(["--skip-fetch"]) == 0
+        out = {
+            "actions": from_snapshot(csv_rows(built.actions), snapshot.name)[0],
+            "counts": from_snapshot(csv_rows(built.counts), snapshot.name)[0],
+        }
+    fresh_process()
+    return out
+
+
+def test_a_page_served_again_as_an_older_held_copy_is_archived_and_parsed(
+    env, monkeypatch, tmp_path, expected
+):
+    # VECRA serves August exactly as it was in October (for example after withdrawing an action
+    # added since). Those bytes are held, but not as August's newest usable snapshot, which is the
+    # one parsed: so the page is archived again and parsed, and the outputs follow the register.
+    copy_pinned(env.src)
+    before = listing(env.src)
+    october = REAL_RAW / next(name for name in OCTOBER if f"-{AUGUST}." in name)
+    assert october.read_bytes() != pinned_newest()[AUGUST].read_bytes()
+    pages = genuine_pages()
+    pages[AUGUST] = page(AUGUST, october.read_bytes())
+    serve(monkeypatch, pages)
+
+    assert vecra.main([]) == 0
+
+    new = env.src / f"{NEW_STAMP}-{AUGUST}.html"
+    assert set(listing(env.src)) - set(before) == {new.name, f"{new.name}.meta.json"}
+    assert new.read_bytes() == october.read_bytes()
+    assert notes(env.prov) == vecra.ACTIONS_NOTES
+    # August's rows are those of the October copy, now from the new snapshot; the rest are kept.
+    from_october = august_rows_built_from(tmp_path / "october-build", october)
+    for key, out, want in (
+        ("actions", env.actions, expected.actions),
+        ("counts", env.counts, expected.counts),
+    ):
+        got_page, got_rest = from_snapshot(csv_rows(out), new.name)
+        assert got_rest == from_snapshot(rows_of(want), pinned_newest()[AUGUST].name)[1]
+        assert without_capture(got_page) == without_capture(from_october[key])
+    assert from_october["actions"] and from_october["counts"]
+
+
+def test_a_page_held_only_under_an_unusable_sidecar_is_archived_when_served_with_its_bytes(
+    env, monkeypatch, expected
+):
+    # August's only copy has the genuine bytes, but its sidecar lacks the capture time, so it is
+    # not usable. The register serves the same bytes: they are held, but not as a usable copy of
+    # August, so the page is archived and parsed. (Matched against every file held, it used to
+    # count as unchanged, and August had no usable snapshot until a run with --force.)
+    copy_pinned(env.src, keep=lambda name: f"-{AUGUST}." not in name)
+    data = pinned_newest()[AUGUST].read_bytes()
+    held = put(
+        env.src,
+        AUGUST,
+        data,
+        stamp=BAD_STAMP,
+        fetched_at=None,
+        sha256=hashlib.sha256(data).hexdigest(),  # as write_named_snapshot records it
+    )
+    before = listing(env.src)
+    pages = genuine_pages()
+    serve(monkeypatch, pages)
+
+    assert vecra.main([]) == 0
+
+    new = env.src / f"{NEW_STAMP}-{AUGUST}.html"
+    assert set(listing(env.src)) - set(before) == {new.name, f"{new.name}.meta.json"}
+    assert new.read_bytes() == held.read_bytes() == pages[AUGUST].content
+    assert_reparsed_from(env, expected, AUGUST, new)
+    assert notes(env.prov) == vecra.ACTIONS_NOTES
 
 
 # --- --skip-fetch: a bad file already on disk is skipped ------------------------------------
@@ -952,15 +1323,23 @@ def test_reparse_offline_keeps_going_past_a_bad_file_on_disk(env, expected):
     assert counts_kwargs["extra_notes"] == extra
 
 
-def test_a_page_whose_only_snapshot_is_bad_is_left_out_and_named(env, expected):
-    # No earlier copy to fall back on: the page is left out (it never gave a row) and named.
-    copy_pinned(env.src)
-    bad = put(env.src, NEW_MONTH, BOT_PAGE)
+def test_an_index_whose_only_snapshot_is_bad_is_left_out_and_named(env, expected):
+    # The index gives no row, so with no usable copy of it every action and count is still
+    # written: it is left out of the raw inputs and named. A monthly page in that state stops the
+    # run instead (see "failing closed" below).
+    (bad,) = only_a_bad_copy_of(env.src, INDEX)
     assert vecra.main(["--skip-fetch"]) == 0
     assert env.actions.read_bytes() == expected.actions
-    assert notes(env.prov) == (
-        f"{vecra.ACTIONS_NOTES} Snapshots skipped as unusable: {bad.name} "
-        f"({vecra.NOT_REGISTER_PAGE}). Pages with no usable snapshot, left out: {NEW_MONTH}."
+    assert env.counts.read_bytes() == expected.counts
+    extra = (
+        f"Snapshots skipped as unusable: {bad.name} ({vecra.NOT_REGISTER_PAGE}). "
+        f"Pages with no usable snapshot, left out: {INDEX}."
+    )
+    assert notes(env.prov) == f"{vecra.ACTIONS_NOTES} {extra}"
+    assert notes(env.counts_prov) == f"{vecra.COUNTS_NOTES} {extra}"
+    raw_inputs = json.loads(env.prov.read_text())["raw_inputs"]
+    assert sorted(raw_inputs) == sorted(
+        f"data/raw/{vecra.SOURCE}/{name}" for name in DECEMBER if "-index." not in name
     )
 
 
@@ -974,12 +1353,14 @@ def test_with_only_bad_snapshots_the_collector_fails_closed(env):
     assert not env.processed.exists()
 
 
-def test_with_no_usable_monthly_snapshot_skip_fetch_writes_nothing_and_lets_reparse_go_on(
+def test_with_no_usable_monthly_snapshot_skip_fetch_writes_nothing_and_stops_reparse_offline(
     env, caplog
 ):
     # The summary table alone would give count rows, but writing would publish no action at all,
-    # so the previous outputs stay. reparse_offline runs every parser with --skip-fetch and stops
-    # every register on a non-zero exit, so this returns 0 and holds no write.
+    # so the previous outputs stay and the run fails, with --skip-fetch as in fetch mode.
+    # reparse_offline runs every parser with --skip-fetch and stops every register on a non-zero
+    # exit: it must not go on without the names this parser withholds, nor join the other
+    # registers to this one's previous outputs.
     from scrapers import reparse_offline
 
     copy_pinned(env.src, keep=lambda name: "-summary-table." in name or "-index." in name)
@@ -993,14 +1374,161 @@ def test_with_no_usable_monthly_snapshot_skip_fetch_writes_nothing_and_lets_repa
         (env.processed / name).write_bytes(data)
 
     with caplog.at_level(logging.INFO, logger="scrapers"):
-        assert vecra.main(["--skip-fetch"]) == 0
+        assert vecra.main(["--skip-fetch"]) == 1
     assert listing(env.processed) == previous
     errors = errors_logged(caplog)
     assert len(errors) == 1 and "no usable snapshot of any monthly page" in errors[0]
+    assert errors == [NO_MONTHLY]
 
-    fresh_process()
-    assert reparse_offline._held_writes(vecra) == []  # no ParserFailed, and nothing to write
+    # Both passes of reparse_offline (the name capture, then the held writes) stop on it.
+    for run_parser in (reparse_offline._capture, reparse_offline._held_writes):
+        fresh_process()
+        with pytest.raises(reparse_offline.ParserFailed, match="parse_vecra_enforcement exited 1"):
+            run_parser(vecra)
+        assert listing(env.processed) == previous
+
+
+@pytest.mark.parametrize("how", ["refused", "not fetched"])
+def test_with_no_usable_monthly_snapshot_a_fetch_that_gets_no_monthly_page_writes_nothing(
+    env, monkeypatch, caplog, how
+):
+    # The same state on disk in fetch mode: the index lists the monthly pages, but each answers a
+    # bot check, or HTTP 403, so still none has a usable snapshot. Exit 1, as with --skip-fetch.
+    copy_pinned(env.src, keep=lambda name: "-summary-table." in name or "-index." in name)
+    put(env.src, AUGUST, BOT_PAGE, stamp=BAD_STAMP, fetched_at=BAD_FETCHED_AT)
+    previous = plant_previous_outputs(env)
+    before = listing(env.src)
+    months = [slug for slug in listed() if vecra.is_monthly(slug)]
+    pages, failing = genuine_pages(), {}
+    for slug in months:
+        if how == "refused":
+            pages[slug] = page(slug, BOT_PAGE)
+        else:
+            failing[slug] = http_error(slug, 403)
+    serve(monkeypatch, pages, failing)
+
+    with caplog.at_level(logging.INFO, logger="scrapers"):
+        assert vecra.main([]) == 1
+
     assert listing(env.processed) == previous
+    assert listing(env.src) == before  # the index and summary are unchanged; no monthly page kept
+    errors = errors_logged(caplog)
+    # One line for each page refused or not fetched, then the one that says nothing is written.
+    assert len(errors) == len(months) + 1 and errors[-1] == NO_MONTHLY
+    assert NO_MONTHLY not in errors[:-1]
+    assert not any(word in caplog.text for word in BOT_WORDS)
+
+
+@pytest.mark.parametrize(
+    "slugs",
+    [(AUGUST,), (NEW_MONTH,), (SUMMARY,), (AUGUST, "july-2026"), (AUGUST, SUMMARY)],
+)
+def test_a_page_with_snapshots_but_no_usable_one_stops_skip_fetch_with_nothing_written(
+    env, caplog, slugs
+):
+    # The other pages are fine, but every snapshot of this monthly page, or of the summary table,
+    # is bad. Leaving it out would drop its rows from the outputs (August's actions and counts, or
+    # the summary table's counts, the denominator), and the collector cannot tell that from a page
+    # that never gave a row (a month whose only snapshot is bad). So nothing is written, the ERROR
+    # line names the page, and reparse_offline stops. The index gives no row, so it is left out
+    # instead: test_an_index_whose_only_snapshot_is_bad_is_left_out_and_named.
+    from scrapers import reparse_offline
+
+    bad = only_a_bad_copy_of(env.src, *slugs)
+    previous = plant_previous_outputs(env)
+
+    with caplog.at_level(logging.INFO, logger="scrapers"):
+        assert vecra.main(["--skip-fetch"]) == 1
+
+    assert listing(env.processed) == previous
+    assert errors_logged(caplog) == [lost_error(*sorted(slugs))]
+    assert sorted(common.skipped_snapshots(), key=lambda s: s["unit"]) == [
+        {
+            "source": vecra.SOURCE,
+            "unit": slug,
+            "file": path.name,
+            "reason": vecra.NOT_REGISTER_PAGE,
+        }
+        for slug, path in sorted(zip(slugs, bad, strict=True))
+    ]
+    assert not any(word in caplog.text for word in BOT_WORDS)  # no page text logged
+
+    for run_parser in (reparse_offline._capture, reparse_offline._held_writes):
+        fresh_process()
+        with pytest.raises(reparse_offline.ParserFailed, match="parse_vecra_enforcement exited 1"):
+            run_parser(vecra)
+        assert listing(env.processed) == previous
+
+
+@pytest.mark.parametrize("slug", [AUGUST, SUMMARY])
+@pytest.mark.parametrize("how", ["refused", "not fetched", "no answer", "not listed"])
+def test_a_page_with_snapshots_but_no_usable_one_stops_a_fetch_that_gets_no_good_copy(
+    env, monkeypatch, caplog, how, slug
+):
+    # Fetch mode, with only a bad copy of August (or of the summary table) on disk. This run gets
+    # no good copy of it either: the page answers a bot check, HTTP 404 or nothing at all, or the
+    # index no longer lists it. Writing without it would drop its rows, so nothing is written and
+    # the run exits 1, not 4. (A new page with no snapshot at all is different: it is left out,
+    # and the run exits 4: see test_a_new_page_refused_on_its_first_fetch_is_left_out_and_reported.)
+    only_a_bad_copy_of(env.src, slug)
+    previous = plant_previous_outputs(env)
+    before = listing(env.src)
+    pages, failing = genuine_pages(), {}
+    if how == "refused":
+        pages[slug] = page(slug, BOT_PAGE)
+    elif how == "not fetched":
+        failing[slug] = http_error(slug, 404)
+    elif how == "no answer":
+        failing[slug] = no_answer(slug)
+    else:
+        pages[INDEX] = page(INDEX, edited(INDEX, drop_link(slug)))
+        del pages[slug]
+        assert slug not in vecra.discover_pages(pages[INDEX].text)
+    serve(monkeypatch, pages, failing)
+
+    with caplog.at_level(logging.INFO, logger="scrapers"):
+        assert vecra.main([]) == 1
+
+    assert listing(env.processed) == previous
+    # No copy of the page is archived. The changed index is a good page, so it is.
+    new_index = {f"{NEW_STAMP}-{INDEX}.html", f"{NEW_STAMP}-{INDEX}.html.meta.json"}
+    assert set(listing(env.src)) - set(before) == (new_index if how == "not listed" else set())
+    errors = errors_logged(caplog)
+    assert errors[-1] == lost_error(slug)
+    if how == "not listed":
+        # The page was not tried: a WARNING says so, with no copy to fall back on.
+        assert len(errors) == 1
+        assert (
+            f"{vecra.SOURCE} {slug}: page not fetched: {vecra.NOT_LISTED}; no usable earlier "
+            "snapshot"
+        ) in [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
+    else:
+        # The refusal or the failed fetch is reported first, with no copy to fall back on.
+        assert len(errors) == 2 and errors[0].startswith(f"{vecra.SOURCE} {slug}: ")
+        assert "nothing written" not in errors[0]
+    assert not any(word in caplog.text for word in BOT_WORDS)
+
+
+@pytest.mark.parametrize("slug", [AUGUST, SUMMARY])
+def test_a_good_fetch_of_a_page_that_had_only_bad_snapshots_archives_it_and_the_run_succeeds(
+    env, monkeypatch, expected, slug
+):
+    # The way out of the state above in fetch mode: once the page is fetched and passes the
+    # checks it is archived, and that copy is parsed. The bad file is not noted: the page is
+    # parsed from its new, newest snapshot.
+    only_a_bad_copy_of(env.src, slug)
+    before = listing(env.src)
+    pages = genuine_pages()
+    serve(monkeypatch, pages)
+
+    assert vecra.main([]) == 0
+
+    new = env.src / f"{NEW_STAMP}-{slug}.html"
+    assert set(listing(env.src)) - set(before) == {new.name, f"{new.name}.meta.json"}
+    assert new.read_bytes() == pages[slug].content
+    assert_reparsed_from(env, expected, slug, new)
+    assert notes(env.prov) == vecra.ACTIONS_NOTES
+    assert notes(env.counts_prov) == vecra.COUNTS_NOTES
 
 
 def test_a_first_fetch_with_no_usable_page_writes_nothing(env, monkeypatch):

@@ -7,12 +7,15 @@ These tests must keep passing after the weekly job archives a newer genuine snap
 that names the snapshot it expects copies only the pinned names (a committed raw file, and raw
 files are immutable), and every planted file, like the name write_snapshot gives a fetched page, is
 dated 2099, after any real snapshot. No test globs data/raw/tas-enforcement/ and no test reads
-data/processed/: the byte-identical test builds its reference in the test session.
+data/processed/: the byte-identical test builds its reference in the test session, and the tables
+the collector's name rule reads from data/processed/ are pointed at the test's own folder, which
+holds none (no_name_tables).
 """
 
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import logging
 from datetime import datetime, timezone
@@ -21,7 +24,7 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
-from scrapers import common
+from scrapers import common, profile_providers
 from scrapers import parse_tas_enforcement as tas
 from scrapers.common import Fetched
 
@@ -35,6 +38,11 @@ NOW = datetime(2099, 1, 1, 5, 0, tzinfo=timezone.utc)  # after any real snapshot
 WRITTEN = "2099-01-01T0500Z.html"  # the name write_snapshot gives a page fetched at NOW
 PLANTED = "2099-01-01T0300Z.html"  # a file already on disk, newer than any real snapshot
 OLDER_PLANTED = "2099-01-01T0200Z.html"
+# A second genuine capture, later than the pinned one (put_later_genuine): the pinned bytes with
+# the comment a page cache adds after the document, so the two files differ.
+LATER_AT = datetime(2099, 1, 1, 4, 0, 21, tzinfo=timezone.utc)
+LATER = f"{common.utc_stamp(LATER_AT)}.html"  # 2099-01-01T0400Z.html
+LATER_COMMENT = b"<!-- Cached page generated 2099-01-01 04:00:21 UTC -->\n"
 
 # What the pinned genuine page publishes.
 GENUINE_ROW = {
@@ -48,6 +56,8 @@ GENUINE_ROW = {
 
 # Text that appears only in the body of the fake bad pages: it must never reach a log or a note.
 PAGE_TEXT = "Incident reference QX7 for this request"
+# Text that only a fetch error carries (in the URL it quotes): it must never reach them either.
+ERROR_TEXT = "request-ref-QX9"
 # What WordPress sends on a PHP fatal error after the headers have gone: the status stays 200 and
 # the partial page is followed by wp_die()'s own complete error document, <html> to </html>.
 WP_DIE_TEXT = "There has been a critical error on this website."
@@ -175,6 +185,23 @@ def no_entry_page() -> str:
 # ---- environment ------------------------------------------------------------------------------
 
 
+def no_name_tables(mp, root: Path) -> None:
+    """Point the tables the name rule reads (scrapers.profile_providers reads the National
+    Registers and ABN tables from data/processed) at `root`, which holds none. No test then reads
+    data/processed, and no result depends on whether those tables have been built or on what
+    they hold today. The loaded copy common keeps is put back when `mp` is undone."""
+    for name in ("PROVIDERS_CSV", "SERVICES_CSV", "PROVIDER_ABN_CSV"):
+        table = getattr(profile_providers, name).name
+        mp.setattr(profile_providers, name, root / "data" / "processed" / table)
+    mp.setattr(common, "_LOADED_CONTEXT", None)
+
+
+@pytest.fixture(autouse=True)
+def _name_tables_out_of_reach(tmp_path, monkeypatch):
+    """Every test in this file, with or without env: parse_page applies the name rule too."""
+    no_name_tables(monkeypatch, tmp_path)
+
+
 @pytest.fixture
 def env(tmp_path, monkeypatch):
     """main() pointed at tmp_path: raw snapshots, processed outputs, reparse marker; no network."""
@@ -218,6 +245,22 @@ def copy_genuine(src: Path) -> str:
     return GENUINE
 
 
+def put_later_genuine(src: Path) -> str:
+    """A later genuine capture beside the pinned one, as a later weekly run would leave it: the
+    pinned bytes with a cache comment after </html>, and a sidecar whose capture time, size and
+    sha256 are those of this file."""
+    content = (REAL_RAW / GENUINE).read_bytes() + LATER_COMMENT
+    (src / LATER).write_bytes(content)
+    sidecar = {
+        **json.loads((REAL_RAW / f"{GENUINE}.meta.json").read_text()),
+        "fetched_at": LATER_AT.isoformat(),
+        "bytes": len(content),
+        "sha256": hashlib.sha256(content).hexdigest(),
+    }
+    (src / f"{LATER}.meta.json").write_text(json.dumps(sidecar, indent=2) + "\n", encoding="utf-8")
+    return LATER
+
+
 def serve(monkeypatch, html: str, *, status: int = 200, final_url: str = tas.INDEX_URL):
     fetched = Fetched(
         url=tas.INDEX_URL,
@@ -233,8 +276,88 @@ def serve(monkeypatch, html: str, *, status: int = 200, final_url: str = tas.IND
     return fetched
 
 
+def http_403(url: str) -> Exception:
+    request = httpx.Request("GET", url)
+    return httpx.HTTPStatusError(
+        f"Client error '403 Forbidden' for url '{url}?{ERROR_TEXT}'",
+        request=request,
+        response=httpx.Response(403, request=request),
+    )
+
+
+def robots_refusal(url: str) -> Exception:
+    return common.RobotsDisallowed(f"robots.txt disallows {url}?{ERROR_TEXT} for the agent")
+
+
+def connection_error(url: str) -> Exception:
+    return httpx.ConnectError(f"no route to {url}?{ERROR_TEXT}", request=httpx.Request("GET", url))
+
+
+def read_timeout(url: str) -> Exception:
+    return httpx.ReadTimeout(f"timed out on {url}?{ERROR_TEXT}", request=httpx.Request("GET", url))
+
+
+# What fetch raises when the page cannot be fetched, by the class name the collector reports.
+FETCH_ERRORS = {
+    "HTTPStatusError": http_403,
+    "RobotsDisallowed": robots_refusal,
+    "ConnectError": connection_error,
+    "ReadTimeout": read_timeout,
+}
+NOTHING_USABLE_LINE = f"no usable {tas.SOURCE} snapshot to fall back on; outputs unchanged"
+
+
+def fail_fetch(monkeypatch, error: str) -> None:
+    def failing(url, **kwargs):
+        raise FETCH_ERRORS[error](url)
+
+    monkeypatch.setattr(tas, "fetch", failing)
+
+
+def not_fetched_line(error: str) -> str:
+    """The whole ERROR line for a page that could not be fetched."""
+    return (
+        f"{tas.SOURCE} {tas.UNIT}: register page could not be fetched ({error}); "
+        "nothing written to data/raw"
+    )
+
+
+def not_fetched_note(error: str) -> str:
+    """The whole provenance note for it."""
+    return (
+        f"The register page could not be fetched in this run ({error}); "
+        "the last good snapshot was used."
+    )
+
+
+def watch_checks(mp) -> SimpleNamespace:
+    """Record, without changing them, what the selection checks do from here on: `judged` maps
+    each snapshot the validity check read to its (problem, rows), and `compared` lists every
+    shrink comparison as (rows, rows of the last good copy)."""
+    seen = SimpleNamespace(judged={}, compared=[])
+    judge, shrink = tas._Snapshots.judge, tas.shrink_problem
+
+    def watched_judge(self, path):
+        seen.judged[path.name] = judge(self, path)
+        return seen.judged[path.name]
+
+    def watched_shrink(rows, previous_rows, **kwargs):
+        seen.compared.append((rows, previous_rows))
+        return shrink(rows, previous_rows, **kwargs)
+
+    mp.setattr(tas._Snapshots, "judge", watched_judge)
+    mp.setattr(tas, "shrink_problem", watched_shrink)
+    return seen
+
+
 def data_files(src: Path) -> list[str]:
     return sorted(p.name for p in src.iterdir() if not p.name.endswith(".meta.json"))
+
+
+def raw_state(src: Path) -> dict[str, tuple[bytes, int]]:
+    """Every file in the raw folder, sidecars included, with its bytes and the time it was last
+    written: equal before and after a run means nothing was added, changed or rewritten."""
+    return {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in src.iterdir()}
 
 
 def published(env) -> list[dict[str, str]]:
@@ -561,19 +684,87 @@ def test_accept_shrink_changes_nothing_when_the_page_did_not_shrink(env, monkeyp
     assert "shrink_accepted" not in json.loads((env.src / f"{WRITTEN}.meta.json").read_text())
 
 
-def test_an_unreachable_register_still_exits_2_and_writes_nothing(env, monkeypatch):
+@pytest.mark.parametrize("error", FETCH_ERRORS)
+def test_a_page_that_cannot_be_fetched_keeps_the_last_good_snapshot(
+    env, monkeypatch, caplog, reference_run, error
+):
+    # As the live host answers at present (HTTP 403). The same snapshots as the reference run,
+    # and the same fresh in-memory name sets (conftest starts every test with them).
     copy_genuine(env.src)
+    put_later_genuine(env.src)
+    out, _ = seed_outputs(env)
+    before = raw_state(env.src)
+    seen = watch_checks(monkeypatch)
+    fail_fetch(monkeypatch, error)
+
+    with caplog.at_level(logging.INFO, logger="scrapers"):
+        code = tas.main([])
+
+    assert code == common.EXIT_KEPT_LAST_GOOD == 4
+    assert raw_state(env.src) == before  # nothing written to data/raw
+    # The outputs are rebuilt from the newest usable snapshot, chosen with every check: the
+    # reference run's bytes replace the seeded ones.
+    assert out.read_bytes() == reference_run.csv
+    assert_published_from(env, LATER)
+    assert seen.judged == {LATER: (None, 1), GENUINE: (None, 1)} and seen.compared == [(1, 1)]
+    prov = provenance(env)
+    assert prov["raw_inputs"] == reference_run.provenance["raw_inputs"]
+    assert prov["notes"] == f"{tas.PROVENANCE_NOTES} {not_fetched_note(error)}"
+
+    # One ERROR line: a fixed phrase and the class of the error. Never its text, which holds a URL.
+    errors = [r.getMessage() for r in caplog.records if r.levelno >= logging.ERROR]
+    assert errors == [not_fetched_line(error)]
+    assert ERROR_TEXT not in caplog.text and ERROR_TEXT not in json.dumps(prov)
+
+    # The note does not outlive the run: the next offline run (reparse_offline) is a plain one.
+    common.reset_skipped_snapshots()
+    assert tas.main(["--skip-fetch"]) == 0
+    assert out.read_bytes() == reference_run.csv
+    assert provenance(env)["notes"] == tas.PROVENANCE_NOTES
+    assert raw_state(env.src) == before and common.skipped_snapshots() == []
+
+
+def test_a_page_that_cannot_be_fetched_falls_back_past_a_bad_file_on_disk(env, monkeypatch):
+    copy_genuine(env.src)
+    put(env.src, PLANTED, challenge_page())
+    fail_fetch(monkeypatch, "ConnectError")
+
+    assert tas.main([]) == 4
+    assert data_files(env.src) == [GENUINE, PLANTED]
+    assert_published_from(env, GENUINE)
+    prov = provenance(env)
+    assert prov["notes"] == (
+        f"{tas.PROVENANCE_NOTES} {not_fetched_note('ConnectError')} "
+        f"Snapshot fallback: parsed {GENUINE}; newer unusable snapshots skipped: "
+        f"{PLANTED} (not the register page: no register title)."
+    )
+    assert PAGE_TEXT not in json.dumps(prov)
+
+
+@pytest.mark.parametrize("error", FETCH_ERRORS)
+def test_a_page_that_cannot_be_fetched_with_no_snapshot_at_all_fails_closed(
+    env, monkeypatch, caplog, error
+):
+    fail_fetch(monkeypatch, error)
+
+    with caplog.at_level(logging.INFO, logger="scrapers"):
+        assert tas.main([]) == 2  # the code an unreachable register has always had
+
+    assert raw_state(env.src) == {} and not env.processed.exists()  # nothing written anywhere
+    errors = [r.getMessage() for r in caplog.records if r.levelno >= logging.ERROR]
+    assert errors == [not_fetched_line(error), NOTHING_USABLE_LINE]
+    assert ERROR_TEXT not in caplog.text
+
+
+def test_a_page_that_cannot_be_fetched_with_only_bad_snapshots_fails_closed(env, monkeypatch):
+    put(env.src, OLDER_PLANTED, no_entry_page())
+    put(env.src, PLANTED, challenge_page())
     out, prov = seed_outputs(env)
+    before = raw_state(env.src)
+    fail_fetch(monkeypatch, "HTTPStatusError")
 
-    def forbidden(url, **kwargs):
-        request = httpx.Request("GET", url)
-        raise httpx.HTTPStatusError(
-            "403", request=request, response=httpx.Response(403, request=request)
-        )
-
-    monkeypatch.setattr(tas, "fetch", forbidden)
     assert tas.main([]) == 2
-    assert data_files(env.src) == [GENUINE]
+    assert raw_state(env.src) == before
     assert out.read_text() == "previous good csv\n"
     assert prov.read_text() == '{"previous": "good provenance"}\n'
 
@@ -678,21 +869,64 @@ def test_no_snapshot_at_all_with_skip_fetch_still_exits_2(env):
     assert tas.main(["--skip-fetch"]) == 2
 
 
+# The other exit statuses the collector's docstring gives. Each leaves the outputs as they were.
+
+
+def test_a_chosen_page_that_gives_no_row_exits_1(env, monkeypatch):
+    # A backstop: the checks pass over a page with no entry, so the parser is made to give none.
+    copy_genuine(env.src)
+    out, prov = seed_outputs(env)
+    monkeypatch.setattr(tas, "parse_page", lambda *args, **kwargs: [])
+
+    assert tas.main(["--skip-fetch"]) == 1
+    assert out.read_text() == "previous good csv\n"
+    assert prov.read_text() == '{"previous": "good provenance"}\n'
+
+
+def test_a_wrong_command_line_exits_2(env):
+    copy_genuine(env.src)
+    before = raw_state(env.src)
+
+    with pytest.raises(SystemExit) as stopped:
+        tas.main(["--no-such-option"])  # fetch is never reached: env fails the test if it is
+
+    assert stopped.value.code == 2
+    assert raw_state(env.src) == before and not env.processed.exists()
+
+
+@pytest.mark.parametrize("argv", [[], ["--skip-fetch"]], ids=["fetch", "skip-fetch"])
+def test_an_interrupted_reparse_exits_3_before_anything_is_fetched(env, argv):
+    copy_genuine(env.src)
+    out, prov = seed_outputs(env)
+    before = raw_state(env.src)
+    (env.root / "data" / ".reparse-in-progress").write_text("started\n", encoding="utf-8")
+
+    assert tas.main(argv) == 3  # fetch is never reached: env fails the test if it is
+    assert raw_state(env.src) == before
+    assert out.read_text() == "previous good csv\n"
+    assert prov.read_text() == '{"previous": "good provenance"}\n'
+
+
 # ---- unchanged output -------------------------------------------------------------------------
 
 
 @pytest.fixture(scope="module")
 def reference_run(tmp_path_factory):
-    """A standalone run over copies of the pinned snapshot, selected by the rule that applied before
-    the checks existed (the newest candidate, without judging). Built once, in its own tmp root."""
+    """A standalone run over copies of the pinned snapshot and a later genuine copy of it, selected
+    by the rule that applied before the checks existed (the newest candidate, without judging).
+    Two candidates give that rule and the checked selection a real choice. Built once, in its
+    own tmp root."""
     root = tmp_path_factory.mktemp("tas-reference")
     src = root / "data" / "raw" / tas.SOURCE
     src.mkdir(parents=True)
     for name in PINNED:
         (src / name).write_bytes((REAL_RAW / name).read_bytes())
+    put_later_genuine(src)
     processed = root / "data" / "processed"
+    offered: list[list[str]] = []  # the candidates the old rule chose from, each time it ran
 
     def newest_without_judging(candidates, problem=None, **kwargs):
+        offered.append([path.name for path in candidates])
         return candidates[-1] if candidates else None
 
     def reset():
@@ -711,6 +945,8 @@ def reference_run(tmp_path_factory):
         mp.setattr(common, "newest_usable", newest_without_judging)
         if hasattr(tas, "newest_usable"):
             mp.setattr(tas, "newest_usable", newest_without_judging)
+        no_name_tables(mp, root)
+        seen = watch_checks(mp)
         reset()
         try:
             assert tas.main(["--skip-fetch"]) == 0
@@ -720,10 +956,32 @@ def reference_run(tmp_path_factory):
                     (processed / f"{tas.OUTPUT_NAME}.provenance.json").read_text()
                 ),
                 skipped=common.skipped_snapshots(),
+                offered=offered,
+                judged=seen.judged,
+                compared=seen.compared,
             )
         finally:
             reset()
     return result
+
+
+def test_the_later_genuine_copy_is_a_whole_snapshot_with_a_consistent_sidecar(tmp_path):
+    # What the reference run and its test place beside the pinned snapshot.
+    assert put_later_genuine(tmp_path) == LATER == "2099-01-01T0400Z.html"
+    assert LATER > GENUINE  # list_snapshots sorts by name: the later copy is the newest
+    content = (tmp_path / LATER).read_bytes()
+    pinned = (REAL_RAW / GENUINE).read_bytes()
+    assert content == pinned + LATER_COMMENT and pinned.rstrip().endswith(b"</html>")
+    sidecar = json.loads((tmp_path / f"{LATER}.meta.json").read_text())
+    assert sidecar["bytes"] == len(content)
+    assert sidecar["sha256"] == hashlib.sha256(content).hexdigest()
+    captured = datetime.fromisoformat(sidecar["fetched_at"])
+    assert captured == LATER_AT and f"{common.utc_stamp(captured)}.html" == LATER
+    assert (sidecar["status"], sidecar["final_url"]) == (200, tas.INDEX_URL)
+    # It passes every check, with the pinned snapshot's one row: a usable, newer snapshot.
+    snapshots = tas._Snapshots([REAL_RAW / GENUINE, tmp_path / LATER])
+    assert snapshots.judge(tmp_path / LATER) == snapshots.judge(REAL_RAW / GENUINE) == (None, 1)
+    assert snapshots.problem(tmp_path / LATER) is None
 
 
 def test_normal_run_matches_the_reference_built_from_the_pinned_snapshot(
@@ -737,6 +995,8 @@ def test_normal_run_matches_the_reference_built_from_the_pinned_snapshot(
     monkeypatch.setattr(common, "_WITHHELD_NAME_STRINGS", set())
     monkeypatch.setattr(common, "_WITHHELD_NAME_VALUES", common._InMemory())
     copy_genuine(env.src)
+    put_later_genuine(env.src)  # as in the reference: two genuine snapshots to choose from
+    seen = watch_checks(monkeypatch)
 
     assert tas.main(["--skip-fetch"]) == 0
     built = (env.processed / f"{tas.OUTPUT_NAME}.csv").read_bytes()
@@ -746,3 +1006,13 @@ def test_normal_run_matches_the_reference_built_from_the_pinned_snapshot(
     assert prov["notes"] == tas.PROVENANCE_NOTES
     assert reference_run.provenance["notes"] == tas.PROVENANCE_NOTES
     assert common.skipped_snapshots() == [] and reference_run.skipped == []
+
+    # Both rules had the same two candidates and both chose the later copy.
+    assert reference_run.offered == [[GENUINE, LATER]]
+    assert prov["raw_inputs"] == [f"data/raw/{tas.SOURCE}/{LATER}"]
+    assert_published_from(env, LATER)
+    # The old rule chose without reading either file. The checked selection judged both, and
+    # compared the later copy's row count with the pinned copy's (the shrink check).
+    assert reference_run.judged == {} and reference_run.compared == []
+    assert seen.judged == {LATER: (None, 1), GENUINE: (None, 1)}
+    assert seen.compared == [(1, 1)]

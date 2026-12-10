@@ -28,10 +28,19 @@ Snapshot safety (scrapers/common.py): a fetched page is checked before it is arc
 is not the register (a bot check, an error page), a register page cut short, or one whose tables
 this parser cannot read (page_problem) is never written to data/raw, and neither is a page with
 fewer than half the rows of the last good copy, unless --accept-shrink is given after checking on
-the live register that the actions were really removed. The snapshot parsed is always the newest
-usable one, so a bad file already on disk is skipped with a warning.
-Exit codes: 0 done; 1 no usable snapshot, nothing written; 3 an interrupted reparse_offline run;
-4 the fetched page was refused and the outputs were written from the last good snapshot.
+the live register that the actions were really removed. A page that cannot be fetched at all (an
+HTTP error such as 403, a robots.txt refusal, a timeout or a connection error) is handled like a
+refused page: nothing is archived and the outputs are written from the last good snapshot. The
+snapshot parsed is always the newest usable one, so a bad file already on disk is skipped with a
+warning. Unless --force is given, a fetched page identical to the last good snapshot reuses that
+file; a page identical to any other snapshot held (an older one, after an edit to the register was
+undone, or one that is not usable) is archived again as a new snapshot.
+Exit codes: 0 the page was fetched, archived (or found identical to the last good snapshot, which
+is reused) and parsed in this run, or with --skip-fetch the newest usable snapshot was parsed;
+1 no usable snapshot, nothing written; 2 a command line the argument parser rejects; 3 an
+interrupted reparse_offline run; 4 the page could not be fetched, or the fetched page was refused,
+and the outputs were written from the last good snapshot. Any other error stops the run with a
+traceback, which also gives exit status 1.
 
 Run: python3 scrapers/parse_qld_enforcement.py [--skip-fetch] [--force] [--accept-shrink]
 """
@@ -46,6 +55,7 @@ from datetime import date
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
+import httpx
 from bs4 import BeautifulSoup
 
 if __package__ in (None, ""):  # allow `python3 scrapers/parse_qld_enforcement.py`
@@ -55,6 +65,7 @@ from scrapers.common import (
     EXIT_KEPT_LAST_GOOD,
     PROJECT_ROOT,
     RAW_DIR,
+    RobotsDisallowed,
     assign_record_ids,
     ends_with_closing_html,
     ensure_person_names,
@@ -999,60 +1010,88 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         captured_at = _snapshot_meta(path).get("fetched_at", "")
     else:
-        fetched = fetch(INDEX_URL)
-        # Judged before anything is written: a page with a problem never reaches data/raw.
+        kept_note = None  # why the last good snapshot is parsed instead, for the provenance notes
         try:
-            reason, new_rows = _judge_page(fetched.text)
-        except Exception as exc:  # a page the parser cannot read is refused, not a crash
-            reason, new_rows = f"could not be parsed ({type(exc).__name__})", 0
-        last_good, last_rows, skipped = select_snapshot(snaps)
-        shrink_accepted = False
-        if reason is None:
-            shrink = shrink_problem(new_rows, last_rows if last_good is not None else None)
-            if shrink and args.accept_shrink:
-                log.warning("%s register page: %s; archived (--accept-shrink)", SOURCE, shrink)
-                shrink_accepted = True
-            elif shrink:
-                reason = shrink
-        if reason is None:
-            # A page about to be archived must also parse without an error: once archived it is
-            # the newest usable snapshot, and every --skip-fetch run (reparse_offline) would stop
-            # on it. Parsed only here, so it notes no name the output parse would not note.
-            try:
-                parse_register(fetched.text, page_url=INDEX_URL)
-            except Exception as exc:
-                reason = f"could not be parsed ({type(exc).__name__})"
-        if reason is not None:
-            log.error(
-                "%s register page: fetched page refused, not archived: %s "
-                "(HTTP %s, %d bytes, final_url %s, sha256 %s)",
-                SOURCE,
-                reason,
-                fetched.status,
-                len(fetched.content),
-                fetched.final_url,
-                fetched.sha256[:12],
+            fetched = fetch(INDEX_URL)
+        except (httpx.HTTPError, RobotsDisallowed) as exc:
+            # A robots.txt refusal, or an HTTP error (403, 5xx), a timeout or a connection error
+            # once fetch's own retries are used up. There is no page to judge or archive, so the
+            # run goes on as for a refused page. Only the class name is shown: the text of an
+            # exception can hold a URL.
+            fetched = None
+            log.error("%s register page: could not be fetched (%s)", SOURCE, type(exc).__name__)
+            kept_note = (
+                f"The register page could not be fetched in this run ({type(exc).__name__}); "
+                "the last good snapshot was used."
             )
+        last_good, last_rows, skipped = select_snapshot(snaps)
+        if fetched is not None:
+            # Judged before anything is written: a page with a problem never reaches data/raw.
+            try:
+                reason, new_rows = _judge_page(fetched.text)
+            except Exception as exc:  # a page the parser cannot read is refused, not a crash
+                reason, new_rows = f"could not be parsed ({type(exc).__name__})", 0
+            shrink_accepted = False
+            if reason is None:
+                shrink = shrink_problem(new_rows, last_rows if last_good is not None else None)
+                if shrink and args.accept_shrink:
+                    shrink_accepted = True
+                elif shrink:
+                    reason = shrink
+            if reason is None:
+                # A page about to be archived must also parse without an error: once archived it
+                # is the newest usable snapshot, and every --skip-fetch run (reparse_offline)
+                # would stop on it. Parsed only here, so it notes no name the output parse would
+                # not note.
+                try:
+                    parse_register(fetched.text, page_url=INDEX_URL)
+                except Exception as exc:
+                    reason = f"could not be parsed ({type(exc).__name__})"
+            if reason is not None:
+                log.error(
+                    "%s register page: fetched page refused, not archived: %s "
+                    "(HTTP %s, %d bytes, final_url %s, sha256 %s)",
+                    SOURCE,
+                    reason,
+                    fetched.status,
+                    len(fetched.content),
+                    fetched.final_url,
+                    fetched.sha256[:12],
+                )
+                kept_note = (
+                    f"The page fetched at {fetched.fetched_at} was refused and not archived "
+                    f"({reason}); the last good snapshot was used."
+                )
+            elif shrink_accepted:
+                # The counts only, and only once the page has passed every check: it is archived
+                # below, so this line is never followed by a refusal.
+                log.warning(
+                    "%s register page: %d rows against %d in the last good copy; "
+                    "archived (--accept-shrink)",
+                    SOURCE,
+                    new_rows,
+                    last_rows,
+                )
+        if kept_note is not None:
             if last_good is None:
                 log.error("no usable local snapshot under data/raw/%s; nothing written", SOURCE)
                 return 1
             log.warning("%s: keeping the last good snapshot %s", SOURCE, last_good.name)
-            extra_notes.append(
-                f"The page fetched at {fetched.fetched_at} was refused and not archived "
-                f"({reason}); the last good snapshot was used."
-            )
+            extra_notes.append(kept_note)
             path, outcome = last_good, EXIT_KEPT_LAST_GOOD
             captured_at = _snapshot_meta(path).get("fetched_at", "")
         else:
             skipped = []  # the fetched page is the newest copy: no newer snapshot was passed over
             path = None
             # A shrink accepted now is archived as a new snapshot, so its sidecar records it.
-            if not args.force and not shrink_accepted:
-                for snap in snaps:
-                    meta = _sidecar(snap)
-                    if meta and meta.get("sha256") == fetched.sha256:
-                        path = snap
-                if path:
+            # Only the last good snapshot is reused. A page identical to any other snapshot held
+            # (an older one, after an edit to the register was undone, or one that is not usable)
+            # is archived again: reusing that file would write these outputs from it while every
+            # --skip-fetch run (reparse_offline) parsed the newest usable snapshot instead.
+            if not args.force and not shrink_accepted and last_good is not None:
+                meta = _sidecar(last_good)
+                if meta and meta.get("sha256") == fetched.sha256:
+                    path = last_good
                     log.info("page unchanged since %s; reusing that snapshot", path.name)
             if path is None:
                 path = write_snapshot(

@@ -7,7 +7,11 @@ consent has been obtained (CLAUDE.md, Current phase); the licence text is record
 snapshot sidecar as `licence_note`. See research/2026-10-29-register-enforcement-sa-wa-tas-nt-act.md.
 
 Only HTML pages are fetched. Older PDF tables, if any, are logged and not parsed in this version.
-Pages are discovered from the historical index page (https://www.esb.sa.gov.au/historical-compliance-action).
+Year pages are found from the link text of the historical index page
+(https://www.esb.sa.gov.au/historical-compliance-action) and from sitemap.xml, the only list of
+some of them (2022 on 2026-12-09). A year page's address ends in historical-compliance-action- and
+a year label (2021, 2022-23); a listed address like one but with no year label is not asked for
+(its slug could hold anything) and is logged as an address, through the URL rule.
 
 Outputs:
 - data/raw/sa-enforcement/<stamp>-<slug>.html (+ .meta.json) for the current page, the historical
@@ -21,14 +25,36 @@ is not the page asked for (a bot check, an error page, a year address serving an
 page cut short, or one this parser cannot read (page_problem) is never written to data/raw, and
 neither is a register page with fewer than half the action entries of its last good copy, unless
 --accept-shrink is given after checking on the live register that the actions were really removed.
-The snapshot parsed for each page is always its newest usable one, so a bad file already on disk
-is skipped with a warning and named in the provenance notes. If the historical index is refused,
-the year pages its last good snapshot links to are fetched; if the copyright page is refused, the
-licence note comes from its last good snapshot.
-Exit codes: 0 done (with --skip-fetch also when a bad file was skipped); 1 no usable snapshot,
-nothing written (or the copyright, current or index page could not be fetched at all); 3 an
-interrupted reparse_offline run; 4 a fetched page was refused and the outputs were written from
-the last good snapshots.
+A good page is archived when its bytes differ from its last good copy, even if an older snapshot
+holds the same bytes. The snapshot parsed for each page is always its newest usable one, so a bad
+file already on disk, or one whose sidecar is missing or unreadable, is skipped with a warning
+and named in the provenance notes.
+A page that cannot be fetched (an HTTP error, a timeout, no connection, robots.txt) is handled
+like a refused one: its last good snapshot is parsed, and an ERROR line and a provenance note name
+the page and the class of the error, never the error's text. The copyright page, the current page
+and the index are retried twice, sitemap.xml and each year page once. Once three pages have had
+no answer at all (a timeout or a lost connection), the pages left are not asked for, and each is
+named the same way. If the historical index is refused or not fetched, the year pages its last
+good snapshot links to are fetched; if the copyright page is, the licence note comes from its last
+good snapshot; if sitemap.xml is, or lists no year page, the year pages only it lists are not
+asked for, the copies held of them are parsed, and the notes say so. A year page that cannot be
+fetched and of which no snapshot is held is left out, and the notes say that its actions are not
+in the output.
+Nothing is written to data/processed (exit 1) when no usable snapshot gives a row to parse; when
+no usable copy of the current page is held (it carries the actions in force and the summary count
+table) or, in a fetch run, of the historical index (it lists the year pages), whether that page
+was refused, could not be fetched (fetching then stops there) or was never held; or when a year
+page has snapshots on disk but no usable one, because leaving it out would drop its actions from
+the output. The copyright page holds no actions, and with --skip-fetch the index is not needed: a
+run goes on without a usable snapshot of either, and the notes name it when it was asked for in
+this run or has a snapshot on disk.
+Exit codes: 0 the outputs were written and every page asked for in this run, sitemap.xml included,
+was fetched and used (archived, or unchanged). With --skip-fetch no page is asked for, so a bad
+file skipped for an older usable one, or a copyright page or index with no usable snapshot, still
+gives 0. 1 nothing written to data/processed (the cases above); 3 an interrupted reparse_offline
+run; 4 the outputs were written from the snapshots held, and in this run a page or sitemap.xml was
+refused, could not be fetched or was not asked for, or a listed address like a year page had no
+year label.
 
 Run: python3 scrapers/parse_sa_enforcement.py [--force] [--skip-fetch] [--accept-shrink]
 """
@@ -40,6 +66,7 @@ import csv
 import json
 import re
 import sys
+import time
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -62,10 +89,11 @@ from scrapers.common import (
     RobotsDisallowed,
     assign_record_ids,
     atomic_open,
+    atomic_write_bytes,
     atomic_write_text,
     ensure_person_names,
     fetch,
-    known_hashes,
+    file_sha256,
     log,
     newest_usable,
     normalise_pr,
@@ -266,11 +294,19 @@ def discover_historical(index_html: str, sitemap_xml: str | None = None) -> list
         )
         if m:
             add(f"https://{HOST}/historical-compliance-action-{m.group(1)}")
+    for url in sitemap_addresses(sitemap_xml):
+        add(url)
+    return urls
+
+
+def sitemap_addresses(sitemap_xml: str | None) -> list[str]:
+    """The addresses on ESB's host under /historical-compliance-action that sitemap.xml lists."""
+    out: list[str] = []
     for loc in re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", sitemap_xml or ""):
         parts = urlsplit(loc)
         if parts.netloc.lower() == HOST and parts.path.startswith("/historical-compliance-action"):
-            add(f"https://{HOST}{parts.path}")
-    return urls
+            out.append(f"https://{HOST}{parts.path}")
+    return out
 
 
 def discover_pdf_links(html: str, base_url: str) -> list[str]:
@@ -314,22 +350,27 @@ def period_label_for(slug: str) -> str:
 
 def _snapshot_path(directory: Path, stamp: str, label: str) -> Path:
     directory.mkdir(parents=True, exist_ok=True)
+
+    def taken(candidate: Path) -> bool:  # a page or a sidecar left without its page
+        return candidate.exists() or Path(f"{candidate}.meta.json").exists()
+
     candidate = directory / f"{stamp}-{label}.html"
-    if not candidate.exists():
+    if not taken(candidate):
         return candidate
     seconds = common.utc_now().strftime("%S")
     candidate = directory / f"{stamp}{seconds}-{label}.html"
     n = 1
-    while candidate.exists():
+    while taken(candidate):
         candidate = directory / f"{stamp}{seconds}-{n}-{label}.html"
         n += 1
     return candidate
 
 
 def write_named_snapshot(label: str, fetched: Fetched, *, extra_meta: dict | None = None) -> Path:
-    """Like common.write_snapshot but keeps the page slug in the file name."""
+    """Like common.write_snapshot but keeps the page slug in the file name. The sidecar is written
+    first and each file whole (a temporary file renamed into place), so a run cut short leaves a
+    complete snapshot or a sidecar without its page, which is never read (snapshots_by_page)."""
     path = _snapshot_path(RAW_DIR / SOURCE, utc_stamp(), label)
-    path.write_bytes(fetched.content)
     meta = {
         "source": SOURCE,
         "url": fetched.url,
@@ -346,7 +387,8 @@ def write_named_snapshot(label: str, fetched: Fetched, *, extra_meta: dict | Non
     }
     if extra_meta:
         meta.update(extra_meta)
-    Path(f"{path}.meta.json").write_text(json.dumps(meta, indent=2) + "\n")
+    atomic_write_text(Path(f"{path}.meta.json"), json.dumps(meta, indent=2) + "\n")
+    atomic_write_bytes(path, fetched.content)
     log.info(
         "snapshot %s (%d bytes, sha256 %s)",
         path.relative_to(PROJECT_ROOT),
@@ -955,6 +997,10 @@ def parse_counts(
 # Each page is its own unit, named by its page_slug: the copyright page, the current page, the
 # historical index and each historical year page. Snapshots of one page share the slug.
 YEAR_PREFIX = "historical-compliance-action-"
+# A year page's slug ends in its year label: 2013 to 2022, then 2022-23 (every page so far). Only
+# such a slug is fetched, named in a log line or note, or printed as a period label: other text
+# after the prefix could be anything, a person's name included.
+YEAR_SLUG = re.compile(r"historical-compliance-action-\d{4}(?:-\d{2,4})?")
 
 # Why a page is not used: short fixed phrases, never page text (a page can name individuals).
 # A page that is not the page asked for (a bot check, an error page, a year address that serves
@@ -971,14 +1017,20 @@ NO_YEAR_LINKS = "register page the parser cannot read: the index links to no yea
 NO_RIGHTS_WORDING = "register page the parser cannot read: no 'All rights reserved' wording"
 NOT_READ = "not a page this collector reads"
 SIDECAR_INCOMPLETE = "snapshot sidecar has no url or fetched_at"
+SIDECAR_UNREADABLE = "snapshot sidecar missing or unreadable"
 
 # Every genuine page ends with </html> and a newline (checked on all 35 snapshots of 2026-10-29
 # and 2026-12-09). A comment after it is allowed (common.ends_with_closing_html).
 
 
+def is_year_slug(slug: str) -> bool:
+    """A historical year page: historical-compliance-action- and a year label (YEAR_SLUG)."""
+    return YEAR_SLUG.fullmatch(slug) is not None
+
+
 def is_register_page(slug: str) -> bool:
     """A page whose actions are parsed: the current page or a historical year page."""
-    return slug == CURRENT_SLUG or slug.startswith(YEAR_PREFIX)
+    return slug == CURRENT_SLUG or is_year_slug(slug)
 
 
 def is_read_page(slug: str) -> bool:
@@ -1104,14 +1156,42 @@ def _snapshot_text(snap: UsableSnapshot | None) -> str | None:
     return None if snap is None else snap.path.read_text(encoding="utf-8", errors="replace")
 
 
-def snapshots_by_page() -> dict[str, list[tuple[Path, dict]]]:
-    """Every snapshot with a readable sidecar, grouped by page slug, oldest first: by fetched_at,
-    then file name, the order in which the newest has always been chosen."""
-    pages: dict[str, list[tuple[Path, dict]]] = {}
+# A snapshot's file name: its stamp (common.utc_stamp, then seconds and a counter if the minute was
+# taken: _snapshot_path), a hyphen and the page slug.
+SNAPSHOT_NAME = re.compile(
+    r"(?P<day>\d{4}-\d{2}-\d{2})T(?P<hour>\d{2})(?P<minute>\d{2})Z"
+    r"(?:\d{2}(?:-\d+)?)?-(?P<slug>.+)\.html"
+)
+
+
+def _snapshot_order(path: Path, meta: dict | None) -> tuple[str, str]:
+    """When a snapshot was taken, as the sort key: its fetched_at, or the minute its file name
+    gives when its sidecar records none (a missing or unreadable one included)."""
+    fetched_at = meta.get("fetched_at") if meta is not None else None
+    if fetched_at:
+        return str(fetched_at), path.name
+    m = SNAPSHOT_NAME.fullmatch(path.name)
+    return (f"{m['day']}T{m['hour']}:{m['minute']}" if m else ""), path.name
+
+
+def snapshots_by_page() -> dict[str, list[tuple[Path, dict | None]]]:
+    """Every snapshot of a page, grouped by page slug, oldest first: by fetched_at, then file
+    name, the order in which the newest has always been chosen.
+
+    The slug is the one the sidecar records. A page file whose sidecar is missing, unreadable or
+    names no page (a write cut short, or damage) is still a snapshot of the page its file name
+    names, if this collector reads that page, with None for its sidecar: it is never usable, so
+    it is skipped and named, or, when it is the page's only snapshot, the page has none usable.
+    A sidecar without its page file is not a snapshot."""
+    pages: dict[str, list[tuple[Path, dict | None]]] = {}
     directory = RAW_DIR / SOURCE
     if not directory.exists():
         return pages
+    with_sidecar: set[Path] = set()
     for meta_path in sorted(directory.glob("*.html.meta.json")):
+        html_path = meta_path.with_name(meta_path.name.removesuffix(".meta.json"))
+        if not html_path.exists():
+            continue
         try:
             meta = json.loads(meta_path.read_text())
         except (OSError, ValueError):
@@ -1119,26 +1199,31 @@ def snapshots_by_page() -> dict[str, list[tuple[Path, dict]]]:
         if not isinstance(meta, dict):
             continue
         slug = meta.get("page_slug")
-        html_path = meta_path.with_name(meta_path.name.removesuffix(".meta.json"))
-        if not slug or not isinstance(slug, str) or not html_path.exists():
+        if not slug or not isinstance(slug, str):
             continue
         if slug.isdigit():
             # Snapshot taken before slugs came from the canonical link: fix the slug on read.
             slug = canonical_slug(html_path.read_text(encoding="utf-8", errors="replace")) or slug
         pages.setdefault(slug, []).append((html_path, meta))
+        with_sidecar.add(html_path)
+    for html_path in sorted(directory.glob("*.html")):
+        m = SNAPSHOT_NAME.fullmatch(html_path.name)
+        if html_path not in with_sidecar and m and is_read_page(m["slug"]):
+            pages.setdefault(m["slug"], []).append((html_path, None))
     for snaps in pages.values():
-        snaps.sort(key=lambda snap: (str(snap[1].get("fetched_at") or ""), snap[0].name))
+        snaps.sort(key=lambda snap: _snapshot_order(*snap))
     return pages
 
 
-def select_snapshot(slug: str, snaps: list[tuple[Path, dict]]) -> UsableSnapshot | None:
+def select_snapshot(slug: str, snaps: list[tuple[Path, dict | None]]) -> UsableSnapshot | None:
     """The newest usable snapshot of one page, from `snaps` (oldest first), or None.
 
-    A snapshot is usable when its sidecar names its url and fetched_at, page_problem finds
-    nothing, and its rows are not below the shrink floor of the next older snapshot of the page
-    that page_problem accepts, unless its sidecar records "shrink_accepted": true (archived with
-    --accept-shrink). common.newest_usable logs and records each newer file skipped. Nothing is
-    written, and each file is read and judged at most once."""
+    A snapshot is usable when it has a readable sidecar naming its url and fetched_at,
+    page_problem finds nothing, and its rows are not below the shrink floor of the next older
+    snapshot of the page that page_problem accepts, unless its sidecar records
+    "shrink_accepted": true (archived with --accept-shrink). common.newest_usable logs and
+    records each newer file skipped. Nothing is written, and each file is read and judged at
+    most once."""
     metas = dict(snaps)
     paths = [path for path, _ in snaps]
     judged: dict[Path, tuple[str | None, int | None]] = {}
@@ -1154,6 +1239,8 @@ def select_snapshot(slug: str, snaps: list[tuple[Path, dict]]) -> UsableSnapshot
 
     def problem(path: Path) -> str | None:
         meta = metas[path]
+        if meta is None:
+            return SIDECAR_UNREADABLE
         if not meta.get("url") or not meta.get("fetched_at"):
             return SIDECAR_INCOMPLETE
         reason, rows = judge(path)
@@ -1181,27 +1268,164 @@ def latest_snapshots() -> dict[str, UsableSnapshot | None]:
     }
 
 
+# ---------------------------------------------------------------------------
+# Fetching
+# ---------------------------------------------------------------------------
+
+SITEMAP_UNIT = "sitemap.xml"  # how sitemap.xml is named in log lines and provenance notes
+# Each attempt is one fetch(retries=0), and the retries are made here, so that a failed attempt is
+# logged with the class of its error only: common.fetch's own retry line holds the error's text,
+# which can hold an address. The copyright page, the current page and the index are retried
+# twice (fetch's default); sitemap.xml and a year page once.
+MAIN_RETRIES = 2
+YEAR_RETRIES = 1
+RETRY_WAIT_SECONDS = 2.0  # before the first retry, doubled before each later one, as in fetch
+# Once this many pages have had no answer at all (a timeout or a lost connection, after their
+# retries), the pages left are not asked for. Each attempt can wait common.TIMEOUT_SECONDS (60),
+# so asking every page of a host that does not answer would take about half an hour, past the
+# weekly job's time limit for this register; three pages take at most about ten minutes.
+NO_ANSWER_LIMIT = 3
+NOT_ASKED = "not asked, the host did not answer"  # recorded in place of an error class
+NO_YEAR_PAGE_LISTED = "lists no year page"  # why a sitemap.xml that answered is not used
+# What a run without sitemap.xml lacks: some year pages are listed there only (2022 on
+# 2026-12-09), so a page ESB adds there alone would be missed.
+SITEMAP_LEFT = (
+    "the year pages only it lists were not asked for: those held were parsed from their last "
+    "good copies, and any other is not in this output"
+)
+
+
+def _sleep(seconds: float) -> None:
+    """The wait before a page is asked for again (a function of its own, so tests can skip it)."""
+    time.sleep(seconds)
+
+
+def sitemap_lists_year_pages(sitemap_xml: str) -> bool:
+    """True when sitemap.xml lists at least one year page, as every copy read so far has. A bot
+    check or an error page served in its place lists none."""
+    return any(is_year_slug(slug_for(url)) for url in sitemap_addresses(sitemap_xml))
+
+
 def collect(
     *, force: bool, accept_shrink: bool = False
-) -> tuple[list[str], list[str], dict[str, UsableSnapshot | None], list[dict[str, str]]]:
-    """Fetch the copyright page, the current page, the historical index and every year page,
-    snapshotting new content. Returns (PDF URLs found, page URLs that could not be fetched, the
-    snapshot to parse for each page, the pages refused).
+) -> tuple[
+    list[str],
+    list[str],
+    dict[str, UsableSnapshot | None],
+    list[dict[str, str]],
+    list[dict[str, str]],
+]:
+    """Fetch the copyright page, the current page, the historical index, sitemap.xml and every
+    year page, snapshotting new content. Returns (PDF URLs found, linked addresses not asked for
+    because they are not a year page, the snapshot to parse for each page, the pages refused, the
+    pages not fetched or not asked for).
 
     Each fetched page is judged before anything is written: page_problem as the page asked for
     (a year page as the slug of its own address), then for a register page the shrink guard
     against the action entries of its last good snapshot. A page with a problem is never archived
-    and keeps its last good snapshot. A page whose shrink is accepted (--accept-shrink) is
-    archived even when unchanged, with "shrink_accepted": true in its sidecar. If the copyright
-    page is refused, the licence note comes from its last good snapshot; if the index is refused,
-    the year pages its last good snapshot links to are fetched."""
+    and keeps its last good snapshot. A good page is archived when its bytes differ from that
+    snapshot (or none is held, or with --force), and a page whose shrink is accepted
+    (--accept-shrink) even when they do not, with "shrink_accepted": true in its sidecar. A page
+    that cannot be fetched (an HTTP error, a timeout, no connection, robots.txt) keeps its last
+    good snapshot too and is recorded with the class of the error, and so is a page not asked for
+    once NO_ANSWER_LIMIT pages have had no answer; the other pages are still asked for. If the
+    copyright page is refused or not fetched, the licence note comes from its last good snapshot;
+    if the index is, the year pages its last good snapshot links to are fetched; if sitemap.xml
+    is, or lists no year page, only the index's year pages are. If the current page or the index
+    cannot be fetched and no usable copy of it is held, fetching stops there: nothing can be
+    written (blocking_pages)."""
     snaps = latest_snapshots()  # read before this run writes: the last good copy of each page
     refused: list[dict[str, str]] = []
+    unfetched: list[dict[str, str]] = []
     pdfs: list[str] = []
+    failed: list[str] = []
+    no_answer: list[str] = []  # the pages that had no answer at all, after their retries
 
-    def check(slug: str, page: Fetched) -> tuple[int | None, bool] | None:
+    def not_fetched(slug: str, error: str) -> None:
+        """Log one ERROR line for a page that could not be fetched or was not asked for, and
+        record it. Only the page's slug and the class of the error (or NOT_ASKED) are kept: an
+        error's own text can hold an address. The last good snapshot of the page stays the one
+        parsed."""
+        last = snaps.get(slug)
+        if slug == SITEMAP_UNIT:
+            outcome = "the year pages only it lists are not asked for"
+        elif last is not None:
+            outcome = "its last good snapshot is kept"
+        else:
+            outcome = "no usable copy of it is held"
+        log.error("%s %s: page not fetched (%s); %s", SOURCE, slug, error, outcome)
+        unfetched.append(
+            {"unit": slug, "error": error, "kept": last.path.name if last is not None else ""}
+        )
+
+    def get(slug: str, url: str, retries: int) -> Fetched | None:
+        """The page fetched, or None when it could not be (not_fetched has recorded it). A fetch
+        error is retried `retries` times, a robots.txt refusal never. Once NO_ANSWER_LIMIT pages
+        have had no answer at all, a page is not asked for."""
+        if len(no_answer) >= NO_ANSWER_LIMIT:
+            not_fetched(slug, NOT_ASKED)
+            return None
+        error: Exception | None = None
+        for attempt in range(retries + 1):
+            if error is not None:
+                wait = RETRY_WAIT_SECONDS * 2 ** (attempt - 1)
+                log.warning(
+                    "%s %s: fetch failed (%s), retry %d of %d in %.0fs",
+                    SOURCE,
+                    slug,
+                    type(error).__name__,
+                    attempt,
+                    retries,
+                    wait,
+                )
+                _sleep(wait)
+            try:
+                return fetch(url, retries=0)
+            except RobotsDisallowed as exc:
+                error = exc
+                break  # robots.txt is not asked again
+            except httpx.HTTPError as exc:
+                error = exc
+        if isinstance(error, httpx.TransportError):  # no answer at all, not even an error page
+            no_answer.append(slug)
+            if len(no_answer) == NO_ANSWER_LIMIT:
+                log.warning(
+                    "%s: %d pages had no answer (%s); the pages left are not asked for",
+                    SOURCE,
+                    len(no_answer),
+                    ", ".join(no_answer),
+                )
+        not_fetched(slug, type(error).__name__)
+        return None
+
+    def refuse(slug: str, page: Fetched, reason: str) -> None:
+        """Log one ERROR line for a fetched page that is not used, and record it."""
+        last = snaps.get(slug)
+        log.error(
+            "%s %s: fetched page refused, not archived: %s "
+            "(HTTP %s, %d bytes, final_url %s, sha256 %s)",
+            SOURCE,
+            slug,
+            reason,
+            page.status,
+            len(page.content),
+            page.final_url,
+            page.sha256[:12],
+        )
+        refused.append(
+            {
+                "unit": slug,
+                "reason": reason,
+                "fetched_at": page.fetched_at,
+                "kept": last.path.name if last is not None else "",
+            }
+        )
+
+    def check(slug: str, page: Fetched | None) -> tuple[int | None, bool] | None:
         """(rows, shrink accepted) when `page` may be archived as the page `slug`; None when it
-        is refused, which is logged as one ERROR line and recorded."""
+        was not fetched (get has recorded that) or is refused (refuse records that)."""
+        if page is None:
+            return None
         try:
             reason, rows = judge_page(slug, page.text)
         except Exception as exc:  # a page that cannot be judged is refused, not a crash
@@ -1224,32 +1448,18 @@ def collect(
                 reason = shrink
         if reason is None:
             return rows, shrink_accepted
-        log.error(
-            "%s %s: fetched page refused, not archived: %s "
-            "(HTTP %s, %d bytes, final_url %s, sha256 %s)",
-            SOURCE,
-            slug,
-            reason,
-            page.status,
-            len(page.content),
-            page.final_url,
-            page.sha256[:12],
-        )
-        refused.append(
-            {
-                "unit": slug,
-                "reason": reason,
-                "fetched_at": page.fetched_at,
-                "kept": last.path.name if last is not None else "",
-            }
-        )
+        refuse(slug, page, reason)
         return None
 
     def archive(
         slug: str, page: Fetched, verdict: tuple[int | None, bool], **extra: object
     ) -> None:
         rows, shrink_accepted = verdict
-        if force or shrink_accepted or page.sha256 not in known_hashes(SOURCE, base_dir=RAW_DIR):
+        last = snaps.get(slug)
+        # Unchanged means the bytes of the snapshot that would be parsed for this page, not those
+        # of any snapshot held: a page that goes back to an earlier version is archived again.
+        unchanged = last is not None and file_sha256(last.path) == page.sha256
+        if force or shrink_accepted or not unchanged:
             meta_extra: dict[str, object] = {"licence_note": licence, **extra}
             if shrink_accepted:
                 meta_extra["shrink_accepted"] = True
@@ -1259,7 +1469,7 @@ def collect(
         else:
             log.info("%s unchanged (sha256 %s), no new snapshot", slug, page.sha256[:12])
 
-    copyright_page = fetch(COPYRIGHT_URL)
+    copyright_page = get(COPYRIGHT_SLUG, COPYRIGHT_URL, MAIN_RETRIES)
     verdict = check(COPYRIGHT_SLUG, copyright_page)
     licence = licence_note_from(
         copyright_page.text if verdict is not None else _snapshot_text(snaps.get(COPYRIGHT_SLUG))
@@ -1267,23 +1477,27 @@ def collect(
     if verdict is not None:
         archive(COPYRIGHT_SLUG, copyright_page, verdict)
 
-    current = fetch(CURRENT_URL)
+    current = get(CURRENT_SLUG, CURRENT_URL, MAIN_RETRIES)
+    if current is None and snaps.get(CURRENT_SLUG) is None:
+        return pdfs, failed, snaps, refused, unfetched  # nothing can be written: stop here
     verdict = check(CURRENT_SLUG, current)
     if verdict is not None:
         archive(CURRENT_SLUG, current, verdict, table_last_updated=table_last_updated(current.text))
         pdfs.extend(discover_pdf_links(current.text, current.final_url))
 
-    index = fetch(HISTORICAL_INDEX_URL)
+    last_index = snaps.get(HISTORICAL_INDEX_SLUG)
+    index = get(HISTORICAL_INDEX_SLUG, HISTORICAL_INDEX_URL, MAIN_RETRIES)
+    if index is None and last_index is None:
+        return pdfs, failed, snaps, refused, unfetched  # nothing can be written: stop here
     verdict = check(HISTORICAL_INDEX_SLUG, index)
     if verdict is not None:
         archive(HISTORICAL_INDEX_SLUG, index, verdict)
         listing = index.text
-    elif snaps.get(HISTORICAL_INDEX_SLUG) is not None:
-        last_index = snaps[HISTORICAL_INDEX_SLUG]
+    elif last_index is not None:
         log.warning(
-            "%s historical index refused: fetching the year pages its last good snapshot %s "
-            "links to",
+            "%s historical index %s: fetching the year pages its last good snapshot %s links to",
             SOURCE,
+            "refused" if index is not None else "not fetched",
             last_index.path.name,
         )
         listing = _snapshot_text(last_index) or ""
@@ -1294,62 +1508,125 @@ def collect(
             SOURCE,
         )
         listing = ""
-    try:
-        sitemap_xml = fetch(SITEMAP_URL, retries=0).text
-    except (httpx.HTTPError, RobotsDisallowed) as exc:
-        log.warning("sitemap.xml not available (%s); using index link text only", exc)
-        sitemap_xml = None
+    # sitemap.xml is the only list of some year pages, so it is asked for like a page: if it
+    # cannot be fetched, or lists no year page, the run says so and exits 4 (main).
+    sitemap = get(SITEMAP_UNIT, SITEMAP_URL, YEAR_RETRIES)
+    sitemap_xml = None
+    if sitemap is not None:
+        if sitemap_lists_year_pages(sitemap.text):
+            sitemap_xml = sitemap.text
+        else:
+            refuse(SITEMAP_UNIT, sitemap, NO_YEAR_PAGE_LISTED)
     urls = discover_historical(listing, sitemap_xml)
     log.info("found %d historical page links", len(urls))
     seen_slugs: set[str] = set()
-    failed: list[str] = []
     for url in urls:
         # The page asked for is the slug of its own address. A year address that serves another
         # year or the index is refused by check (its canonical link names another page).
         slug = slug_for(url)
-        if not slug.startswith(YEAR_PREFIX):
-            log.warning("%s is not a historical compliance action page (%s); skipped", url, slug)
-            failed.append(url)
+        if not is_year_slug(slug):
+            failed.append(url)  # main logs it as an address, through the URL rule
             continue
         if slug in seen_slugs:
-            log.info("%s is the same page as an already fetched one (%s)", url, slug)
+            log.info("%s is the same page as one already asked for (%s)", url, slug)
             continue
-        try:
-            page = fetch(url, retries=0)
-        except (httpx.HTTPError, RobotsDisallowed) as exc:
-            log.warning("could not fetch %s: %s", url, str(exc).splitlines()[0])
-            failed.append(url)
-            continue
-        seen_slugs.add(slug)
+        seen_slugs.add(slug)  # each page is asked for once, whether or not it answers
+        page = get(slug, url, YEAR_RETRIES)
         verdict = check(slug, page)
         if verdict is not None:
             archive(slug, page, verdict, discovered_from=url)
             pdfs.extend(u for u in discover_pdf_links(page.text, page.final_url) if u not in pdfs)
-    return pdfs, failed, snaps, refused
+    return pdfs, failed, snaps, refused, unfetched
+
+
+# Why nothing may be written (blocking_pages): fixed phrases.
+NOT_FETCHED_NO_COPY = "not fetched and no usable copy of it is held"
+NONE_USABLE = "snapshots on disk but no usable one"
+NO_USABLE_COPY = "no usable copy of it is held"
+# Without a usable copy of the current page nothing is written: it carries the actions in force
+# and the summary count table. In a fetch run, nor without one of the historical index, which
+# lists the year pages to fetch. With --skip-fetch no page is fetched, so the index is not needed.
+REQUIRED_SLUGS = (CURRENT_SLUG, HISTORICAL_INDEX_SLUG)
+
+
+def blocking_pages(
+    snaps: dict[str, UsableSnapshot | None],
+    unfetched: list[dict[str, str]],
+    *,
+    fetch_run: bool = True,
+) -> dict[str, str]:
+    """{page slug: why nothing may be written}, empty when the outputs may be written.
+
+    Nothing is written without a usable copy of the current page or, in a fetch run, of the
+    historical index, whether that page was refused, could not be fetched or has no snapshot at
+    all; nor when a year page has snapshots on disk but no usable one: leaving it out would drop
+    its actions from the output. A year page with no snapshot at all does not block: one whose
+    first fetch failed or was refused is left out and named in the provenance notes."""
+    not_fetched = {u["unit"] for u in unfetched}
+    blocked: dict[str, str] = {}
+    for slug in REQUIRED_SLUGS:
+        if snaps.get(slug) is not None or (slug == HISTORICAL_INDEX_SLUG and not fetch_run):
+            continue
+        if slug in not_fetched:
+            blocked[slug] = NOT_FETCHED_NO_COPY
+        elif slug in snaps:
+            blocked[slug] = NONE_USABLE
+        else:
+            blocked[slug] = NO_USABLE_COPY
+    for slug, snap in snaps.items():
+        if snap is None and is_register_page(slug):
+            blocked.setdefault(slug, NONE_USABLE)
+    return blocked
 
 
 def safety_notes(
     snaps: dict[str, UsableSnapshot | None],
     refused: list[dict[str, str]],
     skipped: list[dict[str, str]],
+    unfetched: list[dict[str, str]] | None = None,
+    unlabelled: int = 0,
 ) -> str:
-    """Provenance notes on the pages refused this run, the snapshots skipped as unusable and the
-    pages left out, or "" when there is nothing to report. Page slugs, file names and fixed
-    reasons only, never page text."""
+    """Provenance notes on the pages refused, not fetched or not asked for in this run, the
+    linked addresses like a year page but with no year label (`unlabelled`, a count), the
+    snapshots skipped as unusable and the pages left out, or "" when there is nothing to report.
+    Page slugs, file names, fixed reasons and the class of a fetch error only, never page text,
+    an error's own text or an address."""
     notes: list[str] = []
+    unfetched = unfetched or []
     if refused:
         notes.append(
             "Fetched pages refused and not archived: "
             + "; ".join(
                 f"{r['unit']} fetched at {r['fetched_at']} ({r['reason']}), "
                 + (
-                    f"last good snapshot {r['kept']} used"
+                    SITEMAP_LEFT
+                    if r["unit"] == SITEMAP_UNIT
+                    else f"last good snapshot {r['kept']} used"
                     if r["kept"]
                     else "no usable earlier snapshot, left out"
                 )
                 for r in refused
             )
             + "."
+        )
+    for u in unfetched:
+        if u["unit"] == SITEMAP_UNIT:
+            outcome = SITEMAP_LEFT
+        elif u["kept"]:
+            outcome = "its last good copy was parsed"
+        elif is_register_page(u["unit"]):
+            outcome = "no copy of it is held, so its actions are not in this output"
+        else:  # the copyright page: without the current page or the index nothing is written
+            outcome = (
+                "no usable copy of it is held, so any snapshot archived in this run carries the "
+                "default licence note"
+            )
+        notes.append(f"Not fetched in this run: {u['unit']} ({u['error']}); {outcome}.")
+    if unlabelled:
+        notes.append(
+            f"Not asked for in this run: {unlabelled} linked address(es) like a year page but "
+            "with no year label (named in the run log, through the URL rule); any actions there "
+            "are not in this output."
         )
     # A file skipped while choosing the last good copy of a page archived by this run was not
     # passed over: that page is parsed from its new, newest snapshot.
@@ -1360,8 +1637,8 @@ def safety_notes(
             files.setdefault((s["unit"], s["file"]), f"{s['file']} ({s['reason']})")
     if files:
         notes.append("Snapshots skipped as unusable: " + "; ".join(files.values()) + ".")
-    refused_units = {r["unit"] for r in refused}
-    missing = sorted(s for s, snap in snaps.items() if snap is None and s not in refused_units)
+    reported = {r["unit"] for r in refused} | {u["unit"] for u in unfetched}
+    missing = sorted(s for s, snap in snaps.items() if snap is None and s not in reported)
     if missing:
         notes.append("Pages with no usable snapshot, left out: " + ", ".join(missing) + ".")
     return " ".join(notes)
@@ -1441,7 +1718,8 @@ def parse_all(
     snaps: dict[str, UsableSnapshot | None] | None = None,
 ) -> tuple[list[dict], list[dict], list[Path]]:
     """Parse the newest usable snapshot of each page (`snaps`, default latest_snapshots()). A
-    page with no usable snapshot (None) is left out."""
+    page with no usable snapshot (None) is left out (main stops before this when that page is a
+    register page: blocking_pages)."""
     usable = {
         slug: snap
         for slug, snap in (latest_snapshots() if snaps is None else snaps).items()
@@ -1493,25 +1771,39 @@ def main(argv: list[str] | None = None) -> int:
     pdfs: list[str] = []
     failed: list[str] = []
     refused: list[dict[str, str]] = []
+    unfetched: list[dict[str, str]] = []
     if not args.skip_fetch:
-        pdfs, failed, snaps, refused = collect(force=args.force, accept_shrink=args.accept_shrink)
+        pdfs, failed, snaps, refused, unfetched = collect(
+            force=args.force, accept_shrink=args.accept_shrink
+        )
     else:
         if args.accept_shrink:
             log.warning("--accept-shrink applies to fetched pages only; ignored with --skip-fetch")
         snaps = latest_snapshots()
     for url in failed:
-        log.warning("linked page NOT fetched (error): %s", url)
+        log.warning("linked address NOT fetched (not a year page): %s", url)
+    # An address like a year page but with no year label may be a year page ESB named some other
+    # way: it is not asked for (its slug could hold anything), but the run reports it (exit 4).
+    unlabelled = sum(1 for url in failed if slug_for(url).startswith(YEAR_PREFIX))
     for url in pdfs:
         log.info("PDF NOT fetched or parsed in this version: %s", url)
-    refused_units = {r["unit"] for r in refused}
-    for slug in sorted(s for s, snap in snaps.items() if snap is None and s not in refused_units):
+    # Fail closed before anything is parsed or written.
+    blocked = blocking_pages(snaps, unfetched, fetch_run=not args.skip_fetch)
+    for slug in sorted(blocked):
+        log.error("%s %s: %s; no output written", SOURCE, slug, blocked[slug])
+    if blocked:
+        return 1
+    reported = {r["unit"] for r in refused} | {u["unit"] for u in unfetched}
+    for slug in sorted(s for s, snap in snaps.items() if snap is None and s not in reported):
         log.error("%s %s: no usable snapshot; page left out", SOURCE, slug)
 
     action_rows, count_rows, inputs = parse_all(snaps)
     if not action_rows and not count_rows:
         log.error("no usable snapshot to parse; nothing written")
         return 1
-    extra = safety_notes(snaps, refused, skipped_snapshots()[already_skipped:])
+    extra = safety_notes(
+        snaps, refused, skipped_snapshots()[already_skipped:], unfetched, unlabelled
+    )
     dupes = mark_duplicates(action_rows)
     null_se = sum(1 for r in action_rows if r["service_approval_number"] is None)
     withheld = sum(1 for r in action_rows if r["notes"] and "provider name withheld" in r["notes"])
@@ -1532,12 +1824,15 @@ def main(argv: list[str] | None = None) -> int:
         dupes,
         len(pdfs),
     )
-    if refused:
+    if refused or unfetched or unlabelled:
         log.warning(
-            "%s: %d fetched page(s) refused (%s); outputs written from the last good snapshots",
+            "%s: %d fetched page(s) refused, %d page(s) not fetched (%s), %d linked address(es) "
+            "with no year label not asked for; outputs written from the snapshots held",
             SOURCE,
             len(refused),
-            ", ".join(r["unit"] for r in refused),
+            len(unfetched),
+            ", ".join([r["unit"] for r in refused] + [u["unit"] for u in unfetched]),
+            unlabelled,
         )
         return EXIT_KEPT_LAST_GOOD
     return 0
