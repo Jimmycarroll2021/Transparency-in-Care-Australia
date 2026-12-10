@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-10T22:47:34.247067+00:00",
+  "generated_at": "2026-12-10T23:26:19.903280+00:00",
   "denominators": {
     "providers_in_provider_abn": 1210,
     "providers_with_accepted_abn": 901,
@@ -11,8 +11,8 @@
   "business_name_overlap_flags": 17,
   "providers_named_by_overlap_flags": 22,
   "window": {
-    "start": "2024-12-10",
-    "end": "2026-12-09",
+    "start": "2024-12-11",
+    "end": "2026-12-10",
     "basis": "enforcement-by-provider.csv"
   },
   "largest_10_entity_groups": [],
