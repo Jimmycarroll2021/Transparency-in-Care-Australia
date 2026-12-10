@@ -15,6 +15,7 @@ name: refresh-site
 # A register that cannot be read this week (for example a 403) keeps its last complete snapshot;
 # the site shows each register's capture date. Register steps use continue-on-error, so a red
 # cross never shows on them: read the step log to see whether a register was actually read.
+# A failed run (join, site data, tests or commit) opens an issue, which GitHub emails to the owner.
 
 on:
   schedule:
@@ -23,6 +24,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: snapshot-acecqa # never run alongside the daily snapshot, which also commits to main
@@ -90,3 +92,11 @@ jobs:
             git pull --rebase origin main
             git push
           fi
+      - name: Open an issue if this run failed
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/issues \
+            -f title="${{ github.workflow }} failed on $(date -u +%Y-%m-%d)" \
+            -f body="The scheduled job failed, so the live site was not updated by this run. Run log: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

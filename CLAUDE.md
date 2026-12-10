@@ -43,8 +43,10 @@ candidate lists can contain individuals' names.
 
 Phase 5 (public site) started 2026-12-09: `site/`, deployed to Cloudflare Pages at transparencyincare.org
 after the owner confirmed the legal review. Corrections and right of reply: hello@transparencyincare.org.
-Cloudflare Pages publishes `main` automatically. `.github/workflows/refresh-site.yml` re-reads the
-registers, rebuilds the join and site data and commits weekly. Known gaps (2026-12-10): TAS answers
+Cloudflare Pages publishes `main` automatically. `.github/workflows/snapshot-acecqa.yml` snapshots
+the National Registers daily and, when they changed, rebuilds the join and site data (ratings at most a
+day old). `.github/workflows/refresh-site.yml` re-reads the state registers and rebuilds weekly. Either
+job opens a GitHub issue when it fails. Known gaps (2026-12-10): TAS answers
 403; CTH needs a manual browser save; 10 CTH rows need the local ABN Lookup cache. The WA register's
 paging is broken on its side, so the WA collector reads it in slices through the search form (about
 500 searches, 17 minutes) and writes only when the slices add up to the register's reported total.
