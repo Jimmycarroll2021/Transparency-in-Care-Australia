@@ -1,0 +1,16 @@
+{
+  "source": "abs-boundaries/STE_GEN",
+  "url": "https://geo.abs.gov.au/arcgis/rest/services/ASGS2021/STE/MapServer/1/query?where=1%3D1&outFields=state_code_2021%2Cstate_name_2021&returnGeometry=true&outSR=4326&geometryPrecision=4&orderByFields=objectid&resultOffset=0&resultRecordCount=2000&f=geojson&maxAllowableOffset=0.01",
+  "final_url": "https://geo.abs.gov.au/arcgis/rest/services/ASGS2021/STE/MapServer/1/query?where=1%3D1&outFields=state_code_2021%2Cstate_name_2021&returnGeometry=true&outSR=4326&geometryPrecision=4&orderByFields=objectid&resultOffset=0&resultRecordCount=2000&f=geojson&maxAllowableOffset=0.01",
+  "status": 200,
+  "fetched_at": "2026-12-08T06:33:43.152354+00:00",
+  "content_type": "application/geo+json; charset=UTF-8",
+  "last_modified": null,
+  "etag": "\"987016f2\"",
+  "bytes": 736684,
+  "sha256": "0c2c4831f502d837a8fe6f652c38a89126019f1d870d8406ba058a17fad35643",
+  "user_agent": "TransparencyInCareAustralia/0.1 (+https://github.com/Jimmycarroll2021/Transparency-in-Care-Australia; jimmisound@gmail.com)",
+  "layer": "STE_GEN",
+  "offset": 0,
+  "features": 10
+}

@@ -130,9 +130,9 @@ scrapers/             Collection scripts (Phase 2 onward)
 - Build provider groups: `python3 scrapers/build_provider_groups.py` (stage B providers to ABN, capped by `--max-calls`, default 1500; `--skip-lookup` rebuilds groups from `provider-abn.csv`)
 - Build group edges from the Modern Slavery Register: `python3 scrapers/build_msr_group_edges.py` (statement pages at least 2 s apart; raw MSR files stay in gitignored `data/raw/msr/`; `--no-fetch` rebuilds from local snapshots; `--refresh` re-snapshots pages; exit 2 leaves outputs unchanged when a page is missing)
 
-- Fetch ABS boundaries for the site map (CC BY 4.0, gitignored raw): `python3 scrapers/fetch_abs_boundaries.py`
+- Fetch ABS boundaries for the site map (CC BY 4.0; static, committed, so only needed once): `python3 scrapers/fetch_abs_boundaries.py`
 - Snapshot the StartingBlocks sitemap (links only, gitignored raw): `python3 scrapers/fetch_startingblocks_sitemap.py`
-- Build the site map data: `python3 scrapers/build_site_data.py` (writes `site/public/data/`)
+- Build the site map data: `python3 scrapers/build_site_data.py` (writes `site/public/data/`; with no sitemap snapshot it carries forward the links in `data/processed/startingblocks-links.csv`)
 - Site: `cd site && npm install && npm run dev`; static build with `npm run build` (output in `site/out/`); deploy with `npx wrangler pages deploy out --project-name transparencyincare` (Cloudflare Pages, domain transparencyincare.org)
 
 Add commands here only once the script exists.

@@ -13,7 +13,8 @@ name: refresh-site
 # - The ABN Lookup cache is local only, so 10 Commonwealth rows that need it stay unjoined here
 #   (recorded in the join report). Run reparse_offline.py locally with the cache to restore them.
 # A register that cannot be read this week (for example a 403) keeps its last complete snapshot;
-# the site shows each register's capture date.
+# the site shows each register's capture date. Register steps use continue-on-error, so a red
+# cross never shows on them: read the step log to see whether a register was actually read.
 
 on:
   schedule:
@@ -65,11 +66,12 @@ jobs:
       - name: Join enforcement onto the National Registers
         run: python3 scrapers/reparse_offline.py --allow-unrestored
 
+      # ABS boundaries are static (ASGS 2021) and committed, so they are not fetched here.
+      - name: StartingBlocks sitemap
+        continue-on-error: true # without it, last run's links are carried forward
+        run: python3 scrapers/fetch_startingblocks_sitemap.py
       - name: Site data
-        run: |
-          python3 scrapers/fetch_abs_boundaries.py
-          python3 scrapers/fetch_startingblocks_sitemap.py
-          python3 scrapers/build_site_data.py
+        run: python3 scrapers/build_site_data.py
 
       - name: Tests
         run: |
