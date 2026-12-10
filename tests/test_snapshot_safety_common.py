@@ -1,7 +1,9 @@
-"""Shared snapshot-safety helpers: newest usable snapshot, shrink guard."""
+"""Shared snapshot-safety helpers: newest usable snapshot, shrink guard, end of page."""
 
+import time
 from pathlib import Path
 
+import pytest
 from scrapers import common
 
 
@@ -61,3 +63,41 @@ def test_shrink_problem():
     assert common.shrink_problem(0, None) is None  # no previous copy
     assert common.shrink_problem(0, 3) is None  # too few to judge
     assert common.shrink_problem(5, 100, floor=0.9) is not None
+
+
+@pytest.mark.parametrize(
+    ("page", "whole"),
+    [
+        ("<html><body>x</body></html>", True),
+        ("<html><body>x</body></html>\n", True),
+        ("<HTML><BODY>x</BODY></HTML >\r\n", True),
+        ("<html>x</html>\n<!-- cache: hit -->\n<!-- 0.12 s -->\n", True),
+        # A later closing tag inside a trailing comment does not hide the real one.
+        ("<html>x</html><!-- old </html> copy -->", True),
+        ("<html><body>x</body>", False),  # cut short
+        ("<html><body>x</body></ht", False),
+        ("<html>x</html><script>late()</script>", False),
+        ("<html>x</html><!-- never closed", False),
+        ("<html>x</html><!-- a --> b -->", False),
+        ("<html>x</htmlx>", False),
+        ("", False),
+    ],
+)
+def test_ends_with_closing_html(page, whole):
+    assert common.ends_with_closing_html(page) is whole
+
+
+def test_ends_with_closing_html_is_linear_on_a_run_of_comments():
+    # The pattern this replaced took about 0.4 s at 22 comments and doubled with each one more.
+    page = "<html></html>" + "<!-- a -->" * 5000 + "x"
+    started = time.monotonic()
+    assert common.ends_with_closing_html(page) is False
+    assert common.ends_with_closing_html(page[:-1]) is True
+    assert time.monotonic() - started < 1.0
+
+
+def test_ends_with_closing_html_is_linear_on_many_closing_tags():
+    page = "<html>" + "<!--</html>" * 20000 + "-->x"
+    started = time.monotonic()
+    assert common.ends_with_closing_html(page) is False
+    assert time.monotonic() - started < 1.0

@@ -46,7 +46,14 @@ after the owner confirmed the legal review. Corrections and right of reply: hell
 Cloudflare Pages publishes `main` automatically. `.github/workflows/snapshot-acecqa.yml` snapshots
 the National Registers daily and, when they changed, rebuilds the join and site data (ratings at most a
 day old). `.github/workflows/refresh-site.yml` re-reads the state registers and rebuilds weekly. Either
-job opens a GitHub issue when it fails. Known gaps (2026-12-10): TAS answers
+job opens a GitHub issue when it fails, and the weekly job opens one issue naming any register it
+could not refresh. Every register collector checks a fetched page before archiving it. A page that
+is not the register, is cut short or cannot be parsed is never written to `data/raw/`. A page with
+under half the rows of the last good copy is refused unless rerun with `--accept-shrink` (only after
+checking the live register). In either case the collector rebuilds its outputs from the last good
+snapshot and exits 4. `--skip-fetch` parses the newest usable snapshot and skips bad ones with a
+warning and a provenance note. Tests never read `data/processed/` and pin raw inputs by file name,
+so new data cannot break them. Known gaps (2026-12-10): TAS answers
 403; CTH needs a manual browser save; 10 CTH rows need the local ABN Lookup cache. The WA register's
 paging is broken on its side, so the WA collector reads it in slices through the search form (about
 500 searches, 17 minutes) and writes only when the slices add up to the register's reported total.
@@ -127,7 +134,7 @@ scrapers/             Collection scripts (Phase 2 onward)
 - Parse NSW enforcement register: `python3 scrapers/parse_nsw_enforcement.py`
 - Join enforcement onto the National Registers spine: `python3 scrapers/reparse_offline.py` (re-parses every register offline and joins in one process, so that service names withheld by the name rule can be matched in memory). `python3 scrapers/join_enforcement.py` alone stops before writing when such names cannot be restored, or when withheld ABR business names cannot be restored from the local cache `data/raw/abr-lookup/` for the ABN entity stage; `--allow-unrestored` (on either script) writes anyway with fewer joins and records the counts in the join report
 - Parse SA enforcement register: `python3 scrapers/parse_sa_enforcement.py`
-- Parse WA enforcement register: `python3 scrapers/parse_wa_enforcement.py` (needs `pip install playwright && playwright install chromium`, or `CHROMIUM_EXECUTABLE` pointing at an installed browser; the ECRU register is a Caspio search form with no static page; takes about 17 minutes; raises `IncompleteRegister` and writes nothing if the register cannot be read in full)
+- Parse WA enforcement register: `python3 scrapers/parse_wa_enforcement.py` (needs `pip install playwright && playwright install chromium`, or `CHROMIUM_EXECUTABLE` pointing at an installed browser; the ECRU register is a Caspio search form with no static page; takes about 17 minutes; if the register cannot be read in full, nothing is written to `data/raw/` and the outputs are rebuilt from the last good snapshot with exit 4, or nothing is written and it exits 1 when no usable snapshot exists)
 - Resolve ABNs (needs ABN_LOOKUP_GUID in .env): `python3 scrapers/abn_lookup.py` (stage A: Commonwealth ABNs to `abn-details.csv`; `abn <ABN>` or `name "<name>" --state NSW` for single lookups; `--offline` uses the local cache)
 - Build provider groups: `python3 scrapers/build_provider_groups.py` (stage B providers to ABN, capped by `--max-calls`, default 1500; `--skip-lookup` rebuilds groups from `provider-abn.csv`)
 - Build group edges from the Modern Slavery Register: `python3 scrapers/build_msr_group_edges.py` (statement pages at least 2 s apart; raw MSR files stay in gitignored `data/raw/msr/`; `--no-fetch` rebuilds from local snapshots; `--refresh` re-snapshots pages; exit 2 leaves outputs unchanged when a page is missing)

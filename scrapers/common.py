@@ -323,6 +323,39 @@ def shrink_problem(
     return None
 
 
+_CLOSING_HTML_TAG = re.compile(r"</html\s*>", re.IGNORECASE)
+# A genuine page has one closing tag. A later one can sit inside a trailing comment, so the last
+# few are tried, newest first; capping the tries keeps the scan linear on a crafted page.
+_CLOSING_HTML_TRIES = 8
+
+
+def ends_with_closing_html(text: str) -> bool:
+    """True when a closing </html> tag is followed by nothing but white space and complete HTML
+    comments, so the page was not cut short.
+
+    The scan is linear on purpose. The regular expression it replaces,
+    `</html\\s*>\\s*(?:<!--.*?-->\\s*)*\\Z`, repeats a lazy comment match that can run past a `-->`.
+    A run of comments followed by any other text then backtracks exponentially, and the
+    collector would hang instead of refusing the page."""
+    ends = [m.end() for m in _CLOSING_HTML_TAG.finditer(text)]
+    return any(_only_space_and_comments(text, end) for end in reversed(ends[-_CLOSING_HTML_TRIES:]))
+
+
+def _only_space_and_comments(text: str, start: int) -> bool:
+    i = start
+    while i < len(text):
+        if text[i].isspace():
+            i += 1
+        elif text.startswith("<!--", i):
+            end = text.find("-->", i + 4)
+            if end < 0:
+                return False
+            i = end + 3
+        else:
+            return False
+    return True
+
+
 def known_hashes(source: str, *, base_dir: Path = RAW_DIR, key: str = "sha256") -> set[str]:
     """Hashes already archived for a source. `key` selects which sidecar field to read."""
     hashes: set[str] = set()
