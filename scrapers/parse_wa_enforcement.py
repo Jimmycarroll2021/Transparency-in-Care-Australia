@@ -439,18 +439,37 @@ class IncompleteRegister(RuntimeError):
     """The slices read do not add up to the total the register reports."""
 
 
+def _html_parts(obj) -> list[str]:
+    """Every string in a search response that holds HTML. The results sit in a nested
+    `reportSettings.responseText`; the top-level one is the search form."""
+    if isinstance(obj, str):
+        return [obj] if "<" in obj else []
+    if isinstance(obj, dict):
+        return [part for v in obj.values() for part in _html_parts(v)]
+    if isinstance(obj, list):
+        return [part for v in obj for part in _html_parts(v)]
+    return []
+
+
 def parse_search_response(text: str) -> tuple[int, list[str]]:
     """(total the register reports for this search, the result rows as HTML) from one search
-    response. The total is 0 when the search has no results."""
+    response. A search with no results gives (0, []). Raises IncompleteRegister when the
+    response is not one this parser understands, so a changed format is never read as empty."""
     try:
-        html_text = json.loads(text).get("responseText") or ""
-    except ValueError:
-        html_text = text
-    soup = BeautifulSoup(html_text, "html.parser")
+        payload = json.loads(text)
+    except ValueError as exc:
+        raise IncompleteRegister("WA ECRU: search response is not JSON") from exc
+    if not isinstance(payload, dict) or "responseText" not in payload:
+        raise IncompleteRegister("WA ECRU: search response has no responseText")
+    soup = BeautifulSoup("\n".join(_html_parts(payload)), "html.parser")
     table = soup.find("table", class_="cbResultSetTable")
     rows = [str(tr) for tr in table.find_all("tr") if tr.find_all("td")] if table else []
     m = _RECORDS.search(soup.get_text(" "))
-    return (int(m.group(1).replace(",", "")) if m else len(rows)), rows
+    if m:
+        return int(m.group(1).replace(",", "")), rows
+    if rows:
+        raise IncompleteRegister("WA ECRU: result rows without a reported total")
+    return 0, []
 
 
 PROVIDER_FIELD, SERVICE_FIELD = "Value2_1", "Value3_1"
@@ -552,6 +571,9 @@ async def collect_register(search, action_types: list[str], hints: Hints, last_y
     nothing partial is ever returned.
     """
     grand_total, _ = await search({})
+    if grand_total == 0:
+        # The register has held hundreds of actions since 2013: an empty answer is a fault.
+        raise IncompleteRegister("WA ECRU: the register reports no rows at all")
     rows: list[str] = []
     for year in range(FIRST_YEAR, last_year + 1):
         y = str(year)
@@ -695,6 +717,7 @@ async def fetch_all_wa_playwright() -> str:
 # deleted. Each entry names the file and why it must not be parsed.
 INCOMPLETE_SNAPSHOTS = {
     "2026-12-09T1816Z.html": "pagination failed after the Caspio markup changed: 15 of 946 rows",
+    "2026-12-10T0134Z.html": "search responses were misread as empty: 0 of 946 rows",
 }
 
 

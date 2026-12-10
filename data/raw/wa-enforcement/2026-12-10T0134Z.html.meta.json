@@ -1,0 +1,13 @@
+{
+  "source": "wa-enforcement",
+  "url": "https://www.wa.gov.au/government/document-collections/education-and-care-regulatory-unit-enforcement-actions",
+  "final_url": "https://www.wa.gov.au/government/document-collections/education-and-care-regulatory-unit-enforcement-actions",
+  "status": 200,
+  "fetched_at": "2026-12-10T01:34:02.700847+00:00",
+  "content_type": "text/html;charset=utf-8",
+  "last_modified": null,
+  "etag": null,
+  "bytes": 140,
+  "sha256": "343c094e327adfbd229a1118ce5b9c4d19e3e4e7cbd0adcedd4fffc3515d6d40",
+  "user_agent": "TransparencyInCareAustralia/0.1 (+https://github.com/Jimmycarroll2021/Transparency-in-Care-Australia; jimmisound@gmail.com)"
+}

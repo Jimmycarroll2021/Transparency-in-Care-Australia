@@ -4,7 +4,6 @@ paging stopped working in December 2026). These tests run it against a fake regi
 import asyncio
 
 import pytest
-
 from scrapers import parse_wa_enforcement as wa
 
 
@@ -152,16 +151,33 @@ def test_refuses_when_a_row_has_no_year():
 
 
 def test_parse_search_response_reads_total_and_rows():
-    html = (
+    import json
+
+    results = (
         '<nav><div>Records 1-15 of 946</div></nav><table class="cbResultSetTable">'
         + "".join(row(2025, "P", "S", "Prosecution", "6000", i) for i in range(15))
         + "</table>"
     )
+    # The live shape: the search form on top, the results nested under reportSettings.
+    live = {"responseText": "<form>search</form>", "reportSettings": {"responseText": results}}
+    total, rows = wa.parse_search_response(json.dumps(live))
+    assert total == 946 and len(rows) == 15
+    empty = {
+        "responseText": "<form>search</form>",
+        "reportSettings": {"responseText": "<p>No records found</p>"},
+    }
+    assert wa.parse_search_response(json.dumps(empty)) == (0, [])
+
+
+def test_an_unreadable_response_is_never_treated_as_empty():
     import json
 
-    total, rows = wa.parse_search_response(json.dumps({"responseText": html}))
-    assert total == 946 and len(rows) == 15
-    assert wa.parse_search_response(json.dumps({"responseText": "<p>No records found</p>"})) == (
-        0,
-        [],
-    )
+    with pytest.raises(wa.IncompleteRegister):
+        wa.parse_search_response("<html>not json</html>")
+    with pytest.raises(wa.IncompleteRegister):
+        wa.parse_search_response(json.dumps({"something": "else"}))
+
+
+def test_refuses_an_empty_register():
+    with pytest.raises(wa.IncompleteRegister):
+        collect(FakeRegister([]), wa.Hints())
