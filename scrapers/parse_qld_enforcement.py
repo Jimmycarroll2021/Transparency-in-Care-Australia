@@ -44,7 +44,7 @@ import argparse
 import json
 import re
 import sys
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
@@ -822,7 +822,11 @@ HEADER_CHANGED = (
 ROW_CELLS_MISSING = "register page the parser cannot read: a dated row has fewer than four cells"
 NO_ROWS = "register page the parser cannot read: no rows"
 DATES_UNREADABLE = "register page the parser cannot read: most rows have no date it can read"
+# A snapshot is used only with a sidecar recording when it was captured: captured_at is read from
+# it and never invented (a sidecar can be missing when a write was interrupted).
+SIDECAR_MISSING = "snapshot sidecar missing"
 SIDECAR_UNREADABLE = "snapshot sidecar could not be read"
+NO_CAPTURE_TIME = "snapshot sidecar has no capture time"
 
 BASE_NOTES = (
     "Queensland register prints no SE-/PR- numbers. Individual names are withheld "
@@ -914,25 +918,39 @@ def page_problem(html: str) -> str | None:
     return _judge_page(html)[0]
 
 
-def _snapshot_meta(path: Path) -> dict:
-    meta_path = Path(f"{path}.meta.json")
-    return json.loads(meta_path.read_text()) if meta_path.exists() else {}
-
-
-def _sidecar(path: Path) -> dict | None:
-    """A snapshot's sidecar: {} when there is none (as before), None when it cannot be read."""
-    try:
-        meta = _snapshot_meta(path)
-    except (OSError, ValueError):
+def capture_time(meta: dict) -> str | None:
+    """The sidecar's fetched_at, as written, when it is an ISO 8601 time with a zone; else None."""
+    value = meta.get("fetched_at")
+    if not isinstance(value, str):
         return None
-    return meta if isinstance(meta, dict) else None
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    return value if parsed.tzinfo is not None else None
+
+
+def _sidecar(path: Path) -> tuple[dict, str | None]:
+    """(a snapshot's sidecar, why it cannot be used or None). Reads only. A snapshot whose
+    sidecar is missing, cannot be read or records no capture time is never parsed: its rows
+    would be published with no capture date."""
+    meta_path = Path(f"{path}.meta.json")
+    if not meta_path.exists():
+        return {}, SIDECAR_MISSING
+    try:
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}, SIDECAR_UNREADABLE
+    if not isinstance(meta, dict):
+        return {}, SIDECAR_UNREADABLE
+    return meta, None if capture_time(meta) is not None else NO_CAPTURE_TIME
 
 
 def select_snapshot(candidates: list[Path]) -> tuple[Path | None, int, list[dict[str, str]]]:
     """(newest usable snapshot or None, its row count, the newer snapshots skipped as unusable).
 
     `candidates` are oldest first. A snapshot is usable when page_problem finds nothing, its
-    sidecar can be read, and its rows are not below the shrink floor of the next older snapshot
+    sidecar can be read and records a capture time with a zone, and its rows are not below the shrink floor of the next older snapshot
     that passes page_problem, unless its sidecar records "shrink_accepted": true (archived with
     --accept-shrink). Each skipped file is logged and recorded by common.newest_usable. Nothing is
     written; each file is read and judged at most once."""
@@ -950,9 +968,9 @@ def select_snapshot(candidates: list[Path]) -> tuple[Path | None, int, list[dict
         reason, rows = judge(path)
         if reason is not None:
             return reason
-        meta = _sidecar(path)
-        if meta is None:
-            return SIDECAR_UNREADABLE
+        meta, sidecar_reason = _sidecar(path)
+        if sidecar_reason is not None:
+            return sidecar_reason
         if meta.get("shrink_accepted") is True:
             return None
         for older in reversed(candidates[: candidates.index(path)]):
@@ -1040,7 +1058,7 @@ def main(argv: list[str] | None = None) -> int:
         if path is None:
             log.error("no usable local snapshot under data/raw/%s; nothing written", SOURCE)
             return 1
-        captured_at = _snapshot_meta(path).get("fetched_at", "")
+        captured_at = capture_time(_sidecar(path)[0])
     else:
         last_good, last_rows, skipped = select_snapshot(snaps)
         refusal: str | None = None
@@ -1079,7 +1097,7 @@ def main(argv: list[str] | None = None) -> int:
             log.warning("%s: keeping the last good snapshot %s", SOURCE, last_good.name)
             extra_notes.append(f"{refusal}; the last good snapshot was used.")
             path, outcome = last_good, EXIT_KEPT_LAST_GOOD
-            captured_at = _snapshot_meta(path).get("fetched_at", "")
+            captured_at = capture_time(_sidecar(path)[0])
         else:
             skipped = []  # the fetched page is the newest copy: no newer snapshot was passed over
             path = None
@@ -1087,8 +1105,8 @@ def main(argv: list[str] | None = None) -> int:
             # older file with the same bytes would give an output reparse_offline then replaces.
             # A shrink accepted now is archived as a new snapshot, so its sidecar records it.
             if not args.force and not shrink_accepted and last_good is not None:
-                meta = _sidecar(last_good)
-                if meta and meta.get("sha256") == fetched.sha256:
+                meta = _sidecar(last_good)[0]
+                if meta.get("sha256") == fetched.sha256:
                     path = last_good
                     log.info("page unchanged since %s; reusing that snapshot", path.name)
             if path is None:
@@ -1107,6 +1125,11 @@ def main(argv: list[str] | None = None) -> int:
             + "."
         )
 
+    # From the sidecar, or the fetch just made, never the time of this run. Every snapshot parsed
+    # here was selected with a capture time, so this is a guard (fail closed).
+    if captured_at is None or capture_time({"fetched_at": captured_at}) is None:
+        log.error("no capture time recorded for %s; nothing written", path.name)
+        return 1
     rel = str(path.relative_to(PROJECT_ROOT))
     rows = parse_register(
         path.read_text(encoding="utf-8", errors="replace"),

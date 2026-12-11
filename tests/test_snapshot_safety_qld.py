@@ -652,6 +652,107 @@ def test_a_snapshot_whose_sidecar_cannot_be_read_is_skipped(env):
     assert f"{newer.name} ({qld.SIDECAR_UNREADABLE})" in json.loads(env.prov.read_text())["notes"]
 
 
+def _no_sidecar(path: Path) -> None:
+    Path(f"{path}.meta.json").unlink()
+
+
+def _sidecar_edit(**changes):
+    def edit(path: Path) -> None:
+        meta_path = Path(f"{path}.meta.json")
+        meta = json.loads(meta_path.read_text())
+        for key, value in changes.items():
+            if value is None:
+                meta.pop(key)
+            else:
+                meta[key] = value
+        meta_path.write_text(json.dumps(meta))
+
+    return edit
+
+
+# A snapshot whose rows would be published with no capture date: never used.
+NO_CAPTURE = [
+    pytest.param(_no_sidecar, qld.SIDECAR_MISSING, id="no-sidecar"),
+    pytest.param(_sidecar_edit(fetched_at=None), qld.NO_CAPTURE_TIME, id="no-fetched-at"),
+    pytest.param(_sidecar_edit(fetched_at=""), qld.NO_CAPTURE_TIME, id="empty"),
+    pytest.param(
+        _sidecar_edit(fetched_at="2026-12-09T00:00:00"), qld.NO_CAPTURE_TIME, id="no-zone"
+    ),
+    pytest.param(_sidecar_edit(fetched_at="9 December 2026"), qld.NO_CAPTURE_TIME, id="not-iso"),
+    pytest.param(_sidecar_edit(fetched_at=20261209), qld.NO_CAPTURE_TIME, id="not-text"),
+]
+
+
+@pytest.mark.parametrize(("spoil", "reason"), NO_CAPTURE)
+def test_a_snapshot_with_no_capture_time_is_skipped_by_name(env, spoil, reason):
+    good = put_snapshot(env.src, "2026-12-01T0000Z", GOOD)
+    newer = put_snapshot(env.src, "2026-12-09T0000Z", register_page({"2026": 7, "2025": 4}))
+    spoil(newer)
+
+    assert qld.main(["--skip-fetch"]) == 0
+    rows = csv_rows(env.csv)
+    assert {r["source_snapshot"] for r in rows} == {rel(good)}
+    assert {r["captured_at"] for r in rows} == {"2026-12-01T00:00:00+00:00"}
+    assert f"{newer.name} ({reason})" in json.loads(env.prov.read_text())["notes"]
+    assert common.skipped_snapshots() == [
+        {"source": qld.SOURCE, "unit": "", "file": newer.name, "reason": reason}
+    ]
+
+
+@pytest.mark.parametrize(("spoil", "reason"), NO_CAPTURE)
+def test_a_refused_page_never_falls_back_to_a_snapshot_with_no_capture_time(
+    env, monkeypatch, spoil, reason
+):
+    good = put_snapshot(env.src, "2026-12-01T0000Z", GOOD)
+    newer = put_snapshot(env.src, "2026-12-09T0000Z", register_page({"2026": 7, "2025": 4}))
+    spoil(newer)
+    serve(monkeypatch, fetched(BOT_CHECK))
+
+    assert qld.main([]) == common.EXIT_KEPT_LAST_GOOD
+    rows = csv_rows(env.csv)
+    assert {r["source_snapshot"] for r in rows} == {rel(good)}
+    assert {r["captured_at"] for r in rows} == {"2026-12-01T00:00:00+00:00"}
+    assert f"{newer.name} ({reason})" in json.loads(env.prov.read_text())["notes"]
+
+
+@pytest.mark.parametrize(("spoil", "reason"), NO_CAPTURE)
+def test_with_no_snapshot_holding_a_capture_time_nothing_is_written(
+    env, monkeypatch, spoil, reason
+):
+    spoil(put_snapshot(env.src, "2026-12-09T0000Z", GOOD))
+    env.processed.mkdir(parents=True)
+    env.csv.write_text("previous good csv\n")
+    before = listing(env.src)
+
+    assert qld.main(["--skip-fetch"]) == 1
+    serve(monkeypatch, fetched(BOT_CHECK))
+    assert qld.main([]) == 1
+    assert listing(env.src) == before
+    assert env.csv.read_text() == "previous good csv\n"
+    assert not env.prov.exists()
+
+
+@pytest.mark.parametrize(("spoil", "reason"), NO_CAPTURE)
+def test_a_selected_file_with_no_capture_time_fails_closed(env, monkeypatch, spoil, reason):
+    # A guard behind the selection: were a file with no capture time ever chosen, its rows would
+    # be published with no capture date, so the run stops and writes nothing.
+    spoil(put_snapshot(env.src, "2026-12-09T0000Z", GOOD))
+    monkeypatch.setattr(qld, "newest_usable", _newest_without_judging)
+    env.processed.mkdir(parents=True)
+    env.csv.write_text("previous good csv\n")
+
+    assert qld.main(["--skip-fetch"]) == 1
+    assert env.csv.read_text() == "previous good csv\n"
+    assert not env.prov.exists()
+
+
+def test_every_pinned_snapshot_has_a_capture_time():
+    for name in PINNED:
+        meta, reason = qld._sidecar(REAL_RAW / name)
+        assert reason is None, name
+        assert qld.capture_time(meta) == meta["fetched_at"], name
+
+
 def test_with_only_bad_snapshots_the_collector_fails_closed(env, monkeypatch):
     put_snapshot(env.src, "2026-12-01T0000Z", BOT_CHECK)
     put_snapshot(env.src, "2026-12-09T0000Z", _cut_short(GOOD))

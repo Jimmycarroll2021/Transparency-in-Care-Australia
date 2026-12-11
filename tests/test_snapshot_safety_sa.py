@@ -370,6 +370,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(common, "REPARSE_MARKER", tmp_path / "data" / ".reparse-in-progress")
     monkeypatch.setattr(sa, "utc_stamp", lambda dt=None: NEW_STAMP)
     monkeypatch.setattr(sa, "fetch", _no_network)
+    monkeypatch.setattr(sa, "_pause", lambda seconds: None)  # a retry never really sleeps
     common.reset_skipped_snapshots()
     yield SimpleNamespace(
         src=src,
@@ -984,6 +985,49 @@ def test_skip_fetch_stops_when_a_page_has_snapshots_but_none_is_usable(env, capl
     assert code not in (0, common.EXIT_KEPT_LAST_GOOD)
     assert not env.processed.exists()
     assert f"{sa.SOURCE} {new_year}: no usable snapshot" in caplog.text
+
+
+def test_a_fetch_run_stops_when_a_held_page_has_no_usable_snapshot_and_is_not_listed(
+    env, monkeypatch
+):
+    # A bot check saved as a year page no listing names: its actions would be dropped silently.
+    copy_real(env.src)
+    new_year = f"{sa.YEAR_PREFIX}2023-24"
+    put(env.src, new_year, BOT_PAGE)
+    before = listing(env.src)
+    asked = serve(monkeypatch, genuine_pages())
+
+    assert sa.main([]) == 1
+
+    assert url_for(new_year) not in asked
+    assert listing(env.src) == before
+    assert not env.processed.exists()
+
+
+@pytest.mark.parametrize("held", [False, True], ids=["new page", "held, none usable"])
+@pytest.mark.parametrize("answer", ["refused", "not fetched"])
+def test_a_fetch_run_stops_when_a_listed_page_is_not_usable_and_has_no_last_good_copy(
+    env, monkeypatch, answer, held
+):
+    copy_real(env.src)
+    new_year = f"{sa.YEAR_PREFIX}2023-24"
+    if held:
+        put(env.src, new_year, BOT_PAGE)
+    before = listing(env.src)
+    pages = genuine_pages()
+    sitemap = pages[sa.SITEMAP_URL].text.replace(
+        "</urlset>", f"<url><loc>{url_for(new_year)}</loc></url></urlset>"
+    )
+    pages[sa.SITEMAP_URL] = as_fetched(sa.SITEMAP_URL, sitemap)
+    if answer == "refused":
+        pages[url_for(new_year)] = as_fetched(url_for(new_year), BOT_PAGE)
+    asked = serve(monkeypatch, pages)
+
+    assert sa.main([]) == 1
+
+    assert url_for(new_year) in asked
+    assert listing(env.src) == before
+    assert not env.processed.exists()
 
 
 def test_skip_fetch_stops_when_the_only_snapshot_of_a_page_has_no_sidecar(env):

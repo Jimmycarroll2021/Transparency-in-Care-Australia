@@ -30,8 +30,10 @@ may pass, and after three pages in a row fail nothing more is fetched this run. 
 fetched, or a held year page that neither the index nor sitemap.xml lists this run, keeps its
 last good snapshot and is named in the provenance notes.
 Exit codes: 0 every page fetched and parsed (with --skip-fetch: every page parsed, a bad file
-skipped where an older usable one exists); 1 no usable snapshot, nothing written; 2 (--skip-fetch)
-a register page has snapshots but none is usable, nothing written; 3 an interrupted
+skipped where an older usable one exists); 1 no usable snapshot, or (fetch mode) a register page
+with no usable snapshot after the run (held but none usable and none archived now, or listed but
+refused or not fetched with no last good copy), nothing written; 2 (--skip-fetch) a register page
+has snapshots but none is usable, nothing written; 3 an interrupted
 reparse_offline run; 4 a page was refused, not fetched or not listed and the outputs were written
 from the last good snapshots.
 
@@ -1676,16 +1678,21 @@ def main(argv: list[str] | None = None) -> int:
     if not action_rows and not count_rows:
         log.error("no usable snapshot to parse; nothing written")
         return 1
-    unusable = sorted(s for s, snap in snaps.items() if snap is None and is_register_page(s))
-    if args.skip_fetch and unusable:
-        # A register page has snapshots but none is usable: writing would drop its actions
-        # silently, so nothing is written and the previous outputs stay.
+    # A register page with no usable snapshot after this run: it has snapshots but none is usable
+    # and none was archived now (listed this run or not), or it was listed but refused or not
+    # fetched with no last good copy. Writing would drop its actions, so nothing is written and
+    # the previous outputs stay.
+    unusable = sorted(
+        {s for s, snap in snaps.items() if snap is None and is_register_page(s)}
+        | {u for u in reported if is_register_page(u) and snaps.get(u) is None}
+    )
+    if unusable:
         log.error(
-            "%s: register page(s) with snapshots but none usable (%s); nothing written",
+            "%s: register page(s) with no usable snapshot (%s); nothing written",
             SOURCE,
             ", ".join(unusable),
         )
-        return 2
+        return 2 if args.skip_fetch else 1
     extra = safety_notes(
         snaps,
         run.refused,
