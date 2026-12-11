@@ -25,3 +25,7 @@ One list, ordered by risk reduced. Nothing here blocks other work.
 6. **Old settings rules (1 min).** `.claude/settings.json` still has earlier `ask` rules (git
    push, pip install, npm install) and `defaultMode`. They do nothing in bypass mode. Say "remove
    them" if you want them gone.
+7. **Victoria: pages the regulator removes (2 min).** When Victoria's index stops listing a page
+   we hold, the site keeps showing its actions and only the provenance file says so. South
+   Australia raises it in the weekly issue instead. Reply "VIC flag" to have Victoria raised each
+   week too, or "VIC quiet" to keep it as it is.

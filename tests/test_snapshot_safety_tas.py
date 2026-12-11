@@ -561,21 +561,97 @@ def test_accept_shrink_changes_nothing_when_the_page_did_not_shrink(env, monkeyp
     assert "shrink_accepted" not in json.loads((env.src / f"{WRITTEN}.meta.json").read_text())
 
 
-def test_an_unreachable_register_still_exits_2_and_writes_nothing(env, monkeypatch):
-    copy_genuine(env.src)
-    out, prov = seed_outputs(env)
+ROBOTS_URL = "https://educationandcare.tas.gov.au/robots.txt"
 
-    def forbidden(url, **kwargs):
+# How the host can answer: (robots.txt status, robots.txt body, the register page's answer), where
+# the page's answer is an HTTP status or an exception the request raises.
+FETCH_FAILURES = {
+    "HTTP 403": (404, "", 403, f"{tas.FETCH_FAILED}: HTTP 403"),
+    "HTTP 503": (404, "", 503, f"{tas.FETCH_FAILED}: HTTP 503"),
+    "robots.txt disallows the page": (
+        200,
+        "User-agent: *\n\nDisallow: /families-and-communities/\n",
+        None,
+        f"{tas.FETCH_FAILED}: robots.txt disallows it",
+    ),
+    "robots.txt answers 5xx": (503, "", None, f"{tas.FETCH_FAILED}: robots.txt disallows it"),
+    "connection fails": (404, "", httpx.ConnectError, f"{tas.FETCH_FAILED} (ConnectError)"),
+    "read times out": (404, "", httpx.ReadTimeout, f"{tas.FETCH_FAILED} (ReadTimeout)"),
+}
+
+
+def host_answers(monkeypatch, robots_status: int, robots_body: str, page) -> list[str]:
+    """The real common.fetch, with the host's answers stubbed (no network, no sleeping). Returns
+    the list of addresses requested, filled in as the run goes."""
+    requested: list[str] = []
+
+    def get(url, **kwargs):
+        requested.append(url)
         request = httpx.Request("GET", url)
-        raise httpx.HTTPStatusError(
-            "403", request=request, response=httpx.Response(403, request=request)
-        )
+        if url == ROBOTS_URL:
+            return httpx.Response(robots_status, text=robots_body, request=request)
+        assert url == tas.INDEX_URL, url
+        if isinstance(page, int):
+            return httpx.Response(page, text=PAGE_TEXT, request=request)
+        raise page("synthetic failure", request=request)
 
-    monkeypatch.setattr(tas, "fetch", forbidden)
-    assert tas.main([]) == 2
-    assert data_files(env.src) == [GENUINE]
+    monkeypatch.setattr(tas, "fetch", common.fetch)
+    monkeypatch.setattr(common, "_robots", {})
+    monkeypatch.setattr(common, "_crawl_delay", {})
+    monkeypatch.setattr(common, "_last_request_at", {})
+    monkeypatch.setattr(common.httpx, "get", get)
+    monkeypatch.setattr(common.time, "sleep", lambda seconds: None)
+    return requested
+
+
+@pytest.mark.parametrize("kind", FETCH_FAILURES)
+def test_a_register_that_cannot_be_fetched_keeps_the_last_good_snapshot(
+    env, monkeypatch, caplog, kind
+):
+    # TAS answered 403 to the collector from 10 Dec 2026: the outputs must still be rebuilt from
+    # the last good snapshot, and the run reported with exit 4, like a refused page.
+    robots_status, robots_body, page, reason = FETCH_FAILURES[kind]
+    copy_genuine(env.src)
+    put(env.src, PLANTED, challenge_page())  # a bad newer file is still skipped
+    requested = host_answers(monkeypatch, robots_status, robots_body, page)
+
+    with caplog.at_level(logging.INFO, logger="scrapers"):
+        assert tas.main([]) == common.EXIT_KEPT_LAST_GOOD
+
+    assert data_files(env.src) == [GENUINE, PLANTED]  # nothing written to data/raw
+    assert_published_from(env, GENUINE)
+    notes = provenance(env)["notes"]
+    assert f"Register not fetched, nothing archived ({reason}); " in notes
+    assert f"last good snapshot {GENUINE} used." in notes
+    assert f"newer unusable snapshots skipped: {PLANTED} (" in notes
+    assert reason in caplog.text
+    assert PAGE_TEXT not in caplog.text and PAGE_TEXT not in notes
+    if page is None:  # robots.txt said no: the register page itself is never asked for
+        assert requested == [ROBOTS_URL]
+
+
+@pytest.mark.parametrize("kind", ["HTTP 403", "robots.txt disallows the page"])
+def test_a_register_that_cannot_be_fetched_with_no_usable_snapshot_writes_nothing(
+    env, monkeypatch, kind
+):
+    robots_status, robots_body, page, _ = FETCH_FAILURES[kind]
+    put(env.src, PLANTED, challenge_page())
+    out, prov = seed_outputs(env)
+    host_answers(monkeypatch, robots_status, robots_body, page)
+
+    code = tas.main([])
+    assert code not in (0, common.EXIT_KEPT_LAST_GOOD)
+    assert data_files(env.src) == [PLANTED]
     assert out.read_text() == "previous good csv\n"
     assert prov.read_text() == '{"previous": "good provenance"}\n'
+
+
+def test_a_register_that_cannot_be_fetched_with_no_snapshot_at_all_writes_nothing(env, monkeypatch):
+    host_answers(monkeypatch, 404, "", 403)
+    code = tas.main([])
+    assert code not in (0, common.EXIT_KEPT_LAST_GOOD)
+    assert data_files(env.src) == []
+    assert not env.processed.exists()
 
 
 # ---- --skip-fetch -----------------------------------------------------------------------------
@@ -634,8 +710,69 @@ def test_a_file_with_an_unreadable_sidecar_is_skipped(env):
     Path(f"{newer}.meta.json").write_text("{not json", encoding="utf-8")
 
     assert tas.main(["--skip-fetch"]) == 0
-    assert f"{PLANTED} (could not be parsed (JSONDecodeError))" in provenance(env)["notes"]
+    assert f"{PLANTED} ({tas.SIDECAR_UNREADABLE})" in provenance(env)["notes"]
     assert_published_from(env, GENUINE)
+
+
+# A snapshot's captured_at comes from its sidecar. Without a capture time there, the rows would be
+# published with no capture date: such a file is skipped, never parsed.
+SIDECARS = {
+    "missing": (None, "SIDECAR_MISSING"),
+    "not an object": ("[]", "SIDECAR_UNREADABLE"),
+    "no fetched_at": ({"status": 200}, "NO_CAPTURE_TIME"),
+    "empty fetched_at": ({"status": 200, "fetched_at": ""}, "NO_CAPTURE_TIME"),
+    "fetched_at not a time": ({"status": 200, "fetched_at": "last week"}, "NO_CAPTURE_TIME"),
+    "fetched_at with no zone": (
+        {"status": 200, "fetched_at": "2099-01-01T03:00:00"},
+        "NO_CAPTURE_TIME",
+    ),
+}
+
+
+def plant_with_sidecar(src: Path, name: str, html: str, sidecar) -> Path:
+    path = src / name
+    path.write_text(html, encoding="utf-8")
+    if sidecar is not None:
+        text = sidecar if isinstance(sidecar, str) else json.dumps(sidecar)
+        Path(f"{path}.meta.json").write_text(text, encoding="utf-8")
+    return path
+
+
+@pytest.mark.parametrize("kind", SIDECARS)
+def test_a_file_whose_sidecar_records_no_capture_time_is_skipped(env, kind):
+    sidecar, reason_name = SIDECARS[kind]
+    reason = getattr(tas, reason_name)
+    copy_genuine(env.src)
+    plant_with_sidecar(env.src, PLANTED, genuine_html(), sidecar)
+
+    assert tas.main(["--skip-fetch"]) == 0
+    assert_published_from(env, GENUINE)
+    assert all(row["captured_at"] for row in published(env))
+    assert f"{PLANTED} ({reason})" in provenance(env)["notes"]
+    assert common.skipped_snapshots() == [
+        {"source": tas.SOURCE, "unit": tas.UNIT, "file": PLANTED, "reason": reason}
+    ]
+
+
+def test_a_file_whose_sidecar_records_no_capture_time_is_not_the_fallback(env, monkeypatch):
+    # A fetched page refused: the fallback skips the timeless file for the older genuine one.
+    copy_genuine(env.src)
+    plant_with_sidecar(env.src, PLANTED, genuine_html(), None)
+    serve(monkeypatch, challenge_page())
+
+    assert tas.main([]) == common.EXIT_KEPT_LAST_GOOD
+    assert_published_from(env, GENUINE)
+    assert f"{PLANTED} ({tas.SIDECAR_MISSING})" in provenance(env)["notes"]
+
+
+def test_only_files_with_no_capture_time_fail_closed(env):
+    plant_with_sidecar(env.src, OLDER_PLANTED, genuine_html(), None)
+    plant_with_sidecar(env.src, PLANTED, genuine_html(), {"status": 200})
+    out, prov = seed_outputs(env)
+
+    assert tas.main(["--skip-fetch"]) == 1
+    assert out.read_text() == "previous good csv\n"
+    assert prov.read_text() == '{"previous": "good provenance"}\n'
 
 
 # ---- failing closed ---------------------------------------------------------------------------

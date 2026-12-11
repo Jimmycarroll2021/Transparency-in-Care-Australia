@@ -30,8 +30,10 @@ this parser cannot read (page_problem) is never written to data/raw, and neither
 fewer than half the rows of the last good copy, unless --accept-shrink is given after checking on
 the live register that the actions were really removed. The snapshot parsed is always the newest
 usable one, so a bad file already on disk is skipped with a warning.
-Exit codes: 0 done; 1 no usable snapshot, nothing written; 3 an interrupted reparse_offline run;
-4 the fetched page was refused and the outputs were written from the last good snapshot.
+A page that cannot be fetched (an HTTP error, no answer, robots.txt) is handled like a refused one.
+Exit codes: 0 the page was fetched and parsed, or --skip-fetch parsed a usable snapshot; 1 no
+usable snapshot, nothing written; 3 an interrupted reparse_offline run; 4 the page was refused or
+could not be fetched, and the outputs were written from the last good snapshot.
 
 Run: python3 scrapers/parse_qld_enforcement.py [--skip-fetch] [--force] [--accept-shrink]
 """
@@ -42,10 +44,11 @@ import argparse
 import json
 import re
 import sys
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
+import httpx
 from bs4 import BeautifulSoup
 
 if __package__ in (None, ""):  # allow `python3 scrapers/parse_qld_enforcement.py`
@@ -55,6 +58,7 @@ from scrapers.common import (
     EXIT_KEPT_LAST_GOOD,
     PROJECT_ROOT,
     RAW_DIR,
+    RobotsDisallowed,
     assign_record_ids,
     ends_with_closing_html,
     ensure_person_names,
@@ -69,6 +73,7 @@ from scrapers.common import (
     refuse_if_reparse_incomplete,
     shrink_problem,
     skipped_snapshots,
+    utc_now,
     withhold_free_text,
     withhold_prose_naming_people,
     write_processed,
@@ -817,7 +822,11 @@ HEADER_CHANGED = (
 ROW_CELLS_MISSING = "register page the parser cannot read: a dated row has fewer than four cells"
 NO_ROWS = "register page the parser cannot read: no rows"
 DATES_UNREADABLE = "register page the parser cannot read: most rows have no date it can read"
+# A snapshot is used only with a sidecar recording when it was captured: captured_at is read from
+# it and never invented (a sidecar can be missing when a write was interrupted).
+SIDECAR_MISSING = "snapshot sidecar missing"
 SIDECAR_UNREADABLE = "snapshot sidecar could not be read"
+NO_CAPTURE_TIME = "snapshot sidecar has no capture time"
 
 BASE_NOTES = (
     "Queensland register prints no SE-/PR- numbers. Individual names are withheld "
@@ -909,25 +918,39 @@ def page_problem(html: str) -> str | None:
     return _judge_page(html)[0]
 
 
-def _snapshot_meta(path: Path) -> dict:
-    meta_path = Path(f"{path}.meta.json")
-    return json.loads(meta_path.read_text()) if meta_path.exists() else {}
-
-
-def _sidecar(path: Path) -> dict | None:
-    """A snapshot's sidecar: {} when there is none (as before), None when it cannot be read."""
-    try:
-        meta = _snapshot_meta(path)
-    except (OSError, ValueError):
+def capture_time(meta: dict) -> str | None:
+    """The sidecar's fetched_at, as written, when it is an ISO 8601 time with a zone; else None."""
+    value = meta.get("fetched_at")
+    if not isinstance(value, str):
         return None
-    return meta if isinstance(meta, dict) else None
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    return value if parsed.tzinfo is not None else None
+
+
+def _sidecar(path: Path) -> tuple[dict, str | None]:
+    """(a snapshot's sidecar, why it cannot be used or None). Reads only. A snapshot whose
+    sidecar is missing, cannot be read or records no capture time is never parsed: its rows
+    would be published with no capture date."""
+    meta_path = Path(f"{path}.meta.json")
+    if not meta_path.exists():
+        return {}, SIDECAR_MISSING
+    try:
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}, SIDECAR_UNREADABLE
+    if not isinstance(meta, dict):
+        return {}, SIDECAR_UNREADABLE
+    return meta, None if capture_time(meta) is not None else NO_CAPTURE_TIME
 
 
 def select_snapshot(candidates: list[Path]) -> tuple[Path | None, int, list[dict[str, str]]]:
     """(newest usable snapshot or None, its row count, the newer snapshots skipped as unusable).
 
     `candidates` are oldest first. A snapshot is usable when page_problem finds nothing, its
-    sidecar can be read, and its rows are not below the shrink floor of the next older snapshot
+    sidecar can be read and records a capture time with a zone, and its rows are not below the shrink floor of the next older snapshot
     that passes page_problem, unless its sidecar records "shrink_accepted": true (archived with
     --accept-shrink). Each skipped file is logged and recorded by common.newest_usable. Nothing is
     written; each file is read and judged at most once."""
@@ -945,9 +968,9 @@ def select_snapshot(candidates: list[Path]) -> tuple[Path | None, int, list[dict
         reason, rows = judge(path)
         if reason is not None:
             return reason
-        meta = _sidecar(path)
-        if meta is None:
-            return SIDECAR_UNREADABLE
+        meta, sidecar_reason = _sidecar(path)
+        if sidecar_reason is not None:
+            return sidecar_reason
         if meta.get("shrink_accepted") is True:
             return None
         for older in reversed(candidates[: candidates.index(path)]):
@@ -965,6 +988,44 @@ def select_snapshot(candidates: list[Path]) -> tuple[Path | None, int, list[dict
 # ---------------------------------------------------------------------------
 # Snapshot and run
 # ---------------------------------------------------------------------------
+
+
+# Why a page was not fetched: fixed phrases (an exception's own text can carry the address).
+ROBOTS_DISALLOWED = "robots.txt disallows it"
+
+
+def fetch_failure(exc: Exception) -> str:
+    """A fixed phrase for a failed fetch: the HTTP status, robots.txt, or the error's type."""
+    if isinstance(exc, httpx.HTTPStatusError):
+        return f"HTTP {exc.response.status_code}"
+    if isinstance(exc, RobotsDisallowed):
+        return ROBOTS_DISALLOWED
+    if isinstance(exc, httpx.TransportError):
+        return f"no answer ({type(exc).__name__})"
+    return f"request failed ({type(exc).__name__})"
+
+
+def _admit(fetched, last_rows: int | None, accept_shrink: bool) -> tuple[str | None, bool]:
+    """(why the fetched page is refused or None, whether a shrink was accepted). Writes nothing."""
+    try:
+        reason, new_rows = _judge_page(fetched.text)
+    except Exception as exc:  # a page the parser cannot read is refused, not a crash
+        return f"could not be parsed ({type(exc).__name__})", False
+    if reason is not None:
+        return reason, False
+    shrink = shrink_problem(new_rows, last_rows)
+    if shrink and not accept_shrink:
+        return shrink, False
+    if shrink:
+        log.warning("%s register page: %s; archived (--accept-shrink)", SOURCE, shrink)
+    # A page about to be archived must also parse without an error: once archived it is the
+    # newest usable snapshot, and every --skip-fetch run (reparse_offline) would stop on it.
+    # Parsed only here, so it notes no name the output parse would not note.
+    try:
+        parse_register(fetched.text, page_url=INDEX_URL)
+    except Exception as exc:
+        return f"could not be parsed ({type(exc).__name__})", False
+    return None, bool(shrink)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -997,62 +1058,56 @@ def main(argv: list[str] | None = None) -> int:
         if path is None:
             log.error("no usable local snapshot under data/raw/%s; nothing written", SOURCE)
             return 1
-        captured_at = _snapshot_meta(path).get("fetched_at", "")
+        captured_at = capture_time(_sidecar(path)[0])
     else:
-        fetched = fetch(INDEX_URL)
-        # Judged before anything is written: a page with a problem never reaches data/raw.
-        try:
-            reason, new_rows = _judge_page(fetched.text)
-        except Exception as exc:  # a page the parser cannot read is refused, not a crash
-            reason, new_rows = f"could not be parsed ({type(exc).__name__})", 0
         last_good, last_rows, skipped = select_snapshot(snaps)
+        refusal: str | None = None
         shrink_accepted = False
-        if reason is None:
-            shrink = shrink_problem(new_rows, last_rows if last_good is not None else None)
-            if shrink and args.accept_shrink:
-                log.warning("%s register page: %s; archived (--accept-shrink)", SOURCE, shrink)
-                shrink_accepted = True
-            elif shrink:
-                reason = shrink
-        if reason is None:
-            # A page about to be archived must also parse without an error: once archived it is
-            # the newest usable snapshot, and every --skip-fetch run (reparse_offline) would stop
-            # on it. Parsed only here, so it notes no name the output parse would not note.
-            try:
-                parse_register(fetched.text, page_url=INDEX_URL)
-            except Exception as exc:
-                reason = f"could not be parsed ({type(exc).__name__})"
-        if reason is not None:
-            log.error(
-                "%s register page: fetched page refused, not archived: %s "
-                "(HTTP %s, %d bytes, final_url %s, sha256 %s)",
-                SOURCE,
-                reason,
-                fetched.status,
-                len(fetched.content),
-                fetched.final_url,
-                fetched.sha256[:12],
+        tried_at = utc_now().isoformat()
+        try:
+            fetched = fetch(INDEX_URL)
+        except (httpx.HTTPError, RobotsDisallowed) as exc:
+            # fetch has already retried. Like a refused page, this keeps the last good snapshot.
+            failure = fetch_failure(exc)
+            log.error("%s register page: not fetched: %s", SOURCE, failure)
+            refusal = f"The page tried at {tried_at} was not fetched ({failure})"
+        else:
+            reason, shrink_accepted = _admit(
+                fetched, last_rows if last_good is not None else None, args.accept_shrink
             )
+            if reason is not None:
+                log.error(
+                    "%s register page: fetched page refused, not archived: %s "
+                    "(HTTP %s, %d bytes, final_url %s, sha256 %s)",
+                    SOURCE,
+                    reason,
+                    fetched.status,
+                    len(fetched.content),
+                    fetched.final_url,
+                    fetched.sha256[:12],
+                )
+                refusal = (
+                    f"The page fetched at {fetched.fetched_at} was refused and not archived "
+                    f"({reason})"
+                )
+        if refusal is not None:
             if last_good is None:
                 log.error("no usable local snapshot under data/raw/%s; nothing written", SOURCE)
                 return 1
             log.warning("%s: keeping the last good snapshot %s", SOURCE, last_good.name)
-            extra_notes.append(
-                f"The page fetched at {fetched.fetched_at} was refused and not archived "
-                f"({reason}); the last good snapshot was used."
-            )
+            extra_notes.append(f"{refusal}; the last good snapshot was used.")
             path, outcome = last_good, EXIT_KEPT_LAST_GOOD
-            captured_at = _snapshot_meta(path).get("fetched_at", "")
+            captured_at = capture_time(_sidecar(path)[0])
         else:
             skipped = []  # the fetched page is the newest copy: no newer snapshot was passed over
             path = None
+            # Only the last good snapshot is reused: it is the copy --skip-fetch parses, so an
+            # older file with the same bytes would give an output reparse_offline then replaces.
             # A shrink accepted now is archived as a new snapshot, so its sidecar records it.
-            if not args.force and not shrink_accepted:
-                for snap in snaps:
-                    meta = _sidecar(snap)
-                    if meta and meta.get("sha256") == fetched.sha256:
-                        path = snap
-                if path:
+            if not args.force and not shrink_accepted and last_good is not None:
+                meta = _sidecar(last_good)[0]
+                if meta.get("sha256") == fetched.sha256:
+                    path = last_good
                     log.info("page unchanged since %s; reusing that snapshot", path.name)
             if path is None:
                 path = write_snapshot(
@@ -1070,6 +1125,11 @@ def main(argv: list[str] | None = None) -> int:
             + "."
         )
 
+    # From the sidecar, or the fetch just made, never the time of this run. Every snapshot parsed
+    # here was selected with a capture time, so this is a guard (fail closed).
+    if captured_at is None or capture_time({"fetched_at": captured_at}) is None:
+        log.error("no capture time recorded for %s; nothing written", path.name)
+        return 1
     rel = str(path.relative_to(PROJECT_ROOT))
     rows = parse_register(
         path.read_text(encoding="utf-8", errors="replace"),
