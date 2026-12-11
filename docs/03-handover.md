@@ -122,7 +122,7 @@ with `ABN_LOOKUP_GUID`, which the owner will provide: run `scrapers/abn_lookup.p
 | Commonwealth | Save both register pages from a **browser** (education.gov.au drops scripts), then run `parse_cth_ccs_enforcement.py --current-file F --past-file G` | No. Manual by design. |
 | ABN Lookup | `abn_lookup.py` and `build_provider_groups.py`. They need `ABN_LOOKUP_GUID` in `.env` | No |
 
-**Secrets:** the ABN Lookup GUID is in the ABR email to jimmisound@gmail.com (registration
+**Secrets:** the ABN Lookup GUID is in the ABR email to the owner's personal address (registration
 reference ABNL33777). Put it in a local `.env` as `ABN_LOOKUP_GUID=...`. `.env` is gitignored;
 never commit it, log it or paste it into a chat. The raw ABR response cache
 (`data/raw/abr-lookup/`) is gitignored and was not carried over, so re-running stage B costs API
