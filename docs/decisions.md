@@ -2,6 +2,20 @@
 
 Newest first. One entry per decision: what, why, and what it rests on.
 
+## 2026-12-11: Collector round two merged (#26)
+
+- **What.** QLD, VIC, SA, TAS and Commonwealth collectors now fail closed on fetch errors,
+  snapshots with no capture time, and pages left with no usable copy.
+- **Evidence.** Full suite 1441 passed; an offline rebuild gives data tables identical to main's;
+  an independent reviewer rejected the first version (SA could report success on an incomplete
+  read), the gap was fixed, and the second review approved.
+- **Gates.** No site file or public sentence changed, so the browser, link and sentence checks had
+  nothing to check. The live site is checked after the deploy.
+- **Left open.** A page a listing no longer names gives exit 0 for VIC and exit 4 for SA. That is a
+  product choice, listed in NEEDS_JIMMY.md.
+- **Effect on the jobs.** TAS and the Commonwealth now exit 4 where they exited 2; the weekly
+  health issue treats both as not refreshed, so its list does not change.
+
 ## 2026-12-11: Operating mode and hard stops installed
 
 - **What.** CLAUDE.md gained the "Operating mode" section. `.claude/hooks/hard-stops.sh` is a
