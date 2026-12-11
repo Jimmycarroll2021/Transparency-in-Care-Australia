@@ -11,7 +11,7 @@ Mission: Show, in one place and without judgement of our own, what Australian re
 
 LIVE SITE: merging to main deploys to transparencyincare.org. Treat every merge as a release.
 
-STATUS FIRST: before any work, read PROGRESS.md, NEEDS_JIMMY.md, open PRs, CI and the last deploy. Plan from that.
+STATUS FIRST: before any work, read BOARD.md, NEEDS_JIMMY.md, open PRs, CI and the last deploy. Plan from that.
 
 ACCURACY: every claim about a named organisation links to a cited official or public source. Anything unverified is labelled as unverified on the page, or not published. Tone stays neutral; no judgements of our own.
 
@@ -25,7 +25,16 @@ HARD STOPS (log in NEEDS_JIMMY.md, keep working on everything else): spending mo
 
 NEEDS_JIMMY.md: one list, exact steps and minutes for each, ordered by risk reduced. Max 7 items.
 
-STATUS BLOCK at the top of PROGRESS.md, 5 lines, always current: what's live and the last deploy, gates passing, what's merged, what's waiting on me, the one next thing.
+STATUS BLOCK at the top of BOARD.md, 5 lines, always current: what's live and the last deploy, gates passing, what's merged, what's waiting on me, the one next thing. BOARD.md is the only status file: below the block it holds the register freshness table, the three tracks and a short log. Update it in the same change as the work.
+
+RELEASE (every PR to main): CI green with no unexplained skips; one independent reviewer agent passes it with the checklist for the paths touched (below); for a site or site-data change, a preview audit (phone 390x844 and desktop, a service with actions and one without) with the preview link and a 5-line summary; then Jim merges. A failing-first test is the acceptance criterion.
+
+REVIEW CHECKLISTS, by path touched:
+- `scrapers/join_enforcement.py`, `scrapers/common.py`: no person's name leaks; no change to what counts as a match without Jim (NEEDS_JIMMY.md); check for false joins to named providers.
+- `scrapers/parse_*.py`, `scrapers/snapshot_*.py`, `data/raw/`: raw snapshots never edited; licence and robots rules honoured; sidecars byte-stable; nothing staged from `data/raw/abr-lookup/` or `data/evidence/private/`.
+- `site/src/`: the sacred flows hold (search; service record; each action's type, date and regulator link; rating with attribution; the not-evidence-of-safety and capture-date wording; the corrections address); no risk scores or rankings.
+- `.github/`: `--accept-shrink` stays manual; a rebuild never drops rows silently; the failure issues still open and close.
+- `scrapers/abn_lookup.py`, `scrapers/build_provider_groups.py`, `scrapers/build_msr_group_edges.py`: entity-level links only; no individual's name from the ABR cache; method attributed.
 
 Enforcement: `.claude/hooks/hard-stops.sh` is a PreToolUse hook on Bash. It blocks only a manual Pages
 deploy to the production branch, making a repository public, `git push --force` and history rewrites,

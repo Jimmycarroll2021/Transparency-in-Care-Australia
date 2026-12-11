@@ -2,6 +2,17 @@
 
 Newest first. One entry per decision: what, why, and what it rests on.
 
+## 2026-12-12: One board; release definition and review checklists
+
+- **What.** `BOARD.md` replaces `PROGRESS.md` as the only status file: the 5-line status block, a
+  register freshness table, three tracks (trust and site, media launch, graph and gaps) and a log.
+  `NEEDS_JIMMY.md` is rewritten to the current seven owner items. `CLAUDE.md` gains the release
+  definition and the review checklists by path touched.
+- **Why.** Status was spread over `PROGRESS.md`, a local board, a kanban page and GitHub issues.
+  The owner asked for one place. The risk that matters is a wrong record against a named
+  provider, so Track 1 (trust and site) gates any media pitch.
+- **Merges.** The owner merges every PR to `main`.
+
 ## 2026-12-11: Collector round two merged (#26)
 
 - **What.** QLD, VIC, SA, TAS and Commonwealth collectors now fail closed on fetch errors,
