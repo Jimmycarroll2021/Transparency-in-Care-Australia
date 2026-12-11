@@ -148,3 +148,13 @@ export const fmtDate = (iso: string | null) => {
   const d = new Date(`${iso}T00:00:00`);
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
 };
+
+/** A register counts as not refreshed when its newest copy is over two weeks older than the ratings. */
+export const STALE_AFTER_DAYS = 14;
+export const registerStale = (meta: Meta, j: string) => {
+  const day = meta.captured.registers[j];
+  const ref = meta.captured.ratings ?? meta.built_at.slice(0, 10);
+  if (!day || !ref) return false;
+  const gap = (Date.parse(`${ref}T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`)) / 86_400_000;
+  return gap > STALE_AFTER_DAYS;
+};

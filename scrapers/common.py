@@ -40,8 +40,8 @@ REPARSE_MARKER = PROJECT_ROOT / "data" / ".reparse-in-progress"
 
 USER_AGENT = (
     "TransparencyInCareAustralia/0.1 "
-    "(+https://github.com/Jimmycarroll2021/Transparency-in-Care-Australia; "
-    "[address removed 2026-12-18])"
+    "(+https://transparencyincare.org; "
+    "hello@transparencyincare.org)"
 )
 AGENT_TOKEN = "TransparencyInCareAustralia"
 MIN_DELAY_SECONDS = 1.5

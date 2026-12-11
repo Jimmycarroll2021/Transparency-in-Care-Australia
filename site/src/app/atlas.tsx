@@ -9,6 +9,7 @@ import {
   fmtDate,
   loadAtlas,
   loadSuburbs,
+  registerStale,
   type Atlas as AtlasData,
   type Service,
   type State,
@@ -854,7 +855,9 @@ export function Atlas() {
               <p className="mt-2 font-mono text-[10px] text-mist/80">
                 Ratings captured {fmtDate(data.meta.captured.ratings)}.{" "}
                 {focus && data.meta.captured.registers[focus]
-                  ? `${focus} register captured ${fmtDate(data.meta.captured.registers[focus])}.`
+                  ? `${focus} register captured ${fmtDate(data.meta.captured.registers[focus])}${
+                      registerStale(data.meta, focus) ? " and not refreshed since: newer or removed actions are not shown" : ""
+                    }.`
                   : "Register dates under About this site."}
               </p>
             )}
@@ -1029,6 +1032,11 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
                 {JURISDICTION_LABEL[a[2]] ?? a[2]} · {a[3] ? "matched by approval number" : "matched by name only"} · captured{" "}
                 {fmtDate(data.meta.captured.registers[a[2]] ?? null)}
               </p>
+              {registerStale(data.meta, a[2]) && (
+                <p className="mt-1 text-[11px] text-ember">
+                  This register has not been refreshed since that date. The regulator may have changed or removed this record: check the primary record.
+                </p>
+              )}
               {a[4] && (
                 <a href={a[4]} target="_blank" rel="noreferrer" className="mt-1 inline-block text-[11px] text-ember underline-offset-2 hover:underline">
                   Primary record ↗
@@ -1158,12 +1166,18 @@ function About({ data, winText, onClose }: { data: AtlasData; winText: string; o
             .map(([j, d]) => (
               <li key={j}>
                 {JURISDICTION_LABEL[j] ?? j} enforcement register: {fmtDate(d)}
+                {registerStale(data.meta, j) && <span className="text-ember"> · not refreshed since</span>}
               </li>
             ))}
         </ul>
         <p className="mt-2 text-mist">
-          A register&apos;s date is when its newest published file was captured. Registers are checked again each week; an older date means the regulator
-          has published nothing new since, or that its site could not be read.
+          A register&apos;s date is when this site last saved a copy of it. A register marked not refreshed since could not be read again after that
+          date, so actions the regulator has added since are missing here, and an action it has since changed or removed may still be shown. Check the
+          regulator&apos;s own record before relying on an entry from such a register.
+        </p>
+        <p className="mt-2 text-mist">
+          Enforcement registers for the Australian Capital Territory and the Northern Territory are not collected yet. Services there show their ratings and
+          any Australian Government action only.
         </p>
         <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">Attribution</h3>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-mist">
