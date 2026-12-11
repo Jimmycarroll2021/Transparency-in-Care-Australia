@@ -638,6 +638,10 @@ def test_fetching_the_genuine_pages_gives_the_same_files_and_csv(env, reference,
     asked = serve(monkeypatch, genuine_pages(committed_fetched_at=True))
     # Each page is archived just after it is fetched, under the stamp of its committed copy.
     monkeypatch.setattr(sa, "utc_stamp", lambda dt=None: stamps[asked[-1]])
+    # The committed sidecars record the User-Agent sent when they were fetched, which is not
+    # necessarily today's, so the run uses the one they record.
+    (agent,) = {sidecar(p)["user_agent"] for p in newest.values()}
+    monkeypatch.setattr(sa, "USER_AGENT", agent)
     accepted = any(sidecar(p).get("shrink_accepted") for p in newest.values())
 
     assert sa.main(["--accept-shrink"] if accepted else []) == 0
