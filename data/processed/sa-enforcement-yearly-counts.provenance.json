@@ -1,6 +1,6 @@
 {
   "output": "data/processed/sa-enforcement-yearly-counts.csv",
-  "written_at": "2026-12-10T22:46:27.855541+00:00",
+  "written_at": "2026-12-10T23:24:53.961873+00:00",
   "rows": 36,
   "schema": null,
   "raw_inputs": [
