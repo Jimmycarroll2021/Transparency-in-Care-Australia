@@ -39,3 +39,6 @@ Reply with only this JSON envelope:
   "open_questions": []
 }
 ```
+
+## Status and owner decisions
+`BOARD.md` is the only status file and `NEEDS_JIMMY.md` the only list of owner decisions. Read both before starting. Do not edit either: report what changed to the hub, which updates them. Anything that needs the owner (regulator contact, licence, match rules, spend, merges) goes back to the hub as an open question.
