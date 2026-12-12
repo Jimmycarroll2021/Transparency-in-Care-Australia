@@ -148,6 +148,7 @@ Phase plan:
 5. Public site: only after legal review
 
 Key document: `docs/01-gap-analysis.md` (read it before any gap work; do not paste it into chat).
+Corrections and rollback: `docs/ops/CORRECTIONS-RUNBOOK.md`.
 
 ## Hub and spoke
 
