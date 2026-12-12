@@ -53,6 +53,7 @@ export type Meta = {
   services_unplaced: Record<string, number>;
   services_with_actions_not_placed: number;
   actions_on_services_not_placed: number;
+  actions_withheld?: number;
   coverage: Record<string, string>;
   ratings: Record<string, string>;
   attribution: string[];

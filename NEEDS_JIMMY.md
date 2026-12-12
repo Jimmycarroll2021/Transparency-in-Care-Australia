@@ -21,8 +21,14 @@ One list, ordered by risk reduced. Nothing here blocks other work. Max 7 items.
    ACECQA letter), `.env` (ABN Lookup GUID) or `data/raw/abr-lookup/`. Copy them somewhere of
    your choosing. Also save the written legal advice:
    `python3 scrapers/save_consent_evidence.py --source legal-review --input FILE --sender-role "ROLE"`.
-6. **Confirm the sponsor defaults (5 min).** Out of scope: no commercial features, no risk scores
-   or rankings, no naming of individuals. Accessibility target: WCAG 2.1 AA. Reply "defaults ok"
-   or say what to change.
-7. **Victoria: pages the regulator removes (2 min).** Reply "VIC flag" to have a removed page
-   raised in the weekly issue as South Australia does, or "VIC quiet" to leave it.
+6. **Make the checks mandatory on `main` (5 min).** Tried 2026-12-12 and not done: GitHub will not
+   let the scheduled jobs through a required check, so switching it on would stop the daily
+   ratings update. The jobs need their own key first. In a terminal, in the repo folder:
+   `ssh-keygen -t ed25519 -N "" -f /tmp/jobs-key`, then
+   `gh repo deploy-key add /tmp/jobs-key.pub --allow-write --title scheduled-jobs`, then
+   `gh secret set JOBS_DEPLOY_KEY < /tmp/jobs-key`, then `rm /tmp/jobs-key /tmp/jobs-key.pub`.
+   Reply "key set": the agent then points both jobs at the key and switches the rule on, with
+   the tests and the site gate required. Reversible: delete the rule and the key.
+7. **Two quick replies (5 min).** "defaults ok" confirms: no commercial features, no risk scores
+   or rankings, no naming of individuals, accessibility target WCAG 2.1 AA. "VIC flag" raises a
+   page Victoria removes in the weekly issue as South Australia does; "VIC quiet" leaves it.
