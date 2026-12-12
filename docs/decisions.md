@@ -2,6 +2,21 @@
 
 Newest first. One entry per decision: what, why, and what it rests on.
 
+## 2026-12-12: Containment test
+
+- `tests/test_containment.py` reads the names the pipeline withheld from the raw register
+  snapshot the outputs were built from, and fails if one is a value in the site data or a cell in
+  a derived table. It reports the file and a count, never the name. It runs in CI and before
+  either scheduled job publishes.
+- "Person name" here means: the legal name of a provider classed as an individual or a trust, a
+  service name withheld by the name rule, and (for service names only) a withheld trading name.
+  Provider names withheld only because there was no evidence of an organisation are left out:
+  many are ordinary business names that are also published service names.
+- The two committed register copies are skipped (owner decision 2026-10-30).
+- Limit: it matches whole values. A name inside a longer sentence is the prose rule's job; the
+  site publishes no free text.
+- Result on 2026-12-12: no withheld person name found.
+
 ## 2026-12-12: Withholding one record; required checks not switched on
 
 - A record under correction is taken off the site by listing its `record_id` in
