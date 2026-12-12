@@ -49,13 +49,14 @@ the regulators' own and stays under their terms (see the last limit below).
   register with more actions listed may simply publish more, or for longer.
 - **The Northern Territory and the Australian Capital Territory are not collected yet.**
 - **Some registers are older copies, and the site shows each register's capture date.** New
-  South Wales and Western Australia: their websites' rules for automated readers now exclude
-  these pages, and the project honours that, so the copies date from 29 October 2026 and
-  10 December 2026. Tasmania: the page refused the project's reader (HTTP 403); copy of 29 October
-  2026. Commonwealth: saved by hand from a browser; copy of 29 October 2026. An action a
-  regulator has since removed could still be listed. One possible case is still to be checked: a New
-  South Wales file that held 166 actions when copied showed 165 on 10 December 2026. Always
-  check the linked source.
+  South Wales (copy of 29 October 2026): the website's rules for automated readers now exclude
+  the folder holding the register's files, and the project honours that. Western Australia
+  (10 December 2026): the register is served through an outside host whose rules exclude
+  automated readers, honoured the same way. Tasmania (29 October 2026): the page refused the
+  project's reader (HTTP 403). Commonwealth (29 October 2026): saved by hand from a browser.
+  An action a regulator has since removed could still be listed. One possible case is still to
+  be checked: the New South Wales 2024-25 third quarter file held 166 actions when copied and
+  showed 165 on 10 December 2026. Always check the linked source.
 - **An enforcement action is not a prosecution or a conviction.** A compliance notice, a
   prosecution and a conviction are different things. The site gives each action a common type
   name and does not rank the types by severity.
