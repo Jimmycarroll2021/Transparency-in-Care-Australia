@@ -108,29 +108,67 @@ def _open_service(page, base: str, row: dict):
     return detail
 
 
+def _action_labels() -> dict[str, str]:
+    """ACTION_LABEL as the site's source defines it."""
+    src = (ROOT / "site" / "src" / "lib" / "data.ts").read_text()
+    block = src[src.index("export const ACTION_LABEL") :]
+    block = block[: block.index("};")]
+    return dict(re.findall(r'^\s*(\w+):\s*"([^"]+)"', block, flags=re.M))
+
+
+def _shown_date(page, iso: str) -> str:
+    """The date as this browser's fmtDate prints it (site/src/lib/data.ts)."""
+    return page.evaluate(
+        "iso => new Date(`${iso}T00:00:00`).toLocaleDateString('en-AU',"
+        " { day: 'numeric', month: 'short', year: 'numeric' })",
+        iso,
+    )
+
+
+WARNING = "has not been refreshed since that date"
+
+
 @pytest.mark.parametrize("view", sorted(VIEWPORTS))
-def test_a_service_with_an_action_shows_type_date_link_rating_and_caveat(site, browser, data, view):
+def test_a_service_with_one_action_shows_its_type_date_link_rating_and_caveat(
+    site, browser, data, view
+):
+    # One action on file, so the single card on the page is that action and nothing else can
+    # supply its type, date, capture date or link.
     fresh = set(data["meta"]["captured"]["registers"]) - _stale(data["meta"])
+    labels = _action_labels()
     row = _pick(
         data,
         lambda r, acts: (
-            r["ak"] > 0 and any(a[0] and a[3] == 1 and a[4] and a[2] in fresh for a in acts)
+            r["at"] == 1
+            and len(acts) == 1
+            and acts[0][0]
+            and acts[0][1] in labels
+            and acts[0][2] in fresh
+            and acts[0][3] == 1
+            and acts[0][4]
         ),
     )
+    issued, kind, register, _, url = data["actions"][row["se"]][0]
     page = browser.new_page(viewport=VIEWPORTS[view])
     try:
         detail = _open_service(page, site, row)
         text = detail.inner_text()
         assert row["se"] in text
         assert row["n"] in text
-        assert "matched by approval number" in text
-        assert re.search(r"captured\s+\d{1,2} \w{3} \d{4}", text), "capture date missing"
         assert "National Registers" in text, "rating attribution missing"
         assert "not evidence of safety" in text
-        links = detail.get_by_role("link", name=re.compile("Primary record"))
-        assert links.count() >= 1
-        href = links.first.get_attribute("href")
-        assert urlparse(href).scheme == "https" and urlparse(href).hostname.endswith(".gov.au")
+
+        cards = detail.locator("ul > li", has=page.get_by_role("link", name="Primary record"))
+        assert cards.count() == 1
+        card = cards.first.inner_text()
+        assert labels[kind] in card, "action type missing or wrong"
+        assert _shown_date(page, issued) in card, "issue date missing or wrong"
+        assert "matched by approval number" in card
+        captured = _shown_date(page, data["meta"]["captured"]["registers"][register])
+        assert f"captured {captured}" in " ".join(card.split()), "register capture date missing"
+        assert WARNING not in card, "a fresh register must not carry the warning"
+        link = cards.first.get_by_role("link", name="Primary record")
+        assert link.get_attribute("href") == url, "link is not this action's record"
     finally:
         page.close()
 
@@ -138,12 +176,19 @@ def test_a_service_with_an_action_shows_type_date_link_rating_and_caveat(site, b
 def test_an_action_from_a_register_not_refreshed_carries_the_warning(site, browser, data):
     stale = _stale(data["meta"])
     if not stale:
-        pytest.skip("every register in this build is fresh, so no warning is due")
-    row = _pick(data, lambda r, acts: any(a[2] in stale for a in acts))
+        # Nothing is stale in this build, so the warning must not appear anywhere on a record.
+        row = _pick(data, lambda r, acts: bool(acts))
+        page = browser.new_page(viewport=VIEWPORTS["phone"])
+        try:
+            assert WARNING not in _open_service(page, site, row).inner_text()
+        finally:
+            page.close()
+        return
+    row = _pick(data, lambda r, acts: len(acts) == 1 and acts[0][2] in stale)
     page = browser.new_page(viewport=VIEWPORTS["phone"])
     try:
         text = _open_service(page, site, row).inner_text()
-        assert "has not been refreshed since that date" in text
+        assert WARNING in text
         assert "check the primary record" in text
     finally:
         page.close()
@@ -171,7 +216,11 @@ def test_about_shows_capture_dates_gaps_and_the_corrections_address(site, browse
         assert "not evidence that a service is safe" in text
         assert CORRECTIONS in text
         assert "Australian Capital Territory and the Northern Territory are not collected" in text
-        assert text.count("not refreshed since") >= len(_stale(data["meta"]))
+        # One line per register; exactly the stale ones carry the marker.
+        lines = [ln for ln in text.splitlines() if "enforcement register:" in ln]
+        assert len(lines) == len(data["meta"]["captured"]["registers"])
+        marked = [ln for ln in lines if ln.rstrip().endswith("not refreshed since")]
+        assert len(marked) == len(_stale(data["meta"]))
         lowered = text.lower()
         assert "risk score" not in lowered and "ranking" not in lowered
     finally:
