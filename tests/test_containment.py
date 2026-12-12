@@ -58,14 +58,6 @@ INSTITUTIONS = {
     "PR-00000702": "2026-12-12: an archdiocese's corporation of trustees, printed in full by the "
     "Queensland enforcement register",
 }
-# Open defect, on BOARD.md: one centre's name is withheld as a service name by the join, yet the
-# same words stay as its provider's trading name, because the provider profile is written without
-# the names the join knows. Not shown on the site. The test fails when this changes either way:
-# fix the pipeline, then delete the entry.
-KNOWN_OPEN = {
-    "enforcement-by-provider.csv": {"trading_name": 1},
-    "provider-profile.csv": {"trading_name": 1},
-}
 
 
 @pytest.fixture(scope="module")
@@ -165,7 +157,7 @@ def test_no_withheld_person_name_is_a_cell_in_a_committed_derived_table(withheld
         ]
         if hits:
             leaks[path.name] = dict(sorted(Counter(hits).items()))
-    assert leaks == KNOWN_OPEN, f"withheld names in committed tables (file: column counts): {leaks}"
+    assert not leaks, f"withheld names in committed tables (file: column counts): {leaks}"
 
 
 def test_spelling_variants_are_the_same_name():
