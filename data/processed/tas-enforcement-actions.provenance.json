@@ -1,6 +1,6 @@
 {
   "output": "data/processed/tas-enforcement-actions.csv",
-  "written_at": "2026-12-10T23:24:53.974988+00:00",
+  "written_at": "2026-12-12T10:08:11.837481+00:00",
   "rows": 1,
   "schema": "data/schemas/enforcement-action.schema.json",
   "raw_inputs": [

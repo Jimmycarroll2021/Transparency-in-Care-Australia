@@ -1,6 +1,6 @@
 {
   "output": "data/processed/nsw-enforcement-actions.csv",
-  "written_at": "2026-12-10T23:24:54.807301+00:00",
+  "written_at": "2026-12-12T10:08:12.672886+00:00",
   "rows": 1738,
   "schema": "data/schemas/enforcement-action.schema.json",
   "raw_inputs": [

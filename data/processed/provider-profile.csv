@@ -1,5 +1,4 @@
 provider_approval_number,legal_name,trading_name,trading_name_note,name_withheld,entity_form,provider_state,date_approval_granted,service_count,states_operated_in,state_count,family_day_care_services,total_approved_places,services_without_places_value
-PR-00007071,Clare Valley Children's Centre Inc,Clare Valley Children's Centre Inc,,false,incorporated_association,SA,01/01/2012,1,SA,1,0,104,0
 PR-00007072,Swansea Community Cottage Inc,Swansea Community Cottage Inc,,false,incorporated_association,NSW,02/11/2012,0,,0,0,,0
 PR-00007073,Goolwa Children's Centre Inc,Goolwa Children's Centre Inc,,false,incorporated_association,SA,01/01/2012,1,SA,1,0,87,0
 PR-00007075,Jamestown Community Children's Centre Inc,Jamestown Community Children's Centre Inc,,false,incorporated_association,SA,01/01/2012,1,SA,1,0,56,0
@@ -99,6 +98,7 @@ PR-00007278,Cottesloe Child Care Centre Inc.,Cottesloe Child Care Centre Inc.,,f
 PR-00007281,Cuddles Childcare Centre - Carlisle Pty Ltd,Cuddles Childcare Centre - Carlisle Pty Ltd,,false,company,WA,01/08/2012,1,WA,1,0,114,0
 PR-00007282,Cuddles Childcare Centre Bertram Pty Ltd,Cuddles Childcare Centre Bertram Pty Ltd,,false,company,WA,01/08/2012,1,WA,1,0,98,0
 PR-00007284,,,,true,unknown,WA,01/08/2012,1,WA,1,0,133,0
+PR-00007288,DAP Nominees Pty Ltd ATF Liberte Discretionary Trust,DAP Nominees Pty Ltd,,false,trust_or_trustee,WA,01/08/2012,1,WA,1,0,28,0
 PR-00003570,Wombat Occasional Child Care Inc,Wombat Occasional Child Care Inc,,false,incorporated_association,NSW,01/09/2009,0,,0,0,,0
 PR-00003571,WOODRISING NATURAL LEARNING CENTRE INCORPORATED,Woodrising Natural Learning Centre Incorporated,,false,incorporated_association,NSW,01/09/2009,1,NSW,1,0,39,0
 PR-00003572,Copmanhurst Pre-School Inc,Copmanhurst Pre-School Inc,,false,incorporated_association,NSW,01/09/2009,1,NSW,1,0,20,0
@@ -129,7 +129,7 @@ PR-00003611,,,,true,likely_individual,NSW,01/09/2009,1,NSW,1,0,20,0
 PR-00003612,Muswellbrook Pre-School Kindergarten Inc,Muswellbrook Pre-School Kindergarten Inc,,false,incorporated_association,NSW,01/09/2009,1,NSW,1,0,120,0
 PR-00003613,Kookaburra Kids Club Pty Limited,Kookaburra Kids Club Pty Limited,,false,company,NSW,01/09/2009,1,NSW,1,0,28,0
 PR-00003614,Benn and Cook Pty Limited,Benn and Cook Pty Limited,,false,company,NSW,01/09/2009,1,NSW,1,0,87,0
-PR-00003615,Care For Kindies Kindergarten Pty Ltd,Care For Kindies Kindergarten Pty Ltd,,false,company,NSW,01/09/2009,2,NSW,1,0,99,0
+PR-00003615,Care For Kindies Kindergarten Pty Ltd,Care For Kindies Kindergarten Pty Ltd,,false,company,NSW,01/09/2009,1,NSW,1,0,64,0
 PR-00003616,,,,true,incorporated_association,NSW,01/09/2009,1,NSW,1,0,35,0
 PR-00003617,Highfield Preparatory & Kindergarten School Ltd,Highfield Preparatory & Kindergarten School Ltd,,false,company,NSW,01/09/2009,1,NSW,1,0,60,0
 PR-00003619,Micarm Pty Ltd,Micarm Pty Ltd,,false,company,NSW,01/09/2009,1,NSW,1,0,60,0
@@ -192,7 +192,7 @@ PR-00003710,Gelda Services Pty Ltd,Gelda Services Pty Ltd,,false,company,NSW,26/
 PR-00003713,,,,true,likely_individual,NSW,01/09/2009,1,NSW,1,0,53,0
 PR-00003718,Rarm Pty Ltd,Rarm Pty Ltd,,false,company,QLD,01/09/2009,3,NSW|VIC,2,0,243,0
 PR-00003721,Bradbury Pre School Kindergarten Assoc Inc,Bradbury Pre School Kindergarten Assoc Inc,,false,incorporated_association,NSW,01/09/2009,1,NSW,1,0,60,0
-PR-00003724,,,,true,unknown,NSW,01/09/2009,2,NSW,1,0,70,0
+PR-00003724,,,,true,unknown,NSW,01/09/2009,1,NSW,1,0,40,0
 PR-00003728,Honey Bears Child Care Pty Ltd,Honey Bears Child Care Pty Ltd,,false,company,NSW,01/09/2009,3,NSW,1,0,111,0
 PR-00003730,Little Bloomers Early Learning Centre Pty Ltd,Little Bloomers Early Learning Centre Pty Ltd,,false,company,NSW,22/10/2009,0,,0,0,,0
 PR-00003731,Wollondilly Shire Council,Wollondilly Shire Council,,false,government,NSW,30/04/2010,3,NSW,1,1,60,1
@@ -299,10 +299,6 @@ PR-00000614,Eidsvold Kindergarten Association Inc,,,false,incorporated_associati
 PR-00000616,Weipa Early Childhood Education Association Inc,,,false,incorporated_association,QLD,01/01/2012,1,QLD,1,0,52,0
 PR-00000617,Goondiwindi and District Family Day Care Assoc Inc,,,false,incorporated_association,QLD,01/01/2012,1,QLD,1,1,,1
 PR-00000619,Mareeba Community Kindergarten Inc,,,false,incorporated_association,QLD,01/01/2012,2,QLD,1,0,46,0
-PR-00010240,Australian Learning and Teaching Academy PTY LTD,Beacon Early Learning Centre,,false,company,NSW,17/04/2025,0,,0,0,,0
-PR-00010243,FULL HOUSE CHILD CARE PTY LTD,Full House Child Care Pty Ltd,,false,company,NSW,15/01/2025,1,NSW,1,0,16,0
-PR-00010244,AMARA EARLY LEARNING CENTRE 1 PTY LTD,,,false,company,WA,19/12/2024,1,WA,1,0,104,0
-PR-00010251,LITTLE SCRIBBLERS BRIGHTON-LE-SANDS PTY LTD,,trading name withheld: may name an individual,false,company,NSW,17/03/2025,1,NSW,1,0,73,0
 PR-00010252,Tumbarumba Start Strong Preschool Incorporated,Tumbarumba Start Strong Preschool,,false,incorporated_association,NSW,19/03/2025,0,,0,0,,0
 PR-00010255,,,,true,trust_or_trustee,WA,07/02/2025,0,,0,0,,0
 PR-00010265,J&S CORPORATION PTY LTD,,trading name withheld: may name an individual,false,company,NSW,19/05/2025,0,,0,0,,0
@@ -399,6 +395,10 @@ PR-00010521,BLUE LEAF CHILDCARE PTY LTD,BLUE LEAF CHILDCARE,,false,company,VIC,2
 PR-00010524,LEELC ARNCLIFFE PTY LTD,Little Endeavours Early Learning Centre,,false,company,NSW,07/05/2025,1,NSW,1,0,50,0
 PR-00010525,PIBBY VENTURES PTY LTD,Banksia Buds Daycare,,false,company,NSW,22/05/2025,0,,0,0,,0
 PR-00010529,AESOP PROPERTY GROUP PTY LTD,Flourish at the Little House,,false,company,WA,08/08/2025,0,,0,0,,0
+PR-00010530,Marshburn Pty Ltd ATF JLSM Trust,Marshburn Pty Ltd ATF JLSM Trust,,false,trust_or_trustee,QLD,23/05/2025,1,NSW,1,0,24,0
+PR-00010531,NCG Venture Group Pty Ltd ATF NJG Childcare Trust,Flourish Early Learning Centre Bull Creek,,false,trust_or_trustee,NSW,27/06/2025,1,WA,1,0,66,0
+PR-00010532,,,,true,trust_or_trustee,VIC,28/03/2025,1,VIC,1,0,127,0
+PR-00010533,YOUNG VOYAGERS BELMORE PTY LTD,Young Voyagers Belmore 2192,,false,company,NSW,16/05/2025,1,NSW,1,0,30,0
 PR-00001921,Winston Hills Preschool Assoc Inc,,,false,incorporated_association,VIC,29/12/2011,1,VIC,1,0,49,0
 PR-00001924,Wodonga Institute of TAFE,,,false,government,VIC,29/12/2011,2,VIC,1,0,165,0
 PR-00001925,Wodonga City Council,,,false,government,VIC,29/12/2011,6,VIC,1,0,407,0
@@ -599,10 +599,6 @@ PR-00005470,Yuyucuoglu Holdings Pty Limited,Yuyucuoglu Holdings Pty Limited,,fal
 PR-00005471,Cntl & Co Pty Ltd,Cntl & Co Pty Ltd,,false,company,NSW,01/09/2009,0,,0,0,,0
 PR-00005475,Central Coast Council,Central Coast Council,,false,government,NSW,01/09/2009,8,NSW,1,0,351,0
 PR-00005476,,,,true,likely_individual,NSW,01/09/2009,1,NSW,1,0,29,0
-PR-00010000,CUDDLES CHILDCARE THORNLIE PTY LTD,Cuddles Early Learning & Childcare Thornlie,,false,company,WA,06/11/2024,1,WA,1,0,82,0
-PR-00010002,,,,true,likely_individual,NSW,21/02/2025,0,,0,0,,0
-PR-00010004,KIDS CAVE WANAY PTY LTD,Kids Cave Wanay,,false,company,NSW,08/10/2024,1,NSW,1,0,28,0
-PR-00010006,POLAR PATH PTY LTD,,,false,company,VIC,23/12/2024,0,,0,0,,0
 PR-00010007,,,,true,trust_or_trustee,QLD,13/11/2024,0,,0,0,,0
 PR-00010019,MY HAPPY HAVEN PTY LTD,My Happy Haven Pty Ltd,,false,company,NSW,01/04/2025,1,NSW,1,0,43,0
 PR-00010020,ROSIE'S EARLY LEARNING PTY LTD,ROSIE'S EARLY LEARNING - MT SAMSON,,false,company,QLD,10/12/2024,1,QLD,1,0,75,0
@@ -699,8 +695,10 @@ PR-00010227,Arthur Street Early Learning Pty Ltd as Trustee for Sorell Child Car
 PR-00010228,BLISSFUL BLOOMERS PTY. LTD.,,,false,company,VIC,07/05/2025,0,,0,0,,0
 PR-00010231,VAN HERK CORPORATION PTY LTD,,,false,company,WA,08/01/2025,2,WA,1,0,86,0
 PR-00010235,THREE WISE MEN HOLDINGS PTY LTD,,,false,company,NSW,06/05/2025,1,NSW,1,0,25,0
-PR-40022244,Golden Seeds Education Narrabeen Pty Ltd,Golden Seeds Education Narrabeen Pty Ltd,,false,company,NSW,10/03/2020,1,NSW,1,0,64,0
-PR-40022250,LOGANLEA EARLY LEARNING PTY LTD,Loganlea Early Learning Centre,,false,company,QLD,12/03/2020,5,QLD|VIC,2,1,238,1
+PR-00010240,Australian Learning and Teaching Academy PTY LTD,Beacon Early Learning Centre,,false,company,NSW,17/04/2025,0,,0,0,,0
+PR-00010243,FULL HOUSE CHILD CARE PTY LTD,Full House Child Care Pty Ltd,,false,company,NSW,15/01/2025,1,NSW,1,0,16,0
+PR-00010244,AMARA EARLY LEARNING CENTRE 1 PTY LTD,,,false,company,WA,19/12/2024,1,WA,1,0,104,0
+PR-00010251,LITTLE SCRIBBLERS BRIGHTON-LE-SANDS PTY LTD,,trading name withheld: may name an individual,false,company,NSW,17/03/2025,1,NSW,1,0,73,0
 PR-40022272,KIDS CONSORTIUM VENTURES PTY LTD,,,false,company,NSW,01/05/2020,1,NSW,1,0,24,0
 PR-40022276,DELTA FAMILY DAY CARE PTY LTD,DELTA FAMILY DAY CARE,,false,company,QLD,14/05/2020,0,,0,0,,0
 PR-40022278,Thurel Pty Ltd as Trustee for Thurel Trust,,,false,trust_or_trustee,QLD,12/03/2020,0,,0,0,,0
@@ -799,8 +797,8 @@ PR-40023325,NATURES PLAYGROUND EARLY LEARNING CENTRE PTY LTD,,,false,company,VIC
 PR-40023331,D C CROWE INVESTMENTS PTY LTD,,,false,company,QLD,21/07/2020,0,,0,0,,0
 PR-40023333,BEMSA PTY LIMITED,Go Bananas Early Learning Centres,,false,company,NSW,29/11/2021,1,NSW,1,0,220,0
 PR-40023340,,,,true,likely_individual,WA,17/08/2020,1,WA,1,0,40,0
-PR-40003917,,,,true,unknown,NSW,11/08/2015,0,,0,0,,0
-PR-40003922,Excellent Kidz Pty Ltd,,,false,company,QLD,24/04/2015,1,QLD,1,0,111,0
+PR-40023349,,,,true,incorporated_association,QLD,18/08/2020,1,QLD,1,0,75,0
+PR-40023355,Wonderschool (Dickson) Pty Limited,Wonderschool (Dickson) Pty Limited,,false,company,ACT,13/07/2020,1,ACT,1,0,95,0
 PR-40003938,,,,true,trust_or_trustee,VIC,29/06/2015,0,,0,0,,0
 PR-40003939,MMZ Holdings PTY LTD,,trading name withheld: may name an individual,false,company,NSW,12/05/2015,20,NSW,1,0,1596,0
 PR-40003964,Educating Enterprises Pty Ltd,Jabiru Teaching and Learning Centre,,false,company,NSW,08/05/2015,2,NSW,1,0,60,0
@@ -899,9 +897,8 @@ PR-40005009,Bush Babies Nurseries Pty Ltd,,trading name withheld: may name an in
 PR-40005018,,,,true,likely_individual,NSW,22/09/2015,0,,0,0,,0
 PR-40005023,,,,true,trust_or_trustee,VIC,21/09/2015,1,VIC,1,0,70,0
 PR-40005026,AO EDUCATION PTY LTD,,,false,company,SA,11/09/2015,1,SA,1,0,106,0
-PR-00012317,,,,true,likely_individual,WA,01/10/2026,0,,0,0,,0
-PR-00012326,JKT LITTLE LEARNERS PTY LTD,,,false,company,QLD,31/07/2026,1,QLD,1,1,,1
-PR-00012330,EVERSMILE EARLY LEARNING PTY LTD,,,false,company,QLD,06/08/2026,0,,0,0,,0
+PR-40005031,,,,true,likely_individual,QLD,17/09/2015,0,,0,0,,0
+PR-40005040,Shire of Ravensthorpe,Shire of Ravensthorpe,,false,government,WA,25/08/2015,0,,0,0,,0
 PR-00012331,,,,true,trust_or_trustee,WA,05/10/2026,0,,0,0,,0
 PR-00012340,BLOOM EARLY EDUCATION PTY LTD,Bloom Early Education Pty Ltd,,false,company,WA,26/08/2026,0,,0,0,,0
 PR-00012341,SALTBUSH EDUCATION PTY LTD,Saltbush Education,,false,company,VIC,16/09/2026,0,,0,0,,0
@@ -960,6 +957,7 @@ PR-00012465,THE POD EDUCATION PTY LTD,THE POD OSHC - GOULBURN,,false,company,NSW
 PR-00012467,Elements Early Learning Pty Ltd,Elements Early Learning,,false,company,QLD,29/09/2026,0,,0,0,,0
 PR-00012477,EVERGREEN CHILDCARE HOLDER PTY LTD,EVERGREEN CHILDCARE HOLDER PTY LTD,,false,company,NSW,27/10/2026,0,,0,0,,0
 PR-00012482,CATERPILLAR KIDZ DANDENONG PTY LTD,,,false,company,VIC,04/11/2026,0,,0,0,,0
+PR-00012483,,,,true,incorporated_association,NSW,11/12/2026,0,,0,0,,0
 PR-00012486,TJE INDUSTRIES PTY LTD,,,false,company,NSW,07/12/2026,0,,0,0,,0
 PR-00012503,BASSENDEAN COMMUNITY CHILDREN'S ASSOCIATION INC.,Wind in the Willows,,false,incorporated_association,WA,14/10/2026,0,,0,0,,0
 PR-00012504,WUNDERKIDS EARLY LEARNING CENTRES 002 OPCO PTY LTD,Wunderkids Early Learning Centres Palmwoods,,false,company,QLD,29/09/2026,0,,0,0,,0
@@ -999,9 +997,8 @@ PR-00012626,CASCADE EDUCATION CO PTY LTD,,,false,company,NSW,28/10/2026,0,,0,0,,
 PR-00012628,CORRIMAL EARLY LEARNING CENTRE PTY LTD,,,false,company,NSW,02/11/2026,0,,0,0,,0
 PR-00012636,ASHMORE EARLY LEARNING PTY LTD ATF ELC 5 UNIT TRUST,Ashmore Early Learning,,false,trust_or_trustee,QLD,13/10/2026,0,,0,0,,0
 PR-00012642,DBJ PROPERTY INVESTMENTS PTY LTD,,,false,company,QLD,05/11/2026,0,,0,0,,0
-PR-40030511,,,,true,trust_or_trustee,VIC,27/12/2022,1,VIC,1,0,70,0
-PR-40030516,LITTLE STEPS EARLY LEARNING GROUP PTY LTD,LITTLE STEPS EARLY LEARNING GROUP PTY LTD,,false,company,NSW,20/10/2022,1,NSW,1,0,68,0
-PR-40030521,LITTLE FRIENDS EARLY LEARNING GROUP PTY LTD,LITTLE FRIENDS EARLY LEARNING GROUP PTY LTD,,false,company,NSW,31/10/2022,0,,0,0,,0
+PR-00012660,AITCH EDUCATION PTY LTD,,,false,company,QLD,23/10/2026,0,,0,0,,0
+PR-00012665,ASPIRE EARLY EDUCATION & KINDERGARTEN BERWICK PTY LTD,ASPIRE EARLY EDUCATION & KINDERGARTEN BERWICK,,false,company,VIC,05/12/2026,0,,0,0,,0
 PR-40030528,Little Friends Early Learning Granville Pty Ltd,Little Friends Early Learning Granville,,false,company,NSW,31/10/2022,1,NSW,1,0,80,0
 PR-40030540,ANTARA MIRANDA PTY LTD,,,false,company,NSW,08/09/2022,1,NSW,1,0,39,0
 PR-40030541,ANTARA CARLTON PTY LTD,,,false,company,NSW,08/09/2022,0,,0,0,,0
@@ -1099,8 +1096,9 @@ PR-40031353,UNIQ ENTERPRISES PTY LTD,Uniq OSHC,,false,company,NSW,31/03/2023,0,,
 PR-40031354,Nirvana EMP Pty Ltd,,,false,company,QLD,18/11/2022,1,QLD,1,0,74,0
 PR-40031355,Simla EMP Pty Ltd,,,false,company,QLD,18/11/2022,1,QLD,1,0,88,0
 PR-40031356,Polok EMP Pty Ltd,,,false,company,QLD,22/11/2022,1,QLD,1,0,92,0
-PR-40012833,Edukids Enterprises Pty Ltd,,,false,company,VIC,11/12/2017,2,VIC,1,0,256,0
-PR-40012838,,,,true,trust_or_trustee,VIC,24/11/2017,1,VIC,1,0,116,0
+PR-40031364,,,,true,trust_or_trustee,NSW,03/04/2023,2,NSW,1,0,91,0
+PR-40031372,Tallarook Primary School Council,Tallarook Primary School,,false,government,VIC,13/01/2023,1,VIC,1,0,15,0
+PR-40031384,ST REBECCA'S VACATION CARE LTD,,,false,company,NSW,12/05/2023,1,NSW,1,0,44,0
 PR-40012859,Home2Home Early Education and Care Pty Ltd,Home2Home Early Education and Care Pty Ltd,,false,company,SA,04/12/2017,1,SA,1,0,72,0
 PR-40012864,COLLECTIVE CHILDCARE GROUP PTY LTD,,trading name withheld: may name an individual,false,company,VIC,29/12/2017,1,VIC,1,0,168,0
 PR-40012868,KALEIDOSCOPE OPERATIONS PTY LTD,Little + Co Early Learning,,false,company,QLD,04/01/2018,1,QLD,1,0,86,0
@@ -1199,8 +1197,8 @@ PR-40013791,Senses Childcare PTY Limited,,trading name withheld: may name an ind
 PR-40013793,LITTLE LEARNERS PLACE WA PTY LTD,,trading name withheld: may name an individual,false,company,WA,30/01/2018,2,WA,1,0,125,0
 PR-40013795,,,,true,trust_or_trustee,NSW,01/03/2018,2,NSW,1,0,99,0
 PR-40013805,Carnamah Child Care Centre Inc,,,false,incorporated_association,WA,12/02/2018,1,WA,1,0,12,0
-PR-40018394,GY Investment Holdings PTY LIMITED,Kensington Kids Kingdom Early Learning Centre,,false,company,NSW,19/02/2019,1,NSW,1,0,38,0
-PR-40018401,,,,true,trust_or_trustee,QLD,15/01/2019,0,,0,0,,0
+PR-40013831,,,,true,trust_or_trustee,QLD,18/12/2017,1,NSW,1,0,75,0
+PR-40013843,GREEN LEAVES (VIC8) EARLY LEARNING CENTRES PTY LTD,,,false,company,QLD,09/02/2018,1,VIC,1,0,104,0
 PR-40018472,Bright Future Childcare Centre Pty Ltd,,trading name withheld: may name an individual,false,company,NSW,22/02/2019,1,NSW,1,0,29,0
 PR-40018474,,,,true,trust_or_trustee,QLD,08/02/2019,0,,0,0,,0
 PR-40018480,MODUS EDU LANGWARRIN PTY LTD,MODUS EDU LANGWARRIN Pty Ltd,,false,company,VIC,11/01/2019,1,VIC,1,0,56,0
@@ -1299,7 +1297,8 @@ PR-40019456,MNCCC OOSHC LIMITED,,trading name withheld: may name an individual,f
 PR-40019461,GLORYLAND EARLY LEARNING MITCHAM PTY LTD,GLORYLAND EARLY LEARNING MITCHAM,,false,company,VIC,07/06/2019,1,VIC,1,0,138,0
 PR-40019498,R2 EDUCATION PTY LTD ATF EDREES TRUST,,,false,trust_or_trustee,NSW,07/05/2019,3,NSW,1,0,121,0
 PR-40019509,JCSLIM Pty Ltd,,,false,company,VIC,23/07/2019,1,VIC,1,0,73,0
-PR-00007929,Grays Point Activity Centre Incorporated,Grays Point Activity Centre Inc,,false,incorporated_association,NSW,11/10/2013,1,NSW,1,0,90,0
+PR-40019526,KYRMENANN PTY LTD,Noahs Ark Learning Academy,,false,company,NSW,01/07/2019,2,NSW,1,0,72,0
+PR-40019548,EDUCATIONAL AND TRAINING CONSULTANCY SERVICES PTY LTD,EDUCATIONAL AND TRAINING CONSULTANCY SERVICES PTY LTD,,false,company,NSW,31/07/2019,1,NSW,1,0,40,0
 PR-00007930,Cubbyhouse Childcare Australia Pty Ltd ATF Cubbyhouse Childcare Australia Unit Trust,,,false,trust_or_trustee,NSW,21/01/2013,16,NSW,1,0,1002,0
 PR-00007931,,,,true,incorporated_association,NSW,07/11/2013,1,NSW,1,0,45,0
 PR-00007934,Ryde East Out of School Hours Care Centre Incorporated,Ryde East Out of School Hours Care Centre Inc,,false,incorporated_association,NSW,13/09/2013,1,NSW,1,0,200,0
@@ -1399,6 +1398,7 @@ PR-00008247,JLB Pty Ltd,JLB Pty Ltd,,false,company,WA,12/07/2013,1,WA,1,0,71,0
 PR-00008252,,,,true,company,WA,16/08/2013,1,WA,1,1,,1
 PR-00008255,,,,true,likely_individual,WA,09/09/2013,0,,0,0,,0
 PR-00008257,ByQuart Pty Ltd,Byford Child care Centre,,false,company,WA,05/09/2013,0,,0,0,,0
+PR-00008258,Alpha Family Day Care Services Pty Ltd,,,false,company,WA,06/11/2013,1,WA,1,1,,1
 PR-00001115,Peak Kidz School Aged Care Pty Ltd,,,false,company,QLD,01/01/2012,0,,0,0,,0
 PR-00001117,K3 Child Care Pty Ltd,,,false,company,QLD,01/01/2012,0,,0,0,,0
 PR-00001122,,,,true,trust_or_trustee,NSW,01/01/2012,0,,0,0,,0
@@ -1580,7 +1580,7 @@ PR-00004469,Kidstopia Pty Limited,Kidstopia Pty Limited,,false,company,NSW,01/09
 PR-00004470,To Be 0-6 Pty Ltd,To Be 0-6 Pty Ltd,,false,company,NSW,20/04/2010,7,NSW,1,0,486,0
 PR-00004471,,,,true,unknown,NSW,01/09/2009,1,NSW,1,0,67,0
 PR-00004472,Anglas Pty Limited,Anglas Pty Limited,,false,company,NSW,26/10/2009,3,NSW,1,0,110,0
-PR-00004476,Sun Valley Pre School Kindergarten Incorporated,Sun Valley Pre School Kindergarten Incorporated,,false,incorporated_association,NSW,01/09/2009,1,NSW,1,0,27,0
+PR-00004476,Sun Valley Pre School Kindergarten Incorporated,Sun Valley Pre School Kindergarten Incorporated,,false,incorporated_association,NSW,01/09/2009,1,NSW,1,0,39,0
 PR-00004478,The Rock Pre School Inc,The Rock Pre School Inc,,false,incorporated_association,NSW,01/09/2009,1,NSW,1,0,29,0
 PR-00004479,,,,true,unknown,NSW,20/04/2011,1,NSW,1,0,75,0
 PR-00004482,Coolamon Shire Council,Coolamon Shire Council,,false,government,NSW,01/09/2009,2,NSW,1,0,67,0
@@ -1599,8 +1599,6 @@ PR-00004500,Macquarie Pre-Schools Co-Operative Ltd,Macquarie Pre-Schools Co-Oper
 PR-00004501,Wattle Children Services P/L,Wattle Children Services,,false,company,NSW,01/09/2009,2,NSW,1,0,165,0
 PR-00004503,Janford Pty Limited,Janford Pty Limited,,false,company,NSW,01/09/2009,0,,0,0,,0
 PR-00004507,Ngaarrila Preschool Incorporated,Orama Pre-School Incorporated,,false,incorporated_association,NSW,01/09/2009,2,NSW,1,0,40,0
-PR-40001481,JACARANDA OPERATIONS PTY LIMITED,,,false,company,QLD,02/01/2014,1,WA,1,0,112,0
-PR-40001482,Babyco Family Day Care Pty Ltd,,,false,company,QLD,20/06/2014,1,QLD,1,1,,1
 PR-40001483,JELLYBEANS OPERATIONS PTY LTD,,,false,company,QLD,02/01/2014,6,WA,1,0,443,0
 PR-40001485,,,,true,trust_or_trustee,VIC,11/04/2014,1,VIC,1,0,92,0
 PR-40001487,Kool Kids Operations Pty Ltd,,,false,company,QLD,13/01/2014,6,QLD,1,0,601,0
@@ -1699,8 +1697,8 @@ PR-40001901,,,,true,likely_individual,QLD,09/05/2014,0,,0,0,,0
 PR-40001907,Vantage Education Pty. Ltd.,,,false,company,NSW,29/05/2014,8,NSW|QLD|VIC,3,0,884,0
 PR-40001915,,,,true,incorporated_association,VIC,16/02/2015,0,,0,0,,0
 PR-40001917,SAMIAN PTY LTD,,trading name withheld: may name an individual,false,company,VIC,13/06/2014,7,VIC,1,0,959,0
-PR-40026842,HZY EDUCATION GROUP PTY LTD,,,false,company,NSW,06/10/2021,2,NSW|QLD,2,0,207,0
-PR-40026843,HABITAT EARLY LEARNING GROUP PTY LTD,HABITAT EARLY LEARNING GROUP PTY LTD,,false,company,QLD,03/09/2021,1,QLD,1,0,91,0
+PR-40001919,CHABAD ACT LIMITED,,,false,company,ACT,28/04/2014,1,ACT,1,0,68,0
+PR-40001922,Life Church Castle Hill Pre-Schools Pty Limited,Kings Road Long Day Care Preschool,,false,company,NSW,19/05/2014,1,NSW,1,0,32,0
 PR-40026866,CENTRAL QUEENSLAND CHRISTIAN COLLEGE LIMITED,Kingsley College,,false,company,QLD,05/10/2021,1,QLD,1,0,11,0
 PR-40026891,NEW HORIZON FDC PTY LTD,New Horizon FDC Pty Ltd,,false,company,VIC,15/08/2022,0,,0,0,,0
 PR-40026898,Pico Early Learning Centre and Kindergarten (VIC) PTY LTD,Pico Early Learning Centre and Kindergarten,,false,company,VIC,27/07/2021,2,VIC,1,0,160,0
@@ -1785,7 +1783,6 @@ PR-40027572,RIVERGUM EARLY LEARNING CENTRE PTY LTD,,trading name withheld: may n
 PR-40027583,ALL SAINTS EDUCATION GROUP PTY LTD,,,false,company,NSW,28/01/2022,2,NSW,1,0,75,0
 PR-40027595,EDGE EARLY LEARNING SOUTH AUSTRALIA PTY LTD,Edge Early Learning Brahma Lodge,,false,company,QLD,08/11/2021,8,SA,1,0,830,0
 PR-40027602,JUNIOR STARS PTY LTD,GREENFIELD EARLY LEARNING CENTRE,,false,company,VIC,27/02/2022,2,VIC,1,0,240,0
-PR-40027604,BURPENGARY CHILDCARE PTY LTD as Trustee for BURPENGARY CHILDCARE TRUST,IMAGINARIUM EARLY LEARNING BURPENGARY,,false,trust_or_trustee,QLD,25/10/2021,0,,0,0,,0
 PR-40027606,,,,true,trust_or_trustee,VIC,12/12/2021,1,VIC,1,0,128,0
 PR-40027610,FEDERATION CHILDREN NTH GEELONG PTY LTD,FEDERATION CHILDREN NTH GEELONG PTY LTD,,false,company,VIC,29/11/2021,1,VIC,1,0,102,0
 PR-40027612,INTERCHANGE OUTER EAST INC.,,trading name withheld: may name an individual,false,incorporated_association,VIC,25/01/2022,2,VIC,1,0,32,0
@@ -1799,6 +1796,9 @@ PR-40027671,YOMYSUNSHINE PTY LTD,,trading name withheld: may name an individual,
 PR-40027683,HH INALA PTY LTD,Happy Hearts Childcare and Kindergarten Richlands East,,false,company,QLD,29/11/2021,1,QLD,1,0,100,0
 PR-40027686,GROWINGTREE KANGAROO POINT PTY LTD,,trading name withheld: may name an individual,false,company,QLD,26/11/2021,1,QLD,1,0,81,0
 PR-40027715,TARKY PTY LTD,Tarky Pty Ltd,,false,company,QLD,29/11/2021,0,,0,0,,0
+PR-40027716,BASANT PTY LTD,Basant Pty Ltd,,false,company,QLD,06/12/2021,0,,0,0,,0
+PR-40027718,,,,true,trust_or_trustee,NSW,11/03/2022,1,NSW,1,0,58,0
+PR-40027720,,,,true,trust_or_trustee,NSW,24/01/2022,1,NSW,1,0,84,0
 PR-00002692,Rye Primary School Council,,,false,government,VIC,29/12/2011,0,,0,0,,0
 PR-00002693,Eltham East Primary School Council,,,false,government,VIC,29/12/2011,1,VIC,1,0,165,0
 PR-00002694,Glen Katherine Primary School Council,,,false,government,VIC,29/12/2011,1,VIC,1,0,150,0
@@ -1899,10 +1899,6 @@ PR-00002825,Panton Hill Primary School Council,,,false,government,VIC,29/12/2011
 PR-00002826,Brunswick East Primary School Council,,,false,government,VIC,29/12/2011,0,,0,0,,0
 PR-00002827,Macedon Primary School Council,,,false,government,VIC,29/12/2011,0,,0,0,,0
 PR-00002828,Anakie Primary School Council,ANAKIE PRIMARY SCHOOL COUNCIL,,false,government,VIC,29/12/2011,1,VIC,1,0,15,0
-PR-00011301,YOUNG CADETS PTY LTD,,trading name withheld: may name an individual,false,company,NSW,24/10/2025,0,,0,0,,0
-PR-00011302,ASPIRE EARLY EDUCATION & KINDERGARTEN WARRALILY PTY LTD,ASPIRE EARLY EDUCATION & KINDERGARTEN WARRALILY,,false,company,VIC,04/11/2025,0,,0,0,,0
-PR-00011304,Piccolini's Place St Helena Pty Ltd,,,false,company,QLD,10/10/2025,2,QLD|VIC,2,0,201,0
-PR-00011305,WOODLANDS EDINBURGH PTY LTD,,trading name withheld: may name an individual,false,company,SA,01/12/2025,0,,0,0,,0
 PR-00011307,,,,true,likely_individual,NSW,18/12/2025,0,,0,0,,0
 PR-00011312,RIVERSTONE CHILDCARE CENTRE PTY LTD,RIVERSTONE CHILDCARE CENTRE,,false,company,NSW,04/09/2026,0,,0,0,,0
 PR-00011319,WMK TWO PTY LIMITED,,,false,company,NSW,25/09/2025,0,,0,0,,0
@@ -1999,6 +1995,10 @@ PR-00011492,LITTLE DEEN SCOUTS PTY LTD,,,false,company,WA,20/01/2026,0,,0,0,,0
 PR-00011495,KALLAROO PLAY AND LEARN PTY LTD,Kallaroo Play and Learn Pty Ltd,,false,company,WA,18/12/2025,1,WA,1,0,75,0
 PR-00011497,OZ EDUCATION EGLINTON PTY LTD,Oz Education Eglinton,,false,company,NSW,19/01/2026,0,,0,0,,0
 PR-00011498,,,,true,likely_individual,QLD,25/03/2026,0,,0,0,,0
+PR-00011500,AGAPIKOS EARLY LEARNING CENTRE PTY LTD,AGAPIKOS EARLY LEARNING CENTRE PTY LTD,,false,company,NSW,22/01/2026,0,,0,0,,0
+PR-00011501,LEGACY FAMILY DAY CARE SCHEME SYDNEY PTY LTD,LEGACY FAMILY DAY CARE SCHEME SYDNEY PTY LTD,,false,company,NSW,23/12/2025,0,,0,0,,0
+PR-00011503,LITTLE EXECUTIVES EARLY LEARNING CENTRE PTY LTD,LITTLE EXECUTIVES EARLY LEARNING CENTRE,,false,company,NSW,14/01/2026,0,,0,0,,0
+PR-00011504,Harmony Paddington PTY LTD,Harmony Early Education Paddington,,false,company,QLD,17/11/2025,1,QLD,1,0,106,0
 PR-00005999,Child Care Services Australia Pty Ltd,,trading name withheld: may name an individual,false,company,SA,01/01/2012,2,SA,1,0,132,0
 PR-00006001,Lilliput Village Pty Ltd,Lilliput Village Montessori,,false,company,SA,01/01/2012,1,SA,1,0,45,0
 PR-00006002,Banksia Park School Council,Banksia Park School Council,,false,government,SA,01/01/2012,1,SA,1,0,70,0
@@ -2099,8 +2099,6 @@ PR-00006162,Kangaroo Island Children's Services Inc,Kangaroo Island Children's S
 PR-00006164,Kapunda Primary School Council Inc,Kapunda Primary School Council Inc,,false,incorporated_association,SA,01/01/2012,1,SA,1,0,35,0
 PR-00006165,Kate Cocks Community Children's Centre Inc.,Kate Cocks Community Children's Centre Inc.,,false,incorporated_association,SA,01/01/2012,1,SA,1,0,65,0
 PR-00006167,Keithcot Farm Children's Centre Childcare Inc,Keithcot Farm Children's Centre Childcare Inc,,false,incorporated_association,SA,01/01/2012,1,SA,1,0,92,0
-PR-40009346,,,,true,trust_or_trustee,VIC,23/12/2016,1,VIC,1,0,130,0
-PR-40009348,IS HOLDINGS (AUSTRALIA) PTY. LTD. ATF IS Holdings Unit Trust,Inverloch Childcare,,false,trust_or_trustee,VIC,16/01/2017,1,VIC,1,0,104,0
 PR-40009362,,,,true,trust_or_trustee,QLD,27/10/2016,1,QLD,1,0,119,0
 PR-40009363,E & M CHILDCARE PTY LTD,Southern Highlands Early Childhood Centre,,false,company,NSW,20/12/2016,2,NSW,1,0,132,0
 PR-40009384,,,,true,trust_or_trustee,NSW,09/12/2016,1,NSW,1,0,36,0
@@ -2199,6 +2197,8 @@ PR-40010166,Building Futures Pty Ltd,,,false,company,QLD,30/05/2017,4,QLD,1,1,30
 PR-40010168,BMELC Pty Ltd,Bright Minds Early Learning Centre WA,,false,company,WA,04/05/2017,1,WA,1,0,36,0
 PR-40010190,Bright Beginnings Learning Centre Old Guildford Pty Ltd,Bright Beginnings Learning Centre Old Guildford Pty Ltd,,false,company,NSW,24/03/2017,1,NSW,1,0,61,0
 PR-40010191,P B & JAY PTY LTD,,,false,company,NSW,06/03/2017,2,NSW,1,0,123,0
+PR-40010194,POPPI'S CHILD CARE PTY LTD,Poppi's Preschool and Long Day Care,,false,company,NSW,12/09/2017,2,NSW,1,0,89,0
+PR-40010202,M & A CO. PTY LTD,,,false,company,NSW,14/08/2017,2,VIC,1,0,94,0
 PR-00001287,The Essington School Darwin Limited,The Essington School Darwin,,false,company,NT,02/02/2010,2,NT,1,0,180,0
 PR-00001290,Top End Early Learning Centre Incorporated,Top End Early Learning Centre Incorporated,,false,incorporated_association,NT,27/05/2011,1,NT,1,0,96,0
 PR-00001292,West Arnhem Regional Council,West Arnhem Regional Council,,false,government,NT,01/07/2011,1,NT,1,0,59,0
@@ -2299,8 +2299,6 @@ PR-00001434,Cockatoo Kindergarten Inc,,,false,incorporated_association,VIC,29/12
 PR-00001436,Colac Otway Shire,,,false,government,VIC,29/12/2011,1,VIC,1,1,,1
 PR-00001441,Cooraminta Children's Centre Inc,,,false,incorporated_association,VIC,29/12/2011,2,VIC,1,0,90,0
 PR-00001442,Corangamite Shire Council,,,false,government,VIC,29/12/2011,9,VIC,1,1,311,1
-PR-40025925,,,,true,likely_individual,QLD,27/08/2021,0,,0,0,,0
-PR-40025933,,,,true,trust_or_trustee,QLD,07/07/2021,0,,0,0,,0
 PR-40025952,Bernacci Holdings Pty Ltd,Bernacci Holdings Pty Ltd,,false,company,VIC,29/08/2021,0,,0,0,,0
 PR-40025997,Edge Early Learning QLD Pty Ltd (Administrators Appointed),Edge Early Learning QLD,,false,company,QLD,13/05/2021,9,QLD,1,0,859,0
 PR-40026005,Edge Early Learning Eagleby Pty Ltd (Administrators Appointed),Edge Early Learning Eagleby,,false,company,QLD,13/05/2021,1,QLD,1,0,108,0
@@ -2399,9 +2397,8 @@ PR-40026791,THE LEARNING TREE YEPPOON PTY LTD,The Learning Tree Yeppoon,,false,c
 PR-40026812,GENERAL EDUCATION CASTLE HILL PTY LTD,,,false,company,NSW,20/04/2022,1,NSW,1,0,114,0
 PR-40026832,NAJJAM PTY LTD,GARDERIE EARLY LEARNING CENTRE,,false,company,NSW,06/10/2021,1,NSW,1,0,29,0
 PR-40026836,,,,true,trust_or_trustee,QLD,27/08/2021,1,QLD,1,0,83,0
-PR-40034330,WOODLANDS BORONIA PTY LTD,,trading name withheld: may name an individual,false,company,VIC,04/09/2023,1,VIC,1,0,127,0
-PR-40034334,WOODLANDS WERRIBEE PTY LTD,,trading name withheld: may name an individual,false,company,VIC,04/09/2023,1,VIC,1,0,142,0
-PR-40034335,WOODLANDS GROVEDALE PTY LTD,,trading name withheld: may name an individual,false,company,VIC,04/09/2023,1,VIC,1,0,99,0
+PR-40026842,HZY EDUCATION GROUP PTY LTD,,,false,company,NSW,06/10/2021,2,NSW|QLD,2,0,207,0
+PR-40026843,HABITAT EARLY LEARNING GROUP PTY LTD,HABITAT EARLY LEARNING GROUP PTY LTD,,false,company,QLD,03/09/2021,1,QLD,1,0,91,0
 PR-40034344,Building Blocks Early Learning Centre Pty Ltd,Building Blocks Early Learning Centre,,false,company,VIC,13/07/2024,0,,0,0,,0
 PR-40034350,QUALITY BEGINNINGS PTY LTD,Quality Beginnings Family Day Care,,false,company,QLD,30/08/2023,1,QLD,1,1,,1
 PR-40034355,FUTURE SCHOLARS PTY LTD,,,false,company,NSW,03/11/2023,1,NSW,1,0,46,0
@@ -2499,6 +2496,9 @@ PR-40035514,Ark Childcare 1 Pty Ltd,Ark Childcare 1 Pty Ltd,,false,company,QLD,2
 PR-40035516,,,,true,unknown,VIC,25/01/2024,0,,0,0,,0
 PR-40035518,Funstart Pty Ltd,,,false,company,NSW,15/12/2023,1,NSW,1,0,31,0
 PR-40035529,EXCELL ACADEMY (WA) PTY LTD,,,false,company,WA,16/11/2023,1,WA,1,1,,1
+PR-40035546,WESBURN PRIMARY SCHOOL COUNCIL,Wesburn Primary School,,false,government,VIC,19/12/2023,1,VIC,1,0,30,0
+PR-40035550,,,,true,trust_or_trustee,VIC,01/06/2024,2,VIC,1,0,134,0
+PR-40035552,Country Bunch Early Learning PTY LTD,Country Bunch Early Learning,,false,company,VIC,27/12/2023,1,VIC,1,0,110,0
 PR-00000003,South Burnett Child Care Association Inc,,,false,incorporated_association,QLD,01/01/2012,1,QLD,1,0,61,0
 PR-00000005,Tewantin Community Kindergarten Inc,,,false,incorporated_association,QLD,01/01/2012,1,QLD,1,0,23,0
 PR-00000006,Whitfield Community Kindergarten Association Inc,,,false,incorporated_association,QLD,01/01/2012,1,QLD,1,0,48,0
@@ -2599,9 +2599,6 @@ PR-00000122,Esk & District Kindergarten Association Inc,,,false,incorporated_ass
 PR-00000124,Boonah District Kindergarten Association Inc,,,false,incorporated_association,QLD,01/01/2012,1,QLD,1,0,21,0
 PR-00000125,Chapel Hill Community Preschool & Kindergarten Assoc Inc,,,false,incorporated_association,QLD,01/01/2012,1,QLD,1,0,25,0
 PR-00000126,Manly Community Kindergarten Association Inc,,,false,incorporated_association,QLD,01/01/2012,0,,0,0,,0
-PR-40036614,AUSTWAY EDUCATION QUEENSPARK PTY LTD,,,false,company,WA,31/01/2024,0,,0,0,,0
-PR-40036616,,,,true,likely_individual,QLD,16/02/2024,0,,0,0,,0
-PR-40036620,LUMORA EARLY LEARNING CENTRE AND KINDERGARTEN PTY LTD,LUMORA EARLY LEARNING CENTRE AND KINDERGARTEN PTY LTD,,false,company,VIC,31/07/2024,1,VIC,1,0,66,0
 PR-40036624,HAS HOLDINGS PTY LTD,,,false,company,WA,14/05/2024,0,,0,0,,0
 PR-40036633,ZNG PTY LTD,,,false,company,NSW,30/04/2024,0,,0,0,,0
 PR-40036634,CeeCee Pty Ltd ATF CeeCee Trust,Kool Beanz Academy Southport,,false,trust_or_trustee,QLD,24/01/2024,1,QLD,1,0,119,0
@@ -2699,6 +2696,9 @@ PR-40037539,FTH Holdings Pty Ltd,ERFLINGS,,false,company,NSW,06/08/2024,0,,0,0,,
 PR-40037562,AURA ACADEMY PTY LTD,Aura Academy,,false,company,WA,20/06/2024,2,WA,1,0,94,0
 PR-40037567,,,,true,likely_individual,WA,31/05/2024,0,,0,0,,0
 PR-40037590,3 MG ( AUST) PTY LTD,,,false,company,NSW,23/07/2024,1,NSW,1,0,39,0
+PR-40037604,Little Springs Childcare Management Pty Ltd,I am Learning Little Springs,,false,company,VIC,27/06/2024,1,VIC,1,0,102,0
+PR-40037614,ELUJO PTY LTD.,,,false,company,NSW,05/06/2024,1,NSW,1,0,29,0
+PR-40037615,STARLIGHT GEMS ELC PTY LTD,STARLIGHT GEMS ELC PTY LTD,,false,company,WA,21/03/2024,0,,0,0,,0
 PR-00003932,Little Yuin Pre-School Family Centre Aboriginal Corporation,Little Yuin Pre-School Family Centre Aboriginal Corporation,,false,unknown,NSW,01/09/2009,1,NSW,1,0,20,0
 PR-00003937,Peter Rabbit Community Pre School Inc,Peter Rabbit Community Pre School Inc,,false,incorporated_association,NSW,01/09/2009,1,NSW,1,0,20,0
 PR-00003938,Gumnut Cottage Childcare/Preschool Centre Pty Limited,Gumnut Cottage Childcare/Preschool Centre Pty Limited,,false,company,NSW,01/09/2009,1,NSW,1,0,28,0
@@ -2824,7 +2824,7 @@ PR-00000817,,,,true,trust_or_trustee,QLD,01/01/2012,1,QLD,1,0,60,0
 PR-00000820,Avoca Outside School Hours Care Inc,,,false,incorporated_association,QLD,01/01/2012,0,,0,0,,0
 PR-00000821,,,,true,incorporated_association,QLD,01/01/2012,1,QLD,1,0,75,0
 PR-00000822,Wattmac Bayside Pty Ltd,,,false,company,QLD,01/01/2012,1,QLD,1,0,75,0
-PR-00000823,Guardian Community Early Learning Centres Pty Ltd,,,false,company,NSW,24/08/2011,153,ACT|NSW|QLD|SA|VIC,5,0,16307,0
+PR-00000823,Guardian Community Early Learning Centres Pty Ltd,,,false,company,NSW,24/08/2011,152,ACT|NSW|QLD|SA|VIC,5,0,16236,0
 PR-00000824,R.R.S Investments Pty Ltd ATF KCC Trust,,,false,trust_or_trustee,QLD,01/01/2012,1,QLD,1,0,75,0
 PR-00000826,,,,true,likely_individual,QLD,01/01/2012,0,,0,0,,0
 PR-00000827,,,,true,incorporated_association,QLD,01/01/2012,1,QLD,1,0,169,0
@@ -2899,8 +2899,6 @@ PR-00000923,Caloundra Christian College Ltd,,,false,company,QLD,01/01/2012,2,QLD
 PR-00000924,,,,true,likely_individual,QLD,01/01/2012,1,QLD,1,0,29,0
 PR-00000926,,,,true,incorporated_association,QLD,01/01/2012,1,QLD,1,0,54,0
 PR-00000929,Margaret Cribb Child Care Centre Association Inc,,,false,incorporated_association,QLD,01/01/2012,1,QLD,1,0,154,0
-PR-40000683,KM Service & Management Pty Ltd,KM Service & Management Pty Ltd,,false,company,NSW,12/06/2013,1,NSW,1,0,28,0
-PR-40000684,Gems Christian Education Limited,Emerald Christian College,,false,company,QLD,22/05/2013,1,QLD,1,0,44,0
 PR-40000687,Children Heaven Family Day Care Pty Ltd,Children Heaven Family Day Care,,false,company,WA,13/05/2013,2,VIC|WA,2,2,,2
 PR-40000690,J CLAPHAM PTY LTD,Bug-A-Lugs Indoor Play Centre,,false,company,VIC,12/07/2013,2,VIC,1,0,148,0
 PR-40000699,Jofira Pty Ltd as Trustee for Jofira Unit Trust,Sandstone Lakes Early Learning Centre,,false,trust_or_trustee,QLD,22/05/2013,3,QLD,1,0,304,0
@@ -2999,7 +2997,8 @@ PR-40001081,,,,true,trust_or_trustee,NSW,26/09/2013,0,,0,0,,0
 PR-40001089,,,,true,likely_individual,QLD,13/09/2013,1,QLD,1,1,,1
 PR-40001090,Rainbow Bridge Family Day Care Pty Ltd,Rainbow Bridge Family Day Care,,false,company,QLD,13/11/2013,2,NSW|QLD,2,2,,2
 PR-40001095,Brimeehol Pty Ltd,Sherpa Kids Narellan,,false,company,NSW,08/10/2013,29,NSW|QLD,2,0,1532,0
-PR-00007534,Pemberton Community Child Care Centre Inc.,Pemberton Community Child Care Cente Inc.,,false,incorporated_association,WA,01/08/2012,1,WA,1,0,20,0
+PR-40001110,Major Oak Pty Limited,Sherwood Forest Children's Centre,,false,company,NSW,23/09/2013,1,QLD,1,0,75,0
+PR-40001111,,,,true,likely_individual,QLD,16/10/2013,0,,0,0,,0
 PR-00007535,,,,true,trust_or_trustee,WA,01/08/2012,3,WA,1,0,84,0
 PR-00007537,Perth College Incorporated,Perth College Incorporated,,false,incorporated_association,WA,01/08/2012,0,,0,0,,0
 PR-00007538,Perth Hebrew Congregation Inc.,Perth Hebrew Congregation Inc.,,false,incorporated_association,WA,01/08/2012,1,WA,1,0,90,0
@@ -3099,6 +3098,7 @@ PR-00007722,The Kids' Castle Inc.,The Kids Castle Inc,,false,incorporated_associ
 PR-00007725,,,,true,trust_or_trustee,NSW,20/05/2013,0,,0,0,,0
 PR-00007726,Earlwood Caring For Kids Incorporated,Earlwood Caring For Kids,,false,incorporated_association,NSW,12/04/2013,1,NSW,1,0,165,0
 PR-00007727,MT COLAH AFTER SCHOOL CARE ASSOCIATION INCORPORATED,MtColah After School Care Association Incorporated,,false,incorporated_association,NSW,29/05/2013,1,NSW,1,0,150,0
+PR-00007728,Belong Blue Mountains Incorporated,Belong Blue Mountains Community and Neighbourhood Services,,false,incorporated_association,NSW,18/03/2013,1,NSW,1,0,57,0
 PR-00005657,Wetherill Park Pre School Pty Ltd,Wetherill Park Pre School Pty Ltd,,false,company,NSW,01/09/2009,1,NSW,1,0,39,0
 PR-00005658,Sydney Cove Children's Centre B Pty Ltd,Sydney Cove Children's Centre B Pty Ltd,,false,company,QLD,01/09/2009,0,,0,0,,0
 PR-00005659,Sydney Cove Children's Centre C Pty Ltd,Sydney Cove Children's Centre C Pty Ltd,,false,company,QLD,20/09/2010,0,,0,0,,0
@@ -3199,8 +3199,6 @@ PR-00005813,Campbell Primary School Parents and Citizens Association Inc,Campbel
 PR-00005815,,,,true,unknown,ACT,01/01/2012,2,ACT,1,0,253,0
 PR-00005816,,,,true,unknown,ACT,01/01/2012,3,ACT,1,0,288,0
 PR-00005817,Canberra Rudolf Steiner School Association Incorporated,Orana Steiner School,,false,incorporated_association,ACT,01/01/2012,1,ACT,1,0,132,0
-PR-40007256,BRIGHT LIGHTS ELC PTY LTD,Bright Lights Learning Centre,,false,company,NSW,08/04/2016,1,NSW,1,0,69,0
-PR-40007259,Coolum Beach Christian College Ltd,,,false,company,QLD,06/06/2016,1,QLD,1,0,59,0
 PR-40007260,Tommies Childcare Centre Pty Ltd,,,false,company,QLD,24/06/2016,1,QLD,1,0,91,0
 PR-40007278,GUMBOOTS EARLY LEARNING CENTRE PTY LTD,Gumboots Early Learning Pty Ltd,,false,company,VIC,04/07/2016,0,,0,0,,0
 PR-40007280,Memora Projects Pty Ltd,Creative Corner Family Day Care,,false,company,QLD,08/07/2016,0,,0,0,,0
@@ -3299,10 +3297,8 @@ PR-40008465,Sky Tree Kids Pty. Ltd.,Sky Tree Early Learning Centre,,false,compan
 PR-40008476,,,,true,likely_individual,QLD,12/08/2016,0,,0,0,,0
 PR-40008487,,,,true,trust_or_trustee,NSW,05/08/2016,1,NSW,1,0,38,0
 PR-40008494,,,,true,trust_or_trustee,QLD,08/09/2016,0,,0,0,,0
-PR-00010783,WINSTON HILLS CHILDCARE PTY LTD,Winston Hills Montessori Academy,,false,company,NSW,27/06/2025,1,NSW,1,0,94,0
-PR-00010784,VIGAMA EARLY LEARNING PTY LTD,,,false,company,NSW,31/07/2025,0,,0,0,,0
-PR-00010785,DECEPTION BAY EARLY LEARNING CENTRE PTY LTD,Bay Explorers Early Learning,,false,company,QLD,30/04/2025,0,,0,0,,0
-PR-00010787,Kinder Blossoms Pty Ltd,,,false,company,WA,11/08/2025,0,,0,0,,0
+PR-40008510,,,,true,likely_individual,QLD,31/08/2016,0,,0,0,,0
+PR-40008511,CPBASC PTY LTD,Child's Play Before and After School Care,,false,company,NSW,25/08/2016,1,NSW,1,0,100,0
 PR-00010788,HERVEY BAY EARLY LEARNING PTY LTD,Bay Explorers Early Learning,,false,company,QLD,30/04/2025,1,QLD,1,0,100,0
 PR-00010789,HERVEY BAY EARLY LEARNING (URRAWEEN) PTY LTD,,,false,company,QLD,30/04/2025,1,QLD,1,0,109,0
 PR-00010791,Cameron Grove ELC Pty Ltd,,trading name withheld: may name an individual,false,company,NSW,02/06/2025,1,NSW,1,0,45,0
@@ -3399,6 +3395,10 @@ PR-00011056,,,,true,incorporated_association,NSW,10/12/2025,1,NSW,1,0,180,0
 PR-00011060,,,,true,likely_individual,NSW,21/07/2025,0,,0,0,,0
 PR-00011061,,,,true,likely_individual,NSW,20/10/2025,1,NSW,1,0,60,0
 PR-00011067,HAPPY DAYS CARE PTY LTD,HAPPY DAYS CARE PTY LTD,,false,company,QLD,19/12/2025,0,,0,0,,0
+PR-00011068,DAISY COTTAGE EARLY LEARNING STAFFORD PTY LTD,DAISY COTTAGE EARLY LEARNING STAFFORD PTY LTD,,false,company,QLD,11/08/2025,1,QLD,1,0,82,0
+PR-00011069,LITTLE BLOSSOM DISCOVERY PTY LTD,Little Blossom Early Learning Centre,,false,company,NSW,29/07/2025,2,NSW,1,0,118,0
+PR-00011073,WONDERWOOD MONTESSORI SCHOOL LTD,Wonderwood Montessori School,,false,company,QLD,14/11/2025,0,,0,0,,0
+PR-00011074,DIVERSITY LEARNING PTY LTD,Diversity Learning,,false,company,WA,09/10/2025,1,WA,1,0,125,0
 PR-00002244,Heathdale Christian College Ltd,,,false,company,VIC,29/12/2011,1,VIC,1,0,120,0
 PR-00002245,Loddon Shire Council,,,false,government,VIC,29/12/2011,4,VIC,1,0,97,0
 PR-00002246,Woodbine Road Preschool Committee Inc.,,,false,incorporated_association,VIC,29/12/2011,1,VIC,1,0,56,0
@@ -3499,8 +3499,6 @@ PR-00002448,I E L C Pty Ltd,,,false,company,VIC,29/12/2011,0,,0,0,,0
 PR-00002454,Davmat Investments Pty Ltd,,,false,company,VIC,29/12/2011,11,VIC,1,0,1258,0
 PR-00002460,R.J.T. & Associates Pty Ltd trading as Red Apple Early Learning Centre,,,false,company,VIC,29/12/2011,2,VIC,1,0,125,0
 PR-00002461,Balmoral K-12 Community College School Council,Balmoral K-12 Community College School Council,,false,government,VIC,29/12/2011,1,VIC,1,0,26,0
-PR-40006068,Learning 4 Kidz Pty Ltd,Learning 4 Kidz Pty Ltd,,false,company,VIC,18/05/2016,0,,0,0,,0
-PR-40006071,Bethel Christian School Limited,Bethel Christian School,,false,company,NSW,31/12/2015,1,NSW,1,0,45,0
 PR-40006082,The Hub: Preschool & Early Education Academy Pty Ltd,The Hub: Preschool & Early Education Academy,,false,company,NSW,02/12/2015,6,NSW,1,0,546,0
 PR-40006084,,,,true,trust_or_trustee,NSW,18/11/2015,1,NSW,1,0,30,0
 PR-40006086,,,,true,trust_or_trustee,QLD,31/08/2016,0,,0,0,,0
@@ -3599,8 +3597,8 @@ PR-40007228,ROTASTAR EDUCATION PTY LTD,,,false,company,NSW,18/03/2016,0,,0,0,,0
 PR-40007235,,,,true,likely_individual,NSW,05/04/2016,1,NSW,1,0,29,0
 PR-40007242,Kids Active Pty Ltd,Kids Active,,false,company,WA,19/04/2016,3,WA,1,0,130,0
 PR-40007249,Felcon Enterprises Pty Ltd,,,false,company,QLD,18/05/2016,1,QLD,1,0,103,0
-PR-40024172,Little Land preschool Pty Ltd,little land preschool,,false,company,NSW,17/05/2021,1,NSW,1,0,57,0
-PR-40024181,,,,true,likely_individual,QLD,22/10/2020,0,,0,0,,0
+PR-40007256,BRIGHT LIGHTS ELC PTY LTD,Bright Lights Learning Centre,,false,company,NSW,08/04/2016,1,NSW,1,0,69,0
+PR-40007259,Coolum Beach Christian College Ltd,,,false,company,QLD,06/06/2016,1,QLD,1,0,59,0
 PR-40024193,Golden Seeds Education Carlingford PTY LTD,Golden Seeds Early Learning,,false,company,NSW,22/02/2021,1,NSW,1,0,120,0
 PR-40024198,,,,true,trust_or_trustee,QLD,22/10/2020,1,QLD,1,0,146,0
 PR-40024200,LITTLE EMU OPERATIONS PTY LTD,Little Emu Early Learning Campus,,false,company,QLD,23/10/2020,0,,0,0,,0
@@ -3699,8 +3697,8 @@ PR-40024991,,,,true,trust_or_trustee,NSW,13/07/2021,1,ACT,1,0,96,0
 PR-40025008,Bright & Young Pty Ltd,Bright & Young Pty Ltd,,false,company,QLD,28/01/2021,0,,0,0,,0
 PR-40025013,CHRISTIAN MEDICAL SERVICES (CMS) PTY LTD,CHRISTIAN MEDICAL SERVICES (CMS) PTY LTD,,false,company,QLD,04/03/2021,0,,0,0,,0
 PR-40025016,MSPP FUTURE INVESTMENT PTY LTD,,,false,company,VIC,27/07/2021,1,VIC,1,0,128,0
-PR-40014995,,,,true,trust_or_trustee,NSW,29/03/2018,1,NSW,1,0,81,0
-PR-40015004,Natwyn Investments Pty Ltd ATF Natwyn Investment Trust,Sandringham Children's Centre,,false,trust_or_trustee,VIC,09/05/2018,0,,0,0,,0
+PR-40025018,NORTH RIDGE BUSINESS AND FINANCIAL PARTNERING PTY LTD,,trading name withheld: may name an individual,false,company,QLD,09/02/2021,0,,0,0,,0
+PR-40025020,,,,true,trust_or_trustee,QLD,06/04/2021,0,,0,0,,0
 PR-40015013,DUCK & WAFFLE INVESTMENTS PTY LTD,,,false,company,NSW,01/05/2018,1,NSW,1,0,56,0
 PR-40015018,Dookie Primary School Council,Dookie Primary School,,false,government,VIC,25/06/2018,0,,0,0,,0
 PR-40015022,,,,true,trust_or_trustee,VIC,24/04/2018,1,VIC,1,0,106,0
@@ -3799,9 +3797,8 @@ PR-40016193,Sprout Early Learning Centre Pty Ltd,Sprout Early Learning Centre,,f
 PR-40016197,King's Baptist Grammar School Inc,King's Baptist Grammar School,,false,church_or_religious,SA,08/05/2019,2,SA,1,0,160,0
 PR-40016207,Edge Early Learning North Pimpama Pty Ltd (Administrators Appointed),Edge Early Learning North Pimpama,,false,company,QLD,20/06/2018,0,,0,0,,0
 PR-40016208,Edge Early Learning Wynnum Pty Ltd (Administrators Appointed),Edge Early Learning Wynnum,,false,company,QLD,20/06/2018,0,,0,0,,0
-PR-40032307,,,,true,trust_or_trustee,VIC,27/06/2023,0,,0,0,,0
-PR-40032326,Bayswater Primary School Council,Bayswater Primary School,,false,government,VIC,13/03/2023,1,VIC,1,0,30,0
-PR-40032342,MEREWETHER HEIGHTS EARLY LEARNING CENTRE PTY LTD,,,false,company,NSW,17/04/2023,1,NSW,1,0,68,0
+PR-40016222,,,,true,trust_or_trustee,QLD,20/07/2018,1,NSW,1,0,93,0
+PR-40016228,,,,true,likely_individual,QLD,23/08/2018,0,,0,0,,0
 PR-40032349,FAMILY TREE CHILD DEVELOPMENT CENTRE HOLDINGS PTY LTD,Family Tree Child Development Centre Ardross,,false,company,WA,11/05/2023,1,WA,1,0,61,0
 PR-40032362,,,,true,likely_individual,QLD,04/04/2023,0,,0,0,,0
 PR-40032364,AUSTRALIAN INSTITUTE OF EARLY CHILDHOOD LTD,Australian Institute of Early Childhood Ltd,,false,company,NSW,10/08/2023,1,NSW,1,0,44,0
@@ -3899,8 +3896,9 @@ PR-40033269,SUNRISE SANCTUARY EARLY LEARNING PTY LTD,,,false,company,QLD,16/06/2
 PR-40033271,Greatstart Education PTY LTD,,trading name withheld: may name an individual,false,company,VIC,09/05/2023,0,,0,0,,0
 PR-40033286,HARMONY VARSITY LAKES PTY LTD,,,false,company,QLD,25/05/2023,1,QLD,1,0,164,0
 PR-40033297,KC SANDGATE PTY LTD,Kindy Cottage Sandgate,,false,company,QLD,09/06/2023,1,QLD,1,0,61,0
-PR-40002429,Minchinbury Preschool & Nursery Pty Ltd,,,false,company,NSW,04/09/2014,0,,0,0,,0
-PR-40002430,Best Start Early Learning Centres Pty Ltd,,,false,company,QLD,24/10/2014,1,QLD,1,0,80,0
+PR-40033325,ALLAMBIE HEIGHTS KINDY PTY LTD,,,false,company,NSW,23/06/2023,5,NSW,1,0,349,0
+PR-40033333,,,,true,trust_or_trustee,QLD,29/05/2023,1,QLD,1,0,94,0
+PR-40033334,Chiltern Primary School Council,Chiltern Primary School,,false,government,VIC,11/08/2023,1,VIC,1,0,30,0
 PR-40002440,RAFFLES CAMPUS (AUSTRALIA) PTY LTD,,,false,company,NSW,23/10/2014,1,NSW,1,0,46,0
 PR-40002441,Clever Little Lambs Pty Limited,,,false,company,NSW,24/09/2014,1,NSW,1,0,118,0
 PR-40002444,RICKI & CHAN PTY LIMITED,,,false,company,NSW,24/09/2014,1,NSW,1,0,29,0
@@ -3999,6 +3997,8 @@ PR-40002839,,,,true,likely_individual,NSW,19/12/2014,1,NSW,1,0,44,0
 PR-40002846,BAIB ENTERPRISE PTY LTD,BAIB ENTERPRISE PTY LTD,,false,company,NSW,11/02/2015,0,,0,0,,0
 PR-40002860,CUZENT PTY LTD,Kiama Stars of the Future Child Care Centre,,false,company,NSW,30/01/2015,1,NSW,1,0,28,0
 PR-40002864,At Home Family Day Care Scheme Pty Ltd,,,false,company,QLD,04/02/2015,1,QLD,1,1,,1
+PR-40002866,Tilly's Dream PTY LTD,Greater Kids,,false,company,NSW,11/02/2015,6,NSW|VIC,2,0,161,0
+PR-40002881,GW KATOOMBA PTY LTD,,trading name withheld: may name an individual,false,company,QLD,03/02/2015,1,NSW,1,0,120,0
 PR-00004680,,,,true,likely_individual,NSW,21/04/2010,0,,0,0,,0
 PR-00004682,Crookwell Neighbourhood Centre Inc,Crookwell Neighbourhood Centre Inc,,false,incorporated_association,NSW,01/09/2009,1,NSW,1,0,20,0
 PR-00004686,Ponyara Pre-School Kindergarten Association Ltd,Ponyara Pre-School Kindergarten Association Ltd,,false,company,NSW,01/09/2009,1,NSW,1,0,35,0
@@ -4099,8 +4099,6 @@ PR-00004871,St Andrews Kindergarten Abbotsford Inc,St Andrews Kindergarten Abbot
 PR-00004872,Avoca Beach Preschool PTY LTD,Avoca Beach Preschool,,false,company,NSW,01/09/2009,1,NSW,1,0,36,0
 PR-00004873,St George Long Day Care Pty Ltd,St George Long Day Care Pty Ltd,,false,company,NSW,01/09/2009,6,NSW,1,0,267,0
 PR-00004876,Subway Brookvale Pty Ltd,Subway Brookvale Pty Ltd,,false,company,NSW,25/10/2010,1,NSW,1,0,46,0
-PR-40020569,,,,true,likely_individual,QLD,16/08/2019,0,,0,0,,0
-PR-40020572,RADIAM EARLY LEARNING PTY LTD,,,false,company,WA,17/09/2019,7,WA,1,0,610,0
 PR-40020575,FILMAC CHILD SERVICES NO. 2 PTY LTD,,,false,company,VIC,22/08/2019,1,VIC,1,0,160,0
 PR-40020591,,,,true,likely_individual,QLD,16/08/2019,0,,0,0,,0
 PR-40020608,LITTLE TIKES EDUCATION PTY LTD,,,false,company,VIC,22/08/2019,1,VIC,1,0,88,0
@@ -4199,14 +4197,14 @@ PR-40021326,TONYSPHARM Pty Ltd,,,false,company,NSW,28/02/2020,1,NSW,1,0,49,0
 PR-40021333,SWEETPEAS GROUP PTY LTD,Sweetpeas Kindergarten & Long Day Care Centre St Clair,,false,company,NSW,24/02/2020,1,NSW,1,0,30,0
 PR-40021365,CHRISTIAN CHILDCARE ROCHEDALE PTY LTD,Rochedale Christian Childrens Centre,,false,company,QLD,21/10/2019,0,,0,0,,0
 PR-40021366,Christian Childcare Caboolture Pty Ltd,Caboolture Christian Children's Centre,,false,company,QLD,21/10/2019,0,,0,0,,0
-PR-00009522,,,,true,trust_or_trustee,VIC,27/06/2024,0,,0,0,,0
-PR-00009523,OASIS EARLY LEARNING PTY LTD,Oasis Early Learning,,false,company,NSW,09/07/2024,1,NSW,1,0,82,0
+PR-40021370,CHRISTIAN CHILDCARE PARKWOOD PTY LTD,Parkwood Christian Children's Centre,,false,company,QLD,21/10/2019,0,,0,0,,0
+PR-40021414,PEC EARLY LEARNING PTY LTD,Kingsville Early Learning Centre,,false,company,VIC,09/12/2019,1,VIC,1,0,90,0
 PR-00009525,,,,true,trust_or_trustee,WA,23/08/2024,0,,0,0,,0
 PR-00009526,,,,true,unknown,VIC,19/12/2024,1,VIC,1,1,,1
 PR-00009529,ATULA KIDS PTY LTD,Little Wonders Montessori Indooroopilly,,false,company,QLD,26/06/2024,0,,0,0,,0
 PR-00009530,NOARLUNGA DOWNS PRIMARY SCHOOL COUNCIL INC,Noarlunga Downs Primary School Council Inc,,false,incorporated_association,SA,20/08/2024,1,SA,1,0,30,0
 PR-00009532,TMBRANDING PTY LTD,,trading name withheld: may name an individual,false,company,NSW,20/09/2024,1,NSW,1,0,46,0
-PR-00009536,JARA CHILDCARE SERVICES PTY LTD,,,false,company,NSW,25/02/2025,2,NSW,1,0,71,0
+PR-00009536,JARA CHILDCARE SERVICES PTY LTD,,,false,company,NSW,25/02/2025,1,NSW,1,0,32,0
 PR-00009537,MINDCHAMPS FRENCHS FOREST PTY LTD,MindChamps Early Learning @ Frenchs Forest,,false,company,NSW,22/07/2024,1,NSW,1,0,94,0
 PR-00009538,,,,true,trust_or_trustee,VIC,30/08/2024,1,VIC,1,0,142,0
 PR-00009539,BUTTERCUPS EARLY LEARNING PTY LTD,Buttercups Early Learning,,false,company,WA,17/09/2024,0,,0,0,,0
@@ -4299,8 +4297,8 @@ PR-00009737,MARSDEN PARK EDUCATION AND CARE PTY LTD,Marsden Park Education and C
 PR-00009742,MMA EDUCATIONAL SERVICES PTY LTD,,,false,company,VIC,23/12/2024,1,VIC,1,0,80,0
 PR-00009750,JELLY TOTS EARLY LEARNING CENTRES PTY LTD,Jelly Tots Early Learning Centres,,false,company,WA,18/09/2024,2,WA,1,0,126,0
 PR-00009754,ALJL PTY LTD,ALBION PARK RAIL EARLY LEARNING CENTRE,,false,company,NSW,30/09/2024,0,,0,0,,0
-PR-40011167,GREEN LEAVES (VIC6) EARLY LEARNING CENTRES PTY LTD,,,false,company,QLD,31/05/2017,1,VIC,1,0,108,0
-PR-40011168,Greenslopes Early Learning Centre Pty Ltd,,,false,company,QLD,26/06/2017,2,QLD,1,0,187,0
+PR-00009764,,,,true,likely_individual,WA,27/09/2024,0,,0,0,,0
+PR-00009768,DISCOVERY PRESCHOOL PTY LTD,Discovery Preschool Pty Ltd,,false,company,NSW,04/10/2024,0,,0,0,,0
 PR-40011178,GK MEREWETHER PTY LTD,,,false,company,NSW,08/08/2017,6,NSW,1,0,597,0
 PR-40011194,,,,true,unknown,VIC,19/07/2017,1,VIC,1,0,66,0
 PR-40011197,,,,true,likely_individual,QLD,19/06/2017,1,QLD,1,1,,1
@@ -4399,6 +4397,8 @@ PR-40012022,LongEdge Pty Ltd ATF LongEdge Unit Trust,LongEdge Pty Ltd ATF LongEd
 PR-40012023,ADVENTURISM PTY LTD,,trading name withheld: may name an individual,false,company,QLD,06/11/2017,0,,0,0,,0
 PR-40012028,Because You Kan Pty Ltd,Because You Kan Pty Ltd,,false,company,VIC,15/02/2018,0,,0,0,,0
 PR-40012032,Carlingford Montessori Academy Pty Ltd,Carlingford Montessori Academy,,false,company,NSW,10/04/2018,1,NSW,1,0,72,0
+PR-40012034,TYKEN PTY LTD,,trading name withheld: may name an individual,false,company,QLD,09/08/2017,0,,0,0,,0
+PR-40012046,ZAKSAW 3 PTY LTD as Trustee for The Zaksaw 3 Unit Trust,,,false,trust_or_trustee,QLD,12/10/2017,3,QLD,1,0,240,0
 PR-00006378,St Paul Lutheran School Inc,St Paul Lutheran School Inc,,false,church_or_religious,SA,01/01/2012,1,SA,1,0,105,0
 PR-00006379,St Peter's Collegiate Girls' School Inc,St Peter's Collegiate Girls School Inc,,false,incorporated_association,SA,01/01/2012,2,SA,1,0,161,0
 PR-00006380,"Concordia College (St Peters Campus, Blackwood)  Incorporated","Concordia College, St Peters Campus Blackwood",,false,incorporated_association,SA,01/01/2012,2,SA,1,0,75,0
@@ -4495,13 +4495,10 @@ PR-00006558,,,,true,trust_or_trustee,QLD,30/12/2011,2,QLD,1,0,124,0
 PR-00006559,Helping Hands Network Foundation LTD,,,false,company,QLD,12/12/2011,0,,0,0,,0
 PR-00006560,,,,true,trust_or_trustee,QLD,30/12/2011,2,QLD,1,0,230,0
 PR-00006561,Cairns Rudolf Steiner School Ltd,Candlenut Steiner School,,false,company,QLD,01/01/2012,1,QLD,1,0,40,0
-PR-00006564,Children's Integrated Management Services Ltd,,,false,company,WA,30/12/2011,14,NT|WA,2,0,994,0
+PR-00006564,Children's Integrated Management Services Ltd,,,false,company,WA,30/12/2011,13,NT|WA,2,0,944,0
 PR-00006567,PACIFIC GROUP OF CHRISTIAN SCHOOLS LIMITED,PACIFIC GROUP OF CHRISTIAN SCHOOLS LIMITED,,false,company,NSW,14/08/2013,5,NSW,1,0,426,0
 PR-00006569,SCEGGS Darlinghurst Ltd,SCEGGS Darlinghurst- An Anglican School For Girls,,false,company,NSW,12/09/2012,1,NSW,1,0,70,0
 PR-00006573,,,,true,likely_individual,,10/12/2012,0,,0,0,,0
-PR-40028652,ST ANDREWS ELC PTY LTD,Big Bear Academy St Andrews,,false,company,NSW,24/03/2022,1,NSW,1,0,37,0
-PR-40028658,Widgets ELC Pty Ltd,,,false,company,NSW,24/05/2022,1,NSW,1,0,36,0
-PR-40028686,FAIRFIELD CENTRAL CHILDCARE PTY LTD,,,false,company,NSW,09/05/2022,2,NSW,1,0,150,0
 PR-40028696,,,,true,trust_or_trustee,VIC,30/03/2022,1,VIC,1,0,84,0
 PR-40028718,Journey ELC Pty Ltd,,,false,company,NSW,05/05/2022,50,NT|QLD|VIC,3,0,5311,0
 PR-40028733,Guru Jee Pty Ltd,,,false,company,NSW,26/07/2022,1,NSW,1,0,40,0
@@ -4551,7 +4548,7 @@ PR-40029140,WEST MAGIC EDUCATION PTY LTD,EDUC EARLY CHILDHOOD EDUCATION,,false,c
 PR-40029144,STANDARD EDUCATION GROUP PTY LTD,,trading name withheld: may name an individual,false,company,QLD,25/03/2022,0,,0,0,,0
 PR-40029152,ANGELS EARLY LEARNING PTY LTD,ANGELS EARLY LEARNING PTY LTD,,false,company,VIC,15/05/2022,0,,0,0,,0
 PR-40029174,,,,true,likely_individual,QLD,01/06/2022,0,,0,0,,0
-PR-40029178,Daisy Child Care Pty Ltd,Bush Kids WA,,false,company,WA,31/05/2022,4,WA,1,0,288,0
+PR-40029178,Daisy Child Care Pty Ltd,Bush Kids WA,,false,company,WA,31/05/2022,5,WA,1,0,338,0
 PR-40029180,ZAKSAW 14 PTY LTD as Trustee for Zaksaw 14 Trust,,,false,trust_or_trustee,QLD,04/05/2022,2,NSW,1,0,160,0
 PR-40029181,ZAKSAW 15 PTY LTD as Trustee for Zaksaw 15 Trust,,,false,trust_or_trustee,QLD,04/05/2022,1,QLD,1,0,121,0
 PR-40029184,STEGOSAURUS PTY LTD,,,false,company,WA,25/05/2022,1,WA,1,0,54,0
@@ -4599,10 +4596,9 @@ PR-40029594,GREEN LEAVES (QLD23) EARLY LEARNING CENTRES PTY LTD,,,false,company,
 PR-40029614,CURIOUS MINDS EARLY LEARNING CENTRE PTY LTD,Curious Minds Early Learning Centre,,false,company,NSW,07/10/2022,1,NSW,1,0,14,0
 PR-40029615,FRIENDLY'S CHILD CARE PLACEMENTS PTY LTD,Woollahra Little School,,false,company,QLD,01/06/2022,1,NSW,1,0,22,0
 PR-40029618,BUCKLAW PTY LTD,,trading name withheld: may name an individual,false,company,QLD,24/06/2022,1,QLD,1,0,200,0
-PR-00011753,S & P Dream Pty Ltd,,,false,company,NSW,27/03/2026,0,,0,0,,0
-PR-00011758,,,,true,likely_individual,QLD,27/02/2026,0,,0,0,,0
-PR-00011763,YATMON HOLDINGS PTY LTD,TinyBeez Education and Care centre,,false,company,WA,26/08/2026,0,,0,0,,0
-PR-00011764,ACIE INVESTMENTS PTY LTD,,,false,company,SA,25/03/2026,0,,0,0,,0
+PR-40029622,MB Ventures PTY LTD,,,false,company,NSW,21/10/2022,0,,0,0,,0
+PR-40029633,,,,true,trust_or_trustee,QLD,23/05/2022,1,QLD,1,0,101,0
+PR-40029640,FOUR LITTLE BEARS PTY LTD,Kingsford Early Learning Centre,,false,company,NSW,08/09/2022,1,NSW,1,0,96,0
 PR-00011765,KATALIA CARE PTY LTD,Katalia Care,,false,company,VIC,28/06/2026,0,,0,0,,0
 PR-00011767,SYDNEY REGION ABORIGINAL CORPORATION,SYDNEY REGION ABORIGINAL CORPORATION,,false,unknown,NSW,22/06/2026,0,,0,0,,0
 PR-00011769,SHANTI EDUCATION PTY LTD,,,false,company,VIC,10/06/2026,0,,0,0,,0
@@ -4699,6 +4695,10 @@ PR-00012035,ERIDGE PARK CHILDCARE PTY LTD,Eridge Park Childcare,,false,company,N
 PR-00012036,,,,true,incorporated_association,NSW,24/07/2026,0,,0,0,,0
 PR-00012045,,,,true,trust_or_trustee,QLD,29/05/2026,0,,0,0,,0
 PR-00012051,SUNNY SKIES EARLY LEARNING PTY LTD,Sunny Skies Early Learning,,false,company,VIC,09/09/2026,0,,0,0,,0
+PR-00012056,TATACHILLA LUTHERAN COLLEGE INCORPORATED,,,false,church_or_religious,SA,27/05/2026,0,,0,0,,0
+PR-00012057,CHILDREN FIRST EARLY LEARNING CENTRES NO. 7 PTY LTD,Children First Early Learning Centres No. 7 Pty Ltd,,false,company,QLD,24/04/2026,0,,0,0,,0
+PR-00012067,MEERA CREATIONS PTY LTD,Grow and Learn,,false,company,WA,24/07/2026,2,WA,1,0,228,0
+PR-00012078,OXFORD ELC NORTHMEAD PTY LTD,Oxford Early Learning Centre,,false,company,NSW,09/07/2026,0,,0,0,,0
 PR-00004877,LBAAN Pty Limited,LBAAN Pty Limited,,false,company,NSW,01/09/2009,1,NSW,1,0,15,0
 PR-00004878,LIVEBETTER SERVICES LIMITED,LIVEBETTER SERVICES LIMITED,,false,company,NSW,01/02/2010,11,NSW,1,0,348,0
 PR-00004880,,,,true,unknown,NSW,01/09/2009,1,NSW,1,0,60,0
@@ -4900,7 +4900,7 @@ PR-00001751,Windsor Community Children's Centre Co-op Ltd.,,,false,cooperative,V
 PR-00001752,,,,true,church_or_religious,VIC,29/12/2011,1,VIC,1,0,163,0
 PR-00001754,,,,true,likely_individual,VIC,29/12/2011,0,,0,0,,0
 PR-00000249,,,,true,incorporated_association,QLD,01/01/2012,0,,0,0,,0
-PR-00000250,JABIRU Community Services LTD,Jabiru Community Services,,false,company,QLD,01/01/2012,21,QLD,1,0,2151,0
+PR-00000250,JABIRU Community Services LTD,Jabiru Community Services,,false,company,QLD,01/01/2012,20,QLD,1,0,2026,0
 PR-00000252,,,,true,incorporated_association,QLD,01/01/2012,1,QLD,1,0,75,0
 PR-00000254,Gunalda & District Kindergarten Association Inc,,,false,incorporated_association,QLD,01/01/2012,1,QLD,1,0,22,0
 PR-00000255,,,,true,incorporated_association,QLD,01/01/2012,1,QLD,1,0,250,0
@@ -5299,10 +5299,6 @@ PR-00002238,Vasey Park Preschool Inc,,,false,incorporated_association,VIC,29/12/
 PR-00002239,Wonder World Pty Ltd,,,false,company,VIC,29/12/2011,1,VIC,1,0,45,0
 PR-00002240,Horsham & District Kindergarten Association Inc,,,false,incorporated_association,VIC,29/12/2011,20,VIC,1,0,895,0
 PR-00002242,North East Regional Preschool Association Incorporated,,,false,incorporated_association,VIC,29/12/2011,14,VIC,1,0,447,0
-PR-00010530,Marshburn Pty Ltd ATF JLSM Trust,Marshburn Pty Ltd ATF JLSM Trust,,false,trust_or_trustee,QLD,23/05/2025,1,NSW,1,0,24,0
-PR-00010531,NCG Venture Group Pty Ltd ATF NJG Childcare Trust,Flourish Early Learning Centre Bull Creek,,false,trust_or_trustee,NSW,27/06/2025,1,WA,1,0,66,0
-PR-00010532,,,,true,trust_or_trustee,VIC,28/03/2025,1,VIC,1,0,127,0
-PR-00010533,YOUNG VOYAGERS BELMORE PTY LTD,Young Voyagers Belmore 2192,,false,company,NSW,16/05/2025,1,NSW,1,0,30,0
 PR-00010534,Willmaree Pty Ltd,Deru Creche Kindergarten and Family Centre,,false,company,QLD,09/04/2025,1,QLD,1,0,41,0
 PR-00010540,GIDGE KIDS PTY LTD,,,false,company,WA,18/06/2025,1,WA,1,0,61,0
 PR-00010543,BNA LITTLE STARS PTY LTD,,,false,company,NSW,24/06/2025,0,,0,0,,0
@@ -5399,7 +5395,10 @@ PR-00010768,THE LITTLE COLLEGE PTY LTD,The Little College,,false,company,WA,29/0
 PR-00010769,A HOBAN & A REID PTY LTD,A HOBAN & A REID PTY LTD,,false,company,NSW,28/05/2025,1,NSW,1,0,28,0
 PR-00010770,LEADING EDUCATIONAL ENTERPRISES LTD,Silkwood School,,false,company,QLD,15/07/2025,0,,0,0,,0
 PR-00010772,BLOSSOM EARLY LEARNING PTY LTD,Blossom Early Learning Footscray,,false,company,VIC,27/06/2025,0,,0,0,,0
-PR-00007288,DAP Nominees Pty Ltd ATF Liberte Discretionary Trust,DAP Nominees Pty Ltd,,false,trust_or_trustee,WA,01/08/2012,1,WA,1,0,28,0
+PR-00010783,WINSTON HILLS CHILDCARE PTY LTD,Winston Hills Montessori Academy,,false,company,NSW,27/06/2025,1,NSW,1,0,94,0
+PR-00010784,VIGAMA EARLY LEARNING PTY LTD,,,false,company,NSW,31/07/2025,0,,0,0,,0
+PR-00010785,DECEPTION BAY EARLY LEARNING CENTRE PTY LTD,Bay Explorers Early Learning,,false,company,QLD,30/04/2025,0,,0,0,,0
+PR-00010787,Kinder Blossoms Pty Ltd,,,false,company,WA,11/08/2025,0,,0,0,,0
 PR-00007290,Debian (2006) Pty Ltd ATF The Debian Trust,Glen Iris Child Care,,false,trust_or_trustee,WA,01/08/2012,1,WA,1,0,60,0
 PR-00007291,Denmark Occasional Day Care Centre Inc.,Denmark Occasional Day Care Centre Inc.,,false,incorporated_association,WA,01/08/2012,1,WA,1,0,19,0
 PR-00007292,DJ Star Investments Pty Ltd,DJ Star Investments Pty Ltd,,false,company,WA,01/08/2012,1,WA,1,0,48,0
@@ -5499,6 +5498,7 @@ PR-00007529,,,,true,trust_or_trustee,WA,01/08/2012,1,WA,1,0,39,0
 PR-00007530,Padbury Education & Child Care Centre Limited,Padbury Education & Child Care Centre Limited,,false,company,WA,01/08/2012,1,WA,1,0,104,0
 PR-00007531,Paidia Pty Ltd atf Paidia Unit Trust,Paidia Pty Ltd atf Paidia Unit Trust,,false,trust_or_trustee,WA,01/08/2012,1,WA,1,0,156,0
 PR-00007532,Palmorrell Pty Ltd ATF MP Unit Trust,,trading name withheld: may name an individual,false,trust_or_trustee,WA,01/08/2012,2,WA,1,0,150,0
+PR-00007534,Pemberton Community Child Care Centre Inc.,Pemberton Community Child Care Cente Inc.,,false,incorporated_association,WA,01/08/2012,1,WA,1,0,20,0
 PR-00000620,Raceview Congregational Fellowship Inc,,,false,incorporated_association,QLD,01/01/2012,1,QLD,1,0,24,0
 PR-00000622,Nanango & District Kindergarten Inc,,,false,incorporated_association,QLD,01/01/2012,1,QLD,1,0,25,0
 PR-00000623,Inglewood Kindergarten Association Inc,,,false,incorporated_association,QLD,01/01/2012,1,QLD,1,0,49,0
@@ -5554,7 +5554,7 @@ PR-00000695,Lion North Pty Ltd ATF The Felix 10 Trust,,,false,trust_or_trustee,Q
 PR-00000697,,,,true,church_or_religious,QLD,01/01/2012,49,NSW|QLD,2,0,3356,0
 PR-00000698,Quest Properties Pty Ltd ATF The IQ Trust,,,false,trust_or_trustee,QLD,01/01/2012,3,QLD,1,0,290,0
 PR-00000701,Happyland Kids Pty Ltd,,,false,company,QLD,01/01/2012,0,,0,0,,0
-PR-00000702,,,,true,church_or_religious,QLD,01/01/2012,135,QLD,1,0,13773,0
+PR-00000702,,,,true,church_or_religious,QLD,01/01/2012,134,QLD,1,0,13743,0
 PR-00000703,,,,true,unknown,QLD,01/01/2012,0,,0,0,,0
 PR-00000706,Coral Coast Early Learning & Education Centres Pty Ltd,,,false,company,QLD,01/01/2012,0,,0,0,,0
 PR-00000708,,,,true,incorporated_association,QLD,01/01/2012,0,,0,0,,0
@@ -5699,7 +5699,6 @@ PR-00003927,Billy Kids (100) Pty Limited,Billy Kids (100) Pty Limited,,false,com
 PR-00003928,COOMA LAMBIE STREET PRE-SCHOOL ASSOCIATION INCORPORATED,Cooma Lambie Street Pre School Association Incorporated,,false,incorporated_association,NSW,01/09/2009,1,NSW,1,0,60,0
 PR-00003929,Edgeworth Community Pre-School Inc,Edgeworth Community Pre-School Inc,,false,incorporated_association,NSW,01/09/2009,1,NSW,1,0,20,0
 PR-00003930,Glendale Early Education Centre Inc,Glendale Early Education Centre Inc,,false,incorporated_association,NSW,01/09/2009,1,NSW,1,0,46,0
-PR-40000302,Gurlitzer Pty Ltd As Trustee For Nerang Trust,,,false,trust_or_trustee,QLD,04/01/2013,0,,0,0,,0
 PR-40000303,Happy Children Australia Pty Ltd,Butterflies Early Learning and Childcare,,false,company,QLD,11/01/2013,0,,0,0,,0
 PR-40000304,Calvin Enterprises Pty Ltd ATF Calvin Enterprises Trust,,trading name withheld: may name an individual,false,trust_or_trustee,WA,03/12/2012,0,,0,0,,0
 PR-40000307,Dalas Family Day Care Pty Ltd,Dalas Family Day Care Pty Ltd,,false,company,VIC,10/12/2012,1,VIC,1,1,,1
@@ -5712,7 +5711,6 @@ PR-40000328,Kiddies on First Pty Ltd,Kiddies on First Early Learning Child Care 
 PR-40000337,,,,true,trust_or_trustee,NSW,07/01/2013,1,NSW,1,0,142,0
 PR-40000340,CHERUB AND CO PTY LTD,Cherub and Co Pty Ltd,,false,company,WA,01/02/2013,4,WA,1,0,333,0
 PR-40000343,Chitlins PTY LTD,Little Characters Early Learning Centre,,false,company,QLD,11/01/2013,0,,0,0,,0
-PR-40000351,Isabella's Childcare Centre Pty Ltd ATF Bells Trust,,,false,trust_or_trustee,NSW,22/04/2013,0,,0,0,,0
 PR-40000353,,,,true,trust_or_trustee,QLD,01/02/2013,1,QLD,1,0,201,0
 PR-40000364,,,,true,likely_individual,WA,28/12/2012,1,WA,1,1,,1
 PR-40000367,ELLES BELLES 84 PTY LTD,Elles Belles Early Learning,,false,company,VIC,15/05/2013,1,VIC,1,0,124,0
@@ -5799,8 +5797,8 @@ PR-40000662,HELPING HUGS FAMILY DAY CARE PTY. LTD.,HELPING HUGS FAMILY DAY CARE 
 PR-40000670,,,,true,likely_individual,VIC,17/06/2013,1,VIC,1,1,,1
 PR-40000679,Lifestreams Christian Church Inc.,Lifestreams Christian Church,,false,incorporated_association,WA,23/04/2013,1,WA,1,0,45,0
 PR-40000681,A & I PTY LTD,A & I Pty Ltd,,false,company,NSW,14/05/2013,1,NSW,1,0,28,0
-PR-40013831,,,,true,trust_or_trustee,QLD,18/12/2017,1,NSW,1,0,75,0
-PR-40013843,GREEN LEAVES (VIC8) EARLY LEARNING CENTRES PTY LTD,,,false,company,QLD,09/02/2018,1,VIC,1,0,104,0
+PR-40000683,KM Service & Management Pty Ltd,KM Service & Management Pty Ltd,,false,company,NSW,12/06/2013,1,NSW,1,0,28,0
+PR-40000684,Gems Christian Education Limited,Emerald Christian College,,false,company,QLD,22/05/2013,1,QLD,1,0,44,0
 PR-40013875,Early Childhood School Pty Ltd,,,false,company,WA,30/01/2018,0,,0,0,,0
 PR-40013879,ENDEAVOUR EARLY EDUCATION KARIONG PTY LIMITED,Endeavour Early Education Kariong,,false,company,NSW,20/02/2018,1,NSW,1,0,76,0
 PR-40013901,CBS Group Investments PTY LTD ATF CBS Group Trust,Cherry Bridge Station Ropes Crossing Plaza Early Learning Centre,,false,trust_or_trustee,NSW,08/03/2018,0,,0,0,,0
@@ -5899,9 +5897,8 @@ PR-40014958,ERYKSIA ENTERPRISES PTY LTD,Eryksia Enterprises Pty Ltd,,false,compa
 PR-40014964,Kouhoku Group Early Learning Pty Ltd,,,false,company,QLD,22/03/2018,1,QLD,1,0,85,0
 PR-40014976,Hassett Investments (Adelong) Pty Ltd,GUMNUT CHILDCARE CENTRE,,false,company,NSW,01/05/2018,0,,0,0,,0
 PR-40014989,Learn & Laugh No 4 Pty Ltd,,,false,company,,04/04/2018,2,NSW,1,0,95,0
-PR-40031364,,,,true,trust_or_trustee,NSW,03/04/2023,2,NSW,1,0,91,0
-PR-40031372,Tallarook Primary School Council,Tallarook Primary School,,false,government,VIC,13/01/2023,1,VIC,1,0,15,0
-PR-40031384,ST REBECCA'S VACATION CARE LTD,,,false,company,NSW,12/05/2023,1,NSW,1,0,44,0
+PR-40014995,,,,true,trust_or_trustee,NSW,29/03/2018,1,NSW,1,0,81,0
+PR-40015004,Natwyn Investments Pty Ltd ATF Natwyn Investment Trust,Sandringham Children's Centre,,false,trust_or_trustee,VIC,09/05/2018,0,,0,0,,0
 PR-40031402,,,,true,unknown,NSW,17/01/2023,1,NSW,1,0,38,0
 PR-40031405,,,,true,likely_individual,WA,16/06/2023,0,,0,0,,0
 PR-40031410,Loxiva Pty Ltd,Loxiva Pty Ltd,,false,company,QLD,22/11/2022,6,NSW|VIC,2,0,622,0
@@ -5999,14 +5996,16 @@ PR-40032286,,,,true,trust_or_trustee,NSW,12/07/2023,1,NSW,1,0,10,0
 PR-40032291,PRECIOUS CREATIVE LEARNING CENTRE PTY. LTD.,,,false,company,QLD,12/06/2023,0,,0,0,,0
 PR-40032302,YING - TY PTY. LTD.,Caroline Springs Montessori,,false,company,VIC,27/03/2023,1,VIC,1,0,120,0
 PR-40032305,,,,true,trust_or_trustee,VIC,27/06/2023,0,,0,0,,0
-PR-00012660,AITCH EDUCATION PTY LTD,,,false,company,QLD,23/10/2026,0,,0,0,,0
-PR-00012665,ASPIRE EARLY EDUCATION & KINDERGARTEN BERWICK PTY LTD,ASPIRE EARLY EDUCATION & KINDERGARTEN BERWICK,,false,company,VIC,05/12/2026,0,,0,0,,0
+PR-40032307,,,,true,trust_or_trustee,VIC,27/06/2023,0,,0,0,,0
+PR-40032326,Bayswater Primary School Council,Bayswater Primary School,,false,government,VIC,13/03/2023,1,VIC,1,0,30,0
+PR-40032342,MEREWETHER HEIGHTS EARLY LEARNING CENTRE PTY LTD,,,false,company,NSW,17/04/2023,1,NSW,1,0,68,0
 PR-00012666,"ASPIRE EARLY EDUCATION & KINDERGARTEN ALAMORA, TARNEIT PTY LTD","ASPIRE EARLY EDUCATION & KINDERGARTEN ALAMORA, TARNEIT",,false,company,VIC,05/12/2026,0,,0,0,,0
 PR-00012668,STELLAR & STONE EARLY LEARNING PTY LTD,Stellar and Stone Early Learning Pty Ltd,,false,company,QLD,24/11/2026,0,,0,0,,0
 PR-00012672,"ASPIRE EARLY EDUCATION & KINDERGARTEN MT ATKINSON, TRUGANINA PTY LTD","ASPIRE EARLY EDUCATION & KINDERGARTEN MT ATKINSON, TRUGANINA",,false,company,VIC,05/12/2026,0,,0,0,,0
 PR-00012673,"ASPIRE EARLY EDUCATION & KINDERGARTEN EMERALD PARK, TARNEIT PTY LTD","ASPIRE EARLY EDUCATION & KINDERGARTEN EMERALD PARK, TARNEIT",,false,company,VIC,05/12/2026,0,,0,0,,0
 PR-00012674,ASPIRE EARLY EDUCATION & KINDERGARTEN WOLLERT VILLAGE PTY LTD,ASPIRE EARLY EDUCATION & KINDERGARTEN WOLLERT VILLAGE,,false,company,VIC,05/12/2026,0,,0,0,,0
 PR-00012675,ASPIRE EARLY EDUCATION & KINDERGARTEN ABERDEEN PTY LTD,ASPIRE EARLY EDUCATION & KINDERGARTEN ABERDEEN,,false,company,VIC,05/12/2026,0,,0,0,,0
+PR-00012681,STRAWBERRY EDUCATION PTY LTD,STRAWBERRY EDUCATION PTY LTD,,false,company,NSW,11/12/2026,0,,0,0,,0
 PR-00012687,OAK TREE ACADEMY SUNNYBANK HILLS PTY LTD,OAK TREE ACADEMY SUNNYBANK HILLS,,false,company,QLD,02/12/2026,0,,0,0,,0
 PR-00012691,BURBANK BUSH KINDY NATURAL CHILDCARE PTY LTD,BH Bush Kindy OSHC,,false,company,QLD,08/12/2026,0,,0,0,,0
 PR-00012692,,,,true,likely_individual,QLD,11/11/2026,0,,0,0,,0
@@ -6070,7 +6069,7 @@ PR-40000176,Torquay Christian Fellowship Care Incorporated,Torquay Early Learnin
 PR-40000187,Holdan Pty Ltd,Rainbow Haven Kindergarten,,false,company,NSW,07/12/2012,1,NSW,1,0,88,0
 PR-40000190,JIGSAW OOSH PTY LTD,Jigsaw OOSH Pty Ltd,,false,company,NSW,27/11/2012,7,NSW,1,0,912,0
 PR-40000199,EILDON ROAD CHILDRENS CENTRE INC,Eildon Road Children's Centre,,false,incorporated_association,VIC,22/11/2012,1,VIC,1,0,47,0
-PR-40000212,,,,true,trust_or_trustee,SA,04/03/2013,2,SA,1,0,118,0
+PR-40000212,,,,true,trust_or_trustee,SA,04/03/2013,1,SA,1,0,59,0
 PR-40000217,School Plus Foundation Limited,,,false,company,,14/11/2012,20,QLD,1,0,2475,0
 PR-40000221,Henley Beach Primary School Council Inc.,Henley Beach Primary School Council Inc,,false,incorporated_association,SA,09/04/2013,1,SA,1,0,75,0
 PR-40000222,,,,true,likely_individual,VIC,31/01/2013,1,VIC,1,1,,1
@@ -6099,8 +6098,7 @@ PR-40000292,,,,true,likely_individual,VIC,04/02/2013,1,VIC,1,1,,1
 PR-40000297,Vision Family Day Care Pty Ltd,Vision Family Day Care Service,,false,company,NSW,05/03/2013,1,NSW,1,1,,1
 PR-40000298,,,,true,likely_individual,NSW,08/10/2013,0,,0,0,,0
 PR-40000299,GENAZZANO F.C.J. COLLEGE LIMITED,Genazzano FCJ College,,false,company,VIC,24/01/2013,1,VIC,1,0,40,0
-PR-40023349,,,,true,incorporated_association,QLD,18/08/2020,1,QLD,1,0,75,0
-PR-40023355,Wonderschool (Dickson) Pty Limited,Wonderschool (Dickson) Pty Limited,,false,company,ACT,13/07/2020,1,ACT,1,0,95,0
+PR-40000302,Gurlitzer Pty Ltd As Trustee For Nerang Trust,,,false,trust_or_trustee,QLD,04/01/2013,0,,0,0,,0
 PR-40023356,ORRVALE PRIMARY SCHOOL COUNCIL,,,false,government,VIC,06/11/2020,0,,0,0,,0
 PR-40023369,,,,true,trust_or_trustee,NSW,27/01/2021,2,ACT,1,0,222,0
 PR-40023399,Rockingham Montessori School Inc,Rockingham Montessori School,,false,incorporated_association,WA,01/09/2020,2,WA,1,0,96,0
@@ -6199,8 +6197,8 @@ PR-40024150,PMI Ashgrove Pty Ltd,,trading name withheld: may name an individual,
 PR-40024152,GLOBAL KOALA PTY LTD,,trading name withheld: may name an individual,false,company,QLD,30/10/2020,0,,0,0,,0
 PR-40024165,,,,true,trust_or_trustee,NSW,12/07/2021,2,NSW,1,0,160,0
 PR-40024171,GOLDEN SEEDS EDUCATION CAMPSIE PTY LTD,Golden Seeds Early Learning,,false,company,NSW,22/02/2021,1,NSW,1,0,91,0
-PR-40005031,,,,true,likely_individual,QLD,17/09/2015,0,,0,0,,0
-PR-40005040,Shire of Ravensthorpe,Shire of Ravensthorpe,,false,government,WA,25/08/2015,0,,0,0,,0
+PR-40024172,Little Land preschool Pty Ltd,little land preschool,,false,company,NSW,17/05/2021,1,NSW,1,0,57,0
+PR-40024181,,,,true,likely_individual,QLD,22/10/2020,0,,0,0,,0
 PR-40005044,Evergreen Early Education Centre PTY LTD,Evergreen Early Education Centre,,false,company,NSW,14/09/2015,1,NSW,1,0,86,0
 PR-40005051,,,,true,trust_or_trustee,NSW,28/07/2015,2,NSW,1,0,110,0
 PR-40005058,Young Scholars @ Norwest Pty Ltd,Young Scholars at Norwest,,false,company,NSW,28/07/2015,0,,0,0,,0
@@ -6299,12 +6297,14 @@ PR-40006046,,,,true,likely_individual,QLD,01/02/2016,0,,0,0,,0
 PR-40006047,,,,true,likely_individual,NSW,24/12/2015,0,,0,0,,0
 PR-40006061,North Education Services Pty Ltd as Trustee for North Education Services Trust,,,false,trust_or_trustee,QLD,06/11/2015,2,QLD,1,0,292,0
 PR-40006067,,,,true,unknown,QLD,06/06/2016,2,QLD,1,0,140,0
+PR-40006068,Learning 4 Kidz Pty Ltd,Learning 4 Kidz Pty Ltd,,false,company,VIC,18/05/2016,0,,0,0,,0
+PR-40006071,Bethel Christian School Limited,Bethel Christian School,,false,company,NSW,31/12/2015,1,NSW,1,0,45,0
 PR-00006168,Keithcot Farm Primary School Council Inc,Keithcot Farm Primary School Council Inc,,false,incorporated_association,SA,01/01/2012,1,SA,1,0,180,0
 PR-00006169,Kersbrook Primary School Council Inc,Kersbrook Primary School Council Inc,,false,incorporated_association,SA,01/01/2012,0,,0,0,,0
 PR-00006172,,,,true,unknown,SA,01/01/2012,1,SA,1,0,53,0
 PR-00006174,Kidz Club Child Care Centre Pty Ltd,Kidz Club Child Care Centre Pty Ltd,,false,company,SA,01/01/2012,1,SA,1,0,61,0
 PR-00006176,Kilkenny Primary School Council Inc,Kilkenny Primary School Council Inc,,false,incorporated_association,SA,01/01/2012,1,SA,1,0,85,0
-PR-00006181,Lady Gowrie Child Centre Inc,Lady Gowrie Child Centre Inc,,false,incorporated_association,SA,01/01/2012,3,SA,1,0,223,0
+PR-00006181,Lady Gowrie Child Centre Inc,Lady Gowrie Child Centre Inc,,false,incorporated_association,SA,01/01/2012,2,SA,1,0,203,0
 PR-00006183,,,,true,likely_individual,SA,01/01/2012,1,SA,1,0,41,0
 PR-00006184,Largs Bay Primary School Council Inc,Largs Bay Primary School Council Inc,,false,incorporated_association,SA,01/01/2012,1,SA,1,0,100,0
 PR-00006187,Le Fevre Community Childrens Centre Inc,Le Fevre Community Childrens Centre Inc,,false,incorporated_association,SA,01/01/2012,1,SA,1,0,54,0
@@ -6399,8 +6399,6 @@ PR-00006359,St John's Grammar School Inc,St John's Grammar School,,false,incorpo
 PR-00006367,St Leonards Primary School Council,St Leonards Primary School Council,,false,government,SA,01/01/2012,1,SA,1,0,70,0
 PR-00006372,St Mary’s College Inc,St Mary's College Inc,,false,incorporated_association,SA,01/01/2012,1,SA,1,0,50,0
 PR-00006376,St Morris Community Child Care Centre Inc,St Morris Community Child Care Centre Inc,,false,incorporated_association,SA,01/01/2012,1,SA,1,0,65,0
-PR-40010194,POPPI'S CHILD CARE PTY LTD,Poppi's Preschool and Long Day Care,,false,company,NSW,12/09/2017,2,NSW,1,0,89,0
-PR-40010202,M & A CO. PTY LTD,,,false,company,NSW,14/08/2017,2,VIC,1,0,94,0
 PR-40010207,LITTLE BEES CHILDCARE BURWOOD PTY. LTD.,LITTLE BEES CHILDCARE BURWOOD,,false,company,NSW,01/05/2017,1,NSW,1,0,90,0
 PR-40010228,Alkimos School of Early Learning PTY LTD,Alkimos School of Early Learning,,false,company,WA,07/04/2017,1,WA,1,0,93,0
 PR-40010231,ST JOHN THE BAPTIST (SANDRINGHAM) KINDERGARTEN INC,,,false,church_or_religious,,23/05/2017,0,,0,0,,0
@@ -6499,10 +6497,8 @@ PR-40011145,TheirCare Pty Ltd,TheirCare,,false,company,VIC,16/06/2017,503,NSW|QL
 PR-40011163,GREEN LEAVES (QLD5) EARLY LEARNING CENTRES PTY LTD,,,false,company,QLD,31/05/2017,1,QLD,1,0,128,0
 PR-40011164,GREEN LEAVES (QLD6) EARLY LEARNING CENTRES PTY LTD,,,false,company,QLD,31/05/2017,1,QLD,1,0,100,0
 PR-40011166,GREEN LEAVES (VIC5) EARLY LEARNING CENTRES PTY LTD,,,false,company,QLD,31/05/2017,1,VIC,1,0,116,0
-PR-00011500,AGAPIKOS EARLY LEARNING CENTRE PTY LTD,AGAPIKOS EARLY LEARNING CENTRE PTY LTD,,false,company,NSW,22/01/2026,0,,0,0,,0
-PR-00011501,LEGACY FAMILY DAY CARE SCHEME SYDNEY PTY LTD,LEGACY FAMILY DAY CARE SCHEME SYDNEY PTY LTD,,false,company,NSW,23/12/2025,0,,0,0,,0
-PR-00011503,LITTLE EXECUTIVES EARLY LEARNING CENTRE PTY LTD,LITTLE EXECUTIVES EARLY LEARNING CENTRE,,false,company,NSW,14/01/2026,0,,0,0,,0
-PR-00011504,Harmony Paddington PTY LTD,Harmony Early Education Paddington,,false,company,QLD,17/11/2025,1,QLD,1,0,106,0
+PR-40011167,GREEN LEAVES (VIC6) EARLY LEARNING CENTRES PTY LTD,,,false,company,QLD,31/05/2017,1,VIC,1,0,108,0
+PR-40011168,Greenslopes Early Learning Centre Pty Ltd,,,false,company,QLD,26/06/2017,2,QLD,1,0,187,0
 PR-00011505,Harmony Greenbank Pty Ltd,Harmony Early Education Greenbank,,false,company,QLD,17/11/2025,0,,0,0,,0
 PR-00011506,Harmony Seven Hills PTY LTD,Harmony Early Education Seven Hills,,false,company,QLD,17/11/2025,0,,0,0,,0
 PR-00011507,HARMONY HOLLAND PARK PTY LTD,HARMONY EARLY EDUCATION HOLLAND PARK,,false,company,QLD,17/11/2025,1,QLD,1,0,115,0
@@ -6599,9 +6595,10 @@ PR-00011740,LE HARLOW PTY LTD,,,false,company,QLD,02/03/2026,1,QLD,1,0,46,0
 PR-00011743,HAWKINS PROJECTS (VIC) PTY LTD,,,false,company,VIC,10/06/2026,0,,0,0,,0
 PR-00011744,,,,true,likely_individual,NSW,23/06/2026,0,,0,0,,0
 PR-00011749,JML TRADING OFFICER PTY LTD,Explorers Early Learning - Officer,,false,company,VIC,25/03/2026,0,,0,0,,0
-PR-40027716,BASANT PTY LTD,Basant Pty Ltd,,false,company,QLD,06/12/2021,0,,0,0,,0
-PR-40027718,,,,true,trust_or_trustee,NSW,11/03/2022,1,NSW,1,0,58,0
-PR-40027720,,,,true,trust_or_trustee,NSW,24/01/2022,1,NSW,1,0,84,0
+PR-00011753,S & P Dream Pty Ltd,,,false,company,NSW,27/03/2026,0,,0,0,,0
+PR-00011758,,,,true,likely_individual,QLD,27/02/2026,0,,0,0,,0
+PR-00011763,YATMON HOLDINGS PTY LTD,TinyBeez Education and Care centre,,false,company,WA,26/08/2026,0,,0,0,,0
+PR-00011764,ACIE INVESTMENTS PTY LTD,,,false,company,SA,25/03/2026,0,,0,0,,0
 PR-40027729,THE INGLEWOOD STATION PTY LTD,,trading name withheld: may name an individual,false,company,WA,17/12/2021,0,,0,0,,0
 PR-40027766,BRIGHT STEPS PTY LTD,Bright Steps Academy,,false,company,NSW,09/05/2022,15,ACT|NSW|SA|VIC|WA,5,0,1724,0
 PR-40027767,YOUNG GIANTS PTY LTD,,trading name withheld: may name an individual,false,company,NSW,11/01/2022,9,NSW,1,0,443,0
@@ -6699,6 +6696,9 @@ PR-40028581,JUNEE KIDS PTY LTD,Junee Kids Early Learning,,false,company,NSW,20/0
 PR-40028588,JML Trading Frankston North Pty Ltd,Early Learning Group,,false,company,VIC,06/06/2022,1,VIC,1,0,142,0
 PR-40028601,Lotus Education Pty Ltd,,,false,company,SA,20/05/2022,1,SA,1,0,80,0
 PR-40028618,ST MARY AND POPE CYRIL PTY LTD,,,false,company,NSW,26/07/2022,0,,0,0,,0
+PR-40028652,ST ANDREWS ELC PTY LTD,Big Bear Academy St Andrews,,false,company,NSW,24/03/2022,1,NSW,1,0,37,0
+PR-40028658,Widgets ELC Pty Ltd,,,false,company,NSW,24/05/2022,1,NSW,1,0,36,0
+PR-40028686,FAIRFIELD CENTRAL CHILDCARE PTY LTD,,,false,company,NSW,09/05/2022,2,NSW,1,0,150,0
 PR-00002829,Brunswick North West Primary School Council,,,false,government,VIC,29/12/2011,1,VIC,1,0,160,0
 PR-00002831,Oxley Primary School - School Council,,,false,government,VIC,29/12/2011,1,VIC,1,0,30,0
 PR-00002832,Yackandandah Primary School Council,,,false,government,VIC,29/12/2011,1,VIC,1,0,52,0
@@ -6799,7 +6799,6 @@ PR-00002964,Kinglake Ranges Children's Centre Inc,,,false,incorporated_associati
 PR-00002969,,,,true,unknown,VIC,29/12/2011,0,,0,0,,0
 PR-00002970,The Presbyterian School of St Andrew Ltd,,,false,church_or_religious,VIC,29/12/2011,0,,0,0,,0
 PR-00002973,,,,true,unknown,VIC,29/12/2011,0,,0,0,,0
-PR-00008258,Alpha Family Day Care Services Pty Ltd,,,false,company,WA,06/11/2013,1,WA,1,1,,1
 PR-00008260,Scholi Pty Ltd atf Scholi Unit Trust,North Fremantle School of Early Leanring,,false,trust_or_trustee,WA,16/10/2013,1,WA,1,0,112,0
 PR-00008262,,,,true,trust_or_trustee,WA,05/11/2013,1,WA,1,0,38,0
 PR-00008263,,,,true,trust_or_trustee,WA,16/10/2013,1,WA,1,0,66,0
@@ -6894,13 +6893,12 @@ PR-00009505,HUMMINGBIRD - EARLY EDUCATION AND PRESCHOOL PTY LTD,HUMMINGBIRD - EA
 PR-00009508,,,,true,likely_individual,VIC,19/11/2024,0,,0,0,,0
 PR-00009509,GIGGLE & TWINKLE CHILDREN PTY LTD,GiggleTwinkle,,false,company,VIC,19/11/2024,1,VIC,1,0,60,0
 PR-00009514,SN CHEMELLO PTY LTD,,trading name withheld: may name an individual,false,company,WA,16/08/2024,1,WA,1,0,96,0
-PR-00009515,NATURE AND NURTURE NSW PTY LTD,Nature and Nurture NSW Pty Ltd,,false,company,NSW,19/09/2024,0,,0,0,,0
 PR-00009516,,,,true,likely_individual,NSW,30/08/2024,0,,0,0,,0
 PR-00009517,OZ EDUCATION LAKE MACQUARIE PTY LTD,Oz Education Glendale,,false,company,NSW,22/01/2025,0,,0,0,,0
 PR-00009518,AC & RS EDUCATION PTY LTD,Kidsplay,,false,company,VIC,30/07/2024,0,,0,0,,0
 PR-00009519,,,,true,trust_or_trustee,VIC,06/02/2025,0,,0,0,,0
-PR-40019526,KYRMENANN PTY LTD,Noahs Ark Learning Academy,,false,company,NSW,01/07/2019,2,NSW,1,0,72,0
-PR-40019548,EDUCATIONAL AND TRAINING CONSULTANCY SERVICES PTY LTD,EDUCATIONAL AND TRAINING CONSULTANCY SERVICES PTY LTD,,false,company,NSW,31/07/2019,1,NSW,1,0,40,0
+PR-00009522,,,,true,trust_or_trustee,VIC,27/06/2024,0,,0,0,,0
+PR-00009523,OASIS EARLY LEARNING PTY LTD,Oasis Early Learning,,false,company,NSW,09/07/2024,1,NSW,1,0,82,0
 PR-40019550,,,,true,incorporated_association,QLD,09/08/2019,1,QLD,1,0,20,0
 PR-40019580,Southern Mallee District Council,Southern Mallee District Council,,false,government,SA,24/05/2019,2,SA,1,0,66,0
 PR-40019587,EME 3 Investments Pty Ltd,TBA,,false,company,QLD,18/06/2019,1,QLD,1,0,76,0
@@ -6999,8 +6997,8 @@ PR-40020548,Kaleidoscope Operations No. 2 Pty Ltd,Kindred Early Education,,false
 PR-40020554,,,,true,likely_individual,NSW,21/10/2019,0,,0,0,,0
 PR-40020555,Panda Early Learning Centre Pty Ltd,,,false,company,WA,03/09/2019,1,WA,1,0,71,0
 PR-40020567,,,,true,trust_or_trustee,QLD,07/02/2020,0,,0,0,,0
-PR-40001919,CHABAD ACT LIMITED,,,false,company,ACT,28/04/2014,1,ACT,1,0,68,0
-PR-40001922,Life Church Castle Hill Pre-Schools Pty Limited,Kings Road Long Day Care Preschool,,false,company,NSW,19/05/2014,1,NSW,1,0,32,0
+PR-40020569,,,,true,likely_individual,QLD,16/08/2019,0,,0,0,,0
+PR-40020572,RADIAM EARLY LEARNING PTY LTD,,,false,company,WA,17/09/2019,7,WA,1,0,610,0
 PR-40001925,LITTLE PILOTS LONG DAY CARE CENTRE PTY LTD,Little Pilots Long Daycare Centre,,false,company,NSW,23/05/2014,1,NSW,1,0,32,0
 PR-40001936,,,,true,likely_individual,NSW,29/08/2014,0,,0,0,,0
 PR-40001943,,,,true,trust_or_trustee,VIC,15/08/2014,1,VIC,1,0,60,0
@@ -7053,7 +7051,7 @@ PR-40002224,Bambini RCH Pty Ltd,,,false,company,VIC,14/11/2014,1,VIC,1,0,124,0
 PR-40002226,Insight Family Day Care Scheme Pty Ltd,,,false,company,NSW,29/10/2014,1,NSW,1,1,,1
 PR-40002231,NICYLE PTY LTD,Natural Wonders Early Learning Centre,,false,company,VIC,08/09/2014,1,VIC,1,0,38,0
 PR-40002232,,,,true,trust_or_trustee,VIC,11/08/2014,1,VIC,1,0,104,0
-PR-40002234,TEAM HOLIDAY PTY LTD,,trading name withheld: may name an individual,false,company,VIC,08/09/2014,282,ACT|NSW|QLD|VIC,4,0,24669,0
+PR-40002234,TEAM HOLIDAY PTY LTD,,trading name withheld: may name an individual,false,company,VIC,08/09/2014,282,ACT|NSW|QLD|VIC,4,0,24684,0
 PR-40002239,BB GLOBAL VICTORIA PTY LTD,,,false,company,VIC,14/08/2014,5,VIC,1,0,352,0
 PR-40002249,,,,true,trust_or_trustee,QLD,08/10/2014,0,,0,0,,0
 PR-40002252,MKB Contracting Pty Ltd,Old MacDonald's Child Care,,false,company,NSW,18/07/2014,1,NSW,1,0,131,0
@@ -7099,6 +7097,8 @@ PR-40002415,,,,true,trust_or_trustee,QLD,28/10/2014,0,,0,0,,0
 PR-40002418,Little Learning School Alexandria - Burrows Rd Pty Ltd,Little Learning School Alexandria - Burrows Rd,,false,company,NSW,29/08/2014,0,,0,0,,0
 PR-40002421,Education and Care Hub Pty Ltd as Trustee for The Polly Trust,,,false,trust_or_trustee,QLD,05/09/2014,1,QLD,1,0,125,0
 PR-40002427,Cares ''R'' Us Family Day Care Scheme Pty Ltd,,,false,company,NSW,31/12/2014,1,NSW,1,1,,1
+PR-40002429,Minchinbury Preschool & Nursery Pty Ltd,,,false,company,NSW,04/09/2014,0,,0,0,,0
+PR-40002430,Best Start Early Learning Centres Pty Ltd,,,false,company,QLD,24/10/2014,1,QLD,1,0,80,0
 PR-00004508,Love & Cuddle Pre School Pty Limited,Love & Cuddle Pre School Pty Limited,,false,company,NSW,01/09/2009,1,NSW,1,0,33,0
 PR-00004509,Step Ahead Child Care Centre Pty Ltd,Step Ahead Child Care Centre Pty Ltd,,false,company,NSW,01/09/2009,3,NSW,1,0,147,0
 PR-00004511,,,,true,likely_individual,NSW,01/09/2009,1,NSW,1,0,21,0
@@ -7199,9 +7199,6 @@ PR-00004674,,,,true,unknown,NSW,01/09/2009,1,NSW,1,0,35,0
 PR-00004675,Killarney Vale Pre-School Kindergarten Inc,Killarney Vale Pre-School Kindergarten Inc,,false,incorporated_association,NSW,01/09/2009,1,NSW,1,0,40,0
 PR-00004676,Pulse (Pacific) Pty Ltd,Pulse (Pacific) Pty Ltd,,false,company,NSW,07/07/2010,2,NSW,1,0,72,0
 PR-00004677,Glenreagh Pre School Incorporated,Glenreagh Pre School Incorporated,,false,incorporated_association,NSW,01/09/2009,1,NSW,1,0,20,0
-PR-40037604,Little Springs Childcare Management Pty Ltd,I am Learning Little Springs,,false,company,VIC,27/06/2024,1,VIC,1,0,102,0
-PR-40037614,ELUJO PTY LTD.,,,false,company,NSW,05/06/2024,1,NSW,1,0,29,0
-PR-40037615,STARLIGHT GEMS ELC PTY LTD,STARLIGHT GEMS ELC PTY LTD,,false,company,WA,21/03/2024,0,,0,0,,0
 PR-40037631,,,,true,trust_or_trustee,WA,13/09/2024,1,WA,1,0,68,0
 PR-40037644,,,,true,likely_individual,QLD,18/04/2024,0,,0,0,,0
 PR-40037647,RANDALL ENTERPRISES PTY LTD,Little Owls Child Care Centre,,false,company,WA,03/05/2024,1,WA,1,0,32,0
@@ -7335,9 +7332,6 @@ PR-00003169,Randwick Open Care For Kids Inc,Randwick Open Care For Kids Inc,,fal
 PR-00003170,Anderson Day Care Pty Limited,Anderson Day Care Pty Limited,,false,company,NSW,01/09/2009,1,NSW,1,0,28,0
 PR-00003171,Baulkham Hills Preschool Kindergarten Incorporated,Baulkham Hills Preschool Kindergarten Incorporated,,false,incorporated_association,NSW,01/09/2009,1,NSW,1,0,40,0
 PR-00003172,Eurobodalla Shire Council,Eurobodalla Shire Council,,false,government,NSW,01/09/2009,4,NSW,1,1,125,1
-PR-40035546,WESBURN PRIMARY SCHOOL COUNCIL,Wesburn Primary School,,false,government,VIC,19/12/2023,1,VIC,1,0,30,0
-PR-40035550,,,,true,trust_or_trustee,VIC,01/06/2024,2,VIC,1,0,134,0
-PR-40035552,Country Bunch Early Learning PTY LTD,Country Bunch Early Learning,,false,company,VIC,27/12/2023,1,VIC,1,0,110,0
 PR-40035576,TARNAGULLA PRIMARY SCHOOL COUNCIL,8021,,false,government,VIC,16/12/2023,1,VIC,1,0,30,0
 PR-40035580,"CRIBS, CRADLES & CRAYONS PTY LTD",,,false,company,NSW,26/03/2024,1,NSW,1,0,38,0
 PR-40035597,SHINY STARS CHILDCARE PTY LTD,,,false,company,NSW,25/03/2024,0,,0,0,,0
@@ -7398,7 +7392,7 @@ PR-40036203,BELIEVE EDUCATION HOLDINGS PTY LTD,Believe Early Education,,false,co
 PR-40036204,MK Said Operations Pty Ltd,,,false,company,NSW,29/04/2024,1,NSW,1,0,43,0
 PR-40036240,Ansena Services PTY LTD,,,false,company,,29/04/2024,0,,0,0,,0
 PR-40036244,Sheri's Hippity-Hoppity Tots Pty Ltd,Hippity-Hoppity Tots Child Care Centre,,false,company,VIC,03/05/2024,0,,0,0,,0
-PR-40036245,MUSTARD SEED CHRISTIAN CHILDCARE LTD,Mustard Seed Christian Childcare,,false,company,NSW,08/12/2023,2,NSW,1,0,109,0
+PR-40036245,MUSTARD SEED CHRISTIAN CHILDCARE LTD,Mustard Seed Christian Childcare,,false,company,NSW,08/12/2023,3,NSW,1,0,144,0
 PR-40036247,NOVARIA KINDERCARE PTY LTD,,,false,company,QLD,21/12/2023,1,QLD,1,0,92,0
 PR-40036248,,,,true,trust_or_trustee,WA,07/03/2024,1,WA,1,0,44,0
 PR-40036250,,,,true,unknown,QLD,30/10/2024,0,,0,0,,0
@@ -7435,6 +7429,9 @@ PR-40036516,ABASKHIRON CHILDCARE MANAGEMENT PTY LTD,,trading name withheld: may 
 PR-40036519,SUPREME-V EDUCATION PTY LTD,,,false,company,QLD,29/02/2024,1,QLD,1,0,100,0
 PR-40036533,North West Brunswick Kindergarten Association Inc,North West Brunswick Kindergarten,,false,incorporated_association,VIC,23/01/2024,1,VIC,1,0,50,0
 PR-40036588,Mount Dandenong Primary School Council,Mount Dandenong Primary School,,false,government,VIC,06/02/2024,1,VIC,1,0,15,0
+PR-40036614,AUSTWAY EDUCATION QUEENSPARK PTY LTD,,,false,company,WA,31/01/2024,0,,0,0,,0
+PR-40036616,,,,true,likely_individual,QLD,16/02/2024,0,,0,0,,0
+PR-40036620,LUMORA EARLY LEARNING CENTRE AND KINDERGARTEN PTY LTD,LUMORA EARLY LEARNING CENTRE AND KINDERGARTEN PTY LTD,,false,company,VIC,31/07/2024,1,VIC,1,0,66,0
 PR-00000127,,,,true,likely_individual,QLD,01/01/2012,0,,0,0,,0
 PR-00000128,"Clayfield Pre-Prep, Bayview Terrace Inc.",,,false,incorporated_association,QLD,01/01/2012,1,QLD,1,0,50,0
 PR-00000129,Cribb Street Child Care Centre Inc,,,false,incorporated_association,QLD,01/01/2012,1,QLD,1,0,43,0
@@ -7635,10 +7632,6 @@ PR-00001576,Home Road Kindergarten Inc,,,false,incorporated_association,VIC,29/1
 PR-00001577,Hughesdale Kindergarten Inc,,,false,incorporated_association,VIC,29/12/2011,0,,0,0,,0
 PR-00001578,Hume City Council,,,false,government,VIC,29/12/2011,33,VIC,1,0,2447,0
 PR-00001579,Hunt Community Child Care Centre Inc,,,false,incorporated_association,VIC,29/12/2011,1,VIC,1,0,47,0
-PR-00011068,DAISY COTTAGE EARLY LEARNING STAFFORD PTY LTD,DAISY COTTAGE EARLY LEARNING STAFFORD PTY LTD,,false,company,QLD,11/08/2025,1,QLD,1,0,82,0
-PR-00011069,LITTLE BLOSSOM DISCOVERY PTY LTD,Little Blossom Early Learning Centre,,false,company,NSW,29/07/2025,2,NSW,1,0,118,0
-PR-00011073,WONDERWOOD MONTESSORI SCHOOL LTD,Wonderwood Montessori School,,false,company,QLD,14/11/2025,0,,0,0,,0
-PR-00011074,DIVERSITY LEARNING PTY LTD,Diversity Learning,,false,company,WA,09/10/2025,1,WA,1,0,125,0
 PR-00011077,Atherton Childcare Investments Pty Ltd ATF Atherton Childcare Investment Trust,Atherton Childcare Investments Pty Ltd ATF Atherton Childcare Investment Trust,,false,trust_or_trustee,QLD,15/07/2025,1,QLD,1,0,66,0
 PR-00011078,,,,true,trust_or_trustee,VIC,28/10/2025,1,VIC,1,0,70,0
 PR-00011079,HUMMINGBIRDS EARLY LEARNING CENTRE PTY LTD,Hummingbirds Early Learning Centre,,false,company,NSW,02/09/2025,1,NSW,1,0,63,0
@@ -7735,6 +7728,10 @@ PR-00011293,,,,true,likely_individual,QLD,27/10/2025,0,,0,0,,0
 PR-00011295,,,,true,trust_or_trustee,VIC,09/02/2026,0,,0,0,,0
 PR-00011296,MEGALAA 1 PTY LTD,,,false,company,NSW,12/11/2026,0,,0,0,,0
 PR-00011298,PLAY AI PTY LTD,,,false,company,VIC,09/09/2026,0,,0,0,,0
+PR-00011301,YOUNG CADETS PTY LTD,,trading name withheld: may name an individual,false,company,NSW,24/10/2025,0,,0,0,,0
+PR-00011302,ASPIRE EARLY EDUCATION & KINDERGARTEN WARRALILY PTY LTD,ASPIRE EARLY EDUCATION & KINDERGARTEN WARRALILY,,false,company,VIC,04/11/2025,0,,0,0,,0
+PR-00011304,Piccolini's Place St Helena Pty Ltd,,,false,company,QLD,10/10/2025,2,QLD|VIC,2,0,201,0
+PR-00011305,WOODLANDS EDINBURGH PTY LTD,,trading name withheld: may name an individual,false,company,SA,01/12/2025,0,,0,0,,0
 PR-00002462,C & N Investments No. 1 Pty Ltd,,,false,company,VIC,29/12/2011,2,SA|VIC,2,0,152,0
 PR-00002463,,,,true,trust_or_trustee,VIC,29/12/2011,2,VIC,1,0,58,0
 PR-00002464,City of Whittlesea,,,false,government,VIC,29/12/2011,1,VIC,1,1,,1
@@ -7835,8 +7832,6 @@ PR-00002688,V.I.P. Family Day Care Pty Ltd,,,false,company,VIC,29/12/2011,1,VIC,
 PR-00002689,Sunbury Community Health Centre Limited,,,false,company,VIC,29/12/2011,1,VIC,1,1,,1
 PR-00002690,Harkaway Primary School Council,,,false,government,VIC,29/12/2011,1,VIC,1,0,30,0
 PR-00002691,BABY BELLS PTY LTD ATF BBCC Trust No.1,,,false,trust_or_trustee,VIC,29/12/2011,0,,0,0,,0
-PR-40008510,,,,true,likely_individual,QLD,31/08/2016,0,,0,0,,0
-PR-40008511,CPBASC PTY LTD,Child's Play Before and After School Care,,false,company,NSW,25/08/2016,1,NSW,1,0,100,0
 PR-40008553,RCC Holdings (WA) Pty Ltd ATF the RCC Trust,,,false,trust_or_trustee,WA,23/08/2016,0,,0,0,,0
 PR-40008582,,,,true,trust_or_trustee,,29/08/2016,0,,0,0,,0
 PR-40008600,,,,true,likely_individual,NSW,26/07/2016,1,NSW,1,0,44,0
@@ -7854,7 +7849,7 @@ PR-40008680,BETHANY CHRISTIAN SCHOOL INC,Bethany Christian School Inc,,false,inc
 PR-40008681,,,,true,likely_individual,QLD,02/05/2017,0,,0,0,,0
 PR-40008688,GEL AUSTRALIA PTY LTD,Gel Australia Pty Ltd,,false,company,QLD,31/10/2016,0,,0,0,,0
 PR-40008692,Kinderland Academy Pty Ltd ATF Kinderland Academy Trust,Kinderland Academy Liverpool,,false,trust_or_trustee,NSW,31/08/2016,1,NSW,1,0,29,0
-PR-40008713,Good Hands NSW Pty Ltd,Good Hands NSW Pty Ltd,,false,company,NSW,14/09/2016,1,NSW,1,0,25,0
+PR-40008713,Good Hands NSW Pty Ltd,Good Hands NSW Pty Ltd,,false,company,NSW,14/09/2016,2,NSW,1,0,59,0
 PR-40008716,De Courcy Dutton Blackwood Pty Ltd,De Courcy Dutton Blackwood Pty Ltd,,false,company,NSW,16/08/2016,23,NSW,1,0,1932,0
 PR-40008719,Green Leaves (VIC) Early Learning Centres Pty Ltd,,,false,company,QLD,29/08/2016,1,VIC,1,0,124,0
 PR-40008724,Green Leaves (VIC2) Early Learning Centres Pty Ltd,,,false,company,QLD,29/08/2016,2,VIC,1,0,221,0
@@ -7935,6 +7930,8 @@ PR-40009312,WWNest Pty Ltd as Trustee for CHH Trust,,,false,trust_or_trustee,QLD
 PR-40009321,,,,true,likely_individual,NSW,03/01/2017,2,NSW,1,0,86,0
 PR-40009335,BILINGUAL MONTESSORI PTY LTD,BILINGUAL MONTESSORI PTY LTD,,false,company,VIC,19/12/2016,0,,0,0,,0
 PR-40009341,SLK TRADING ARMADALE PTY LTD,Explorers Early Learning - Armadale,,false,company,VIC,07/12/2016,1,VIC,1,0,168,0
+PR-40009346,,,,true,trust_or_trustee,VIC,23/12/2016,1,VIC,1,0,130,0
+PR-40009348,IS HOLDINGS (AUSTRALIA) PTY. LTD. ATF IS Holdings Unit Trust,Inverloch Childcare,,false,trust_or_trustee,VIC,16/01/2017,1,VIC,1,0,104,0
 PR-00005820,,,,true,likely_individual,ACT,01/01/2012,0,,0,0,,0
 PR-00005822,Chapman Primary School Parents and Citizens Association Incorporated,Chapman Primary School Parents and Citizens Association Incorporated,,false,incorporated_association,ACT,01/01/2012,1,ACT,1,0,140,0
 PR-00005824,,,,true,unknown,ACT,01/01/2012,28,ACT,1,2,2462,2
@@ -8035,8 +8032,6 @@ PR-00005993,Anglicare SA Inc,Anglicare SA Inc,,false,incorporated_association,SA
 PR-00005994,,,,true,unknown,SA,01/01/2012,2,SA,1,0,160,0
 PR-00005996,Ardtornish Primary School Council,Ardtornish Primary School Council,,false,government,SA,01/01/2012,1,SA,1,0,120,0
 PR-00005998,Athelstone Primary School Council Inc,Athelstone Primary School Council Inc,,false,incorporated_association,SA,01/01/2012,1,SA,1,0,80,0
-PR-40001110,Major Oak Pty Limited,Sherwood Forest Children's Centre,,false,company,NSW,23/09/2013,1,QLD,1,0,75,0
-PR-40001111,,,,true,likely_individual,QLD,16/10/2013,0,,0,0,,0
 PR-40001112,Affinity Education Group Pty Limited,,,false,company,QLD,04/10/2013,217,ACT|NSW|NT|QLD|VIC|WA,6,0,18047,0
 PR-40001113,Timber Tots Childcare Group Pty Ltd,Timber Tots Childcare Group,,false,company,QLD,05/12/2013,1,QLD,1,0,124,0
 PR-40001114,JLM Preschool Pty Ltd,Koala Preschool Tuggerawong,,false,company,NSW,23/09/2013,1,NSW,1,0,27,0
@@ -8135,6 +8130,8 @@ PR-40001473,,,,true,likely_individual,QLD,02/06/2014,0,,0,0,,0
 PR-40001475,,,,true,trust_or_trustee,VIC,26/02/2014,0,,0,0,,0
 PR-40001479,HUGGY BEAR OPERATIONS PTY LIMITED,,,false,company,QLD,13/01/2014,1,WA,1,0,60,0
 PR-40001480,CG Operations Pty Ltd,,,false,company,QLD,31/12/2013,3,QLD,1,0,294,0
+PR-40001481,JACARANDA OPERATIONS PTY LIMITED,,,false,company,QLD,02/01/2014,1,WA,1,0,112,0
+PR-40001482,Babyco Family Day Care Pty Ltd,,,false,company,QLD,20/06/2014,1,QLD,1,1,,1
 PR-00004125,Stepping Stones Pre-School & Long Day Care Centre Pty Ltd,Stepping Stones Pre-School & Long Day Care Centre Pty Ltd,,false,company,NSW,04/11/2011,0,,0,0,,0
 PR-00004126,The Alphabet Academy Pty Ltd,The Alphabet Academy Pty Ltd,,false,company,NSW,01/09/2009,1,NSW,1,0,45,0
 PR-00004128,Australian Chinese & Descendants Mutual Association Incorporated,Australian Chinese & Descendants Mutual Association Incorporated,,false,incorporated_association,NSW,10/05/2011,1,NSW,1,0,36,0
@@ -8326,7 +8323,7 @@ PR-00001094,Storytime Child Care Centres Pty Ltd,,,false,company,QLD,01/01/2012,
 PR-00001095,The Quality Child Care Company Pty Ltd,,,false,company,QLD,01/01/2012,1,QLD,1,0,113,0
 PR-00001098,,,,true,trust_or_trustee,QLD,01/01/2012,4,QLD,1,0,396,0
 PR-00001099,Childcare Investments Pty Ltd ATF Childcare Investment Trust,,,false,trust_or_trustee,QLD,01/01/2012,1,QLD,1,0,83,0
-PR-00001101,Mandhu Pty Ltd as Trustee for The Patel Trust,,,false,trust_or_trustee,QLD,01/01/2012,1,QLD,1,0,118,0
+PR-00001101,Mandhu Pty Ltd as Trustee for The Patel Trust,,,false,trust_or_trustee,QLD,01/01/2012,0,,0,0,,0
 PR-00001102,Noosa Pengari Steiner School Association Inc,,,false,incorporated_association,QLD,01/01/2012,1,QLD,1,0,14,0
 PR-00001104,,,,true,trust_or_trustee,QLD,01/01/2012,0,,0,0,,0
 PR-00001106,Jimboomba Community Kindergarten Association Inc,,,false,incorporated_association,QLD,01/01/2012,1,QLD,1,0,25,0
@@ -8335,8 +8332,6 @@ PR-00001109,Kyfho Pty Ltd,Edenbrook Early Learning Centre,,false,company,QLD,01/
 PR-00001110,ACGS Nominees Pty Ltd,,,false,company,QLD,01/01/2012,2,QLD,1,0,149,0
 PR-00001111,,,,true,incorporated_association,QLD,01/01/2012,0,,0,0,,0
 PR-00001113,,,,true,likely_individual,QLD,01/01/2012,0,,0,0,,0
-PR-40017514,Atherton Community Kindergarten Inc,,,false,incorporated_association,QLD,19/10/2018,1,QLD,1,0,88,0
-PR-40017523,KEEN PRESCHOOL EDUCATION CENTRES PTY LIMITED,Keen Preschool Education Centres PTY Limited,,false,company,NSW,27/11/2018,1,NSW,1,0,45,0
 PR-40017528,J and M Early Learning Pty Ltd,,trading name withheld: may name an individual,false,company,VIC,12/12/2018,2,VIC,1,0,252,0
 PR-40017534,RST INNOVATIONS PTY LTD,Itty Innovators Early Education,,false,company,QLD,20/12/2018,0,,0,0,,0
 PR-40017545,,,,true,likely_individual,QLD,10/10/2018,0,,0,0,,0
@@ -8435,7 +8430,8 @@ PR-40018366,MINI BOSS HOLIDAY PROGRAMS PTY LTD,,trading name withheld: may name 
 PR-40018369,,,,true,likely_individual,QLD,25/02/2019,0,,0,0,,0
 PR-40018378,East Coast Early Learning Pty Ltd,,,false,company,QLD,31/01/2019,4,NSW|QLD,2,0,354,0
 PR-40018379,Young Plus Group Pty Ltd,Bubbleville Academy,,false,company,WA,07/03/2019,1,WA,1,0,40,0
-PR-00007728,Belong Blue Mountains Incorporated,Belong Blue Mountains Community and Neighbourhood Services,,false,incorporated_association,NSW,18/03/2013,1,NSW,1,0,57,0
+PR-40018394,GY Investment Holdings PTY LIMITED,Kensington Kids Kingdom Early Learning Centre,,false,company,NSW,19/02/2019,1,NSW,1,0,38,0
+PR-40018401,,,,true,trust_or_trustee,QLD,15/01/2019,0,,0,0,,0
 PR-00007729,,,,true,likely_individual,NSW,01/02/2013,1,NSW,1,0,60,0
 PR-00007732,Mayfield West Out of School Hours Service Incorporated,WEMOOSH,,false,incorporated_association,NSW,28/10/2013,1,NSW,1,0,237,0
 PR-00007733,Maroubra Junction Before & After School Care Centre Inc.,Maroubra Junction Before and After School Care Inc,,false,incorporated_association,NSW,12/06/2013,1,NSW,1,0,200,0
@@ -8535,9 +8531,7 @@ PR-00007924,Hills Before and After School Care Pty Ltd,,,false,company,NSW,18/11
 PR-00007925,,,,true,likely_individual,QLD,09/08/2012,1,QLD,1,0,153,0
 PR-00007927,,,,true,incorporated_association,NSW,02/10/2013,1,NSW,1,0,80,0
 PR-00007928,Anzac Road Before & After School Care Incorporated,Anzac Road Before & After School Care Incorporated,,false,incorporated_association,NSW,01/10/2013,1,NSW,1,0,155,0
-PR-40033325,ALLAMBIE HEIGHTS KINDY PTY LTD,,,false,company,NSW,23/06/2023,5,NSW,1,0,349,0
-PR-40033333,,,,true,trust_or_trustee,QLD,29/05/2023,1,QLD,1,0,94,0
-PR-40033334,Chiltern Primary School Council,Chiltern Primary School,,false,government,VIC,11/08/2023,1,VIC,1,0,30,0
+PR-00007929,Grays Point Activity Centre Incorporated,Grays Point Activity Centre Inc,,false,incorporated_association,NSW,11/10/2013,1,NSW,1,0,90,0
 PR-40033335,WDNK PTY LTD,Woodville Day Nursery and Kindergarten,,false,company,SA,18/08/2023,1,SA,1,0,59,0
 PR-40033350,MOMENTS. ELC PTY LTD,,,false,company,NSW,28/08/2023,4,NSW|QLD,2,0,519,0
 PR-40033357,BEVERLY GROUP 3 PTY LTD,The Akidamy School of Early Learning - Fremantle,,false,company,WA,29/06/2023,1,WA,1,0,108,0
@@ -8635,8 +8629,9 @@ PR-40034237,,,,true,trust_or_trustee,QLD,09/11/2023,1,QLD,1,0,57,0
 PR-40034312,Thrive On The Rock Education Pty Ltd,,trading name withheld: may name an individual,false,company,VIC,11/06/2024,0,,0,0,,0
 PR-40034315,WOODLANDS TARNEIT PTY LTD,,trading name withheld: may name an individual,false,company,VIC,04/09/2023,1,VIC,1,0,131,0
 PR-40034321,LITTLE PENGUIN KILSYTH PTY LTD,,,false,company,VIC,19/10/2023,1,VIC,1,0,90,0
-PR-40016222,,,,true,trust_or_trustee,QLD,20/07/2018,1,NSW,1,0,93,0
-PR-40016228,,,,true,likely_individual,QLD,23/08/2018,0,,0,0,,0
+PR-40034330,WOODLANDS BORONIA PTY LTD,,trading name withheld: may name an individual,false,company,VIC,04/09/2023,1,VIC,1,0,127,0
+PR-40034334,WOODLANDS WERRIBEE PTY LTD,,trading name withheld: may name an individual,false,company,VIC,04/09/2023,1,VIC,1,0,142,0
+PR-40034335,WOODLANDS GROVEDALE PTY LTD,,trading name withheld: may name an individual,false,company,VIC,04/09/2023,1,VIC,1,0,99,0
 PR-40016237,BIR INVESTMENTS PTY LTD,Alpha Kids Academy,,false,company,NSW,09/08/2018,1,NSW,1,0,72,0
 PR-40016238,Kindy Without Walls Inc.,Kindy Without Walls Inc,,false,incorporated_association,QLD,03/08/2018,0,,0,0,,0
 PR-40016246,,,,true,likely_individual,WA,26/07/2018,0,,0,0,,0
@@ -8735,8 +8730,8 @@ PR-40017471,,,,true,likely_individual,QLD,31/10/2018,0,,0,0,,0
 PR-40017483,INSPIRED EARLY LEARNING PTY LTD,Inspired Early Learning,,false,company,VIC,29/04/2019,1,VIC,1,0,112,0
 PR-40017484,KKJ Investments PTY LIMITED,,,false,company,NSW,28/11/2018,1,NSW,1,0,24,0
 PR-40017487,YOUNG PHOENIX ACADEMY PTY LTD,YOUNG PHOENIX ACADEMY,,false,company,NSW,21/11/2018,0,,0,0,,0
-PR-40025018,NORTH RIDGE BUSINESS AND FINANCIAL PARTNERING PTY LTD,,trading name withheld: may name an individual,false,company,QLD,09/02/2021,0,,0,0,,0
-PR-40025020,,,,true,trust_or_trustee,QLD,06/04/2021,0,,0,0,,0
+PR-40017514,Atherton Community Kindergarten Inc,,,false,incorporated_association,QLD,19/10/2018,1,QLD,1,0,88,0
+PR-40017523,KEEN PRESCHOOL EDUCATION CENTRES PTY LIMITED,Keen Preschool Education Centres PTY Limited,,false,company,NSW,27/11/2018,1,NSW,1,0,45,0
 PR-40025022,Exceeding Pty Ltd ATF Exceeding Unit Trust,Seedlings Early Learning Centre,,false,trust_or_trustee,NSW,09/06/2021,2,NSW,1,0,140,0
 PR-40025057,,,,true,trust_or_trustee,WA,15/02/2021,1,WA,1,0,135,0
 PR-40025090,KARALEE KINDERGARTEN AND SCHOOLIE HOUSE PTY LTD,Karalee Kindergarten and Schoolie House,,false,company,QLD,05/02/2021,0,,0,0,,0
@@ -8835,9 +8830,8 @@ PR-40025893,SUPERHEROES CHILD CARE GROUP PTY LTD,,,false,company,QLD,17/05/2021,
 PR-40025912,READY SET GO PTY LTD,,trading name withheld: may name an individual,false,company,VIC,19/10/2021,2,VIC,1,0,58,0
 PR-40025913,OZKIDS EARLY LEARNING PTY LTD,OZKIDS EARLY LEARNING,,false,company,VIC,13/12/2021,0,,0,0,,0
 PR-40025916,KTR Blossom Pty Ltd,KTR Blossoms PTY LTD,,false,company,QLD,26/05/2021,0,,0,0,,0
-PR-40029622,MB Ventures PTY LTD,,,false,company,NSW,21/10/2022,0,,0,0,,0
-PR-40029633,,,,true,trust_or_trustee,QLD,23/05/2022,1,QLD,1,0,101,0
-PR-40029640,FOUR LITTLE BEARS PTY LTD,Kingsford Early Learning Centre,,false,company,NSW,08/09/2022,1,NSW,1,0,96,0
+PR-40025925,,,,true,likely_individual,QLD,27/08/2021,0,,0,0,,0
+PR-40025933,,,,true,trust_or_trustee,QLD,07/07/2021,0,,0,0,,0
 PR-40029646,,,,true,trust_or_trustee,VIC,20/03/2023,0,,0,0,,0
 PR-40029648,,,,true,likely_individual,QLD,02/06/2022,0,,0,0,,0
 PR-40029653,CSD & JKM PTY LTD,Banksia Kids Early Learning Centre,,false,company,WA,29/06/2022,3,WA,1,0,124,0
@@ -8935,10 +8929,9 @@ PR-40030487,Happy Miracles Pty Ltd,,,false,company,ACT,02/11/2022,1,ACT,1,0,130,
 PR-40030491,W Early Education Pty Ltd,,,false,company,QLD,01/09/2022,2,QLD,1,0,150,0
 PR-40030493,JMFEW PTY LTD,,trading name withheld: may name an individual,false,company,NSW,26/08/2022,2,NSW,1,0,58,0
 PR-40030495,NTUA PTY LTD,,,false,company,NSW,13/12/2022,1,NSW,1,0,75,0
-PR-00012056,TATACHILLA LUTHERAN COLLEGE INCORPORATED,,,false,church_or_religious,SA,27/05/2026,0,,0,0,,0
-PR-00012057,CHILDREN FIRST EARLY LEARNING CENTRES NO. 7 PTY LTD,Children First Early Learning Centres No. 7 Pty Ltd,,false,company,QLD,24/04/2026,0,,0,0,,0
-PR-00012067,MEERA CREATIONS PTY LTD,Grow and Learn,,false,company,WA,24/07/2026,1,WA,1,0,95,0
-PR-00012078,OXFORD ELC NORTHMEAD PTY LTD,Oxford Early Learning Centre,,false,company,NSW,09/07/2026,0,,0,0,,0
+PR-40030511,,,,true,trust_or_trustee,VIC,27/12/2022,1,VIC,1,0,70,0
+PR-40030516,LITTLE STEPS EARLY LEARNING GROUP PTY LTD,LITTLE STEPS EARLY LEARNING GROUP PTY LTD,,false,company,NSW,20/10/2022,1,NSW,1,0,68,0
+PR-40030521,LITTLE FRIENDS EARLY LEARNING GROUP PTY LTD,LITTLE FRIENDS EARLY LEARNING GROUP PTY LTD,,false,company,NSW,31/10/2022,0,,0,0,,0
 PR-00012080,JEFF LIN GROUP PTY LTD,,,false,company,NSW,01/06/2026,1,NSW,1,0,53,0
 PR-00012081,MEJ HANLY PTY LTD,,,false,company,QLD,25/06/2026,0,,0,0,,0
 PR-00012083,LIGHTHOUSE EARLY LEARNING PTY LTD,Lighthouse Early Learning,,false,company,NSW,15/06/2026,0,,0,0,,0
@@ -9006,7 +8999,7 @@ PR-00012230,DREAMLAND EARLY LEARNING PTY LTD,DREAMLAND EARLY LEARNING PTY LTD,,f
 PR-00012232,KOALA KUBS EARLY LEARNING PTY LTD,,,false,company,VIC,16/10/2026,0,,0,0,,0
 PR-00012233,GOLDEN HEARTS GROUP PTY LTD,,,false,company,QLD,30/06/2026,2,QLD,1,0,194,0
 PR-00012236,EDEN GROVE TWO WELLS PTY LTD,,,false,company,QLD,24/07/2026,1,SA,1,0,141,0
-PR-00012245,IMAGINE EDUCATION EARLY LEARNING CENTRES NO. 32 PTY LTD,Imagine Education Early Learning Centres No. 32 Pty Ltd,,false,company,QLD,31/07/2026,0,,0,0,,0
+PR-00012245,IMAGINE EDUCATION EARLY LEARNING CENTRES NO. 32 PTY LTD,Imagine Education Early Learning Centres No. 32 Pty Ltd,,false,company,QLD,31/07/2026,1,QLD,1,0,94,0
 PR-00012249,"ASPIRE EARLY EDUCATION & KINDERGARTEN HEMINGWAY, THORNHILL PTY LTD","ASPIRE EARLY EDUCATION & KINDERGARTEN HEMINGWAY,",,false,company,VIC,04/10/2026,0,,0,0,,0
 PR-00012250,SB AUSTRAL PTY LTD,,trading name withheld: may name an individual,false,company,QLD,07/09/2026,0,,0,0,,0
 PR-00012251,SB BRADBURY PTY LTD,,trading name withheld: may name an individual,false,company,QLD,07/09/2026,0,,0,0,,0
@@ -9018,6 +9011,7 @@ PR-00012259,STEP ABOVE CHILDCARE PTY LTD,Step Above Childcare Pty Ltd,,false,com
 PR-00012260,LITTLE WOODS EARLY LEARNING PTY LTD,Little Woods Early Learning,,false,company,NSW,06/08/2026,1,NSW,1,0,40,0
 PR-00012262,ASPIRE EARLY EDUCATION & KINDERGARTEN LARA PTY LTD,ASPIRE EARLY EDUCATION & KINDERGARTEN LARA,,false,company,VIC,30/10/2026,0,,0,0,,0
 PR-00012264,"ASPIRE EARLY EDUCATION & KINDERGARTEN REDSTONE, SUNBURY PTY LTD",ASPIRE EARLY EDUCATION & KINDERGARTEN REDSTONE,,false,company,VIC,04/10/2026,0,,0,0,,0
+PR-00012265,ASPIRE EARLY EDUCATION & KINDERGARTEN CLYDE PTY LTD,ASPIRE EARLY EDUCATION & KINDERGARTEN CLYDE,,false,company,VIC,10/12/2026,0,,0,0,,0
 PR-00012266,ASPIRE EARLY EDUCATION & KINDERGARTEN DERRIMUT PTY LTD,ASPIRE EARLY EDUCATION & KINDERGARTEN DERRIMUT,,false,company,VIC,04/10/2026,0,,0,0,,0
 PR-00012267,ASPIRE EARLY EDUCATION & KINDERGARTEN LARA LAKES PTY LTD,Aspire Early Education & Kindergarten Lara Lakes,,false,company,VIC,04/10/2026,0,,0,0,,0
 PR-00012268,ASPIRE EARLY EDUCATION & KINDERGARTEN BALMORAL ESTATE PTY LTD,ASPIRE EARLY EDUCATION & KINDERGARTEN BALMORAL ESTATE,,false,company,VIC,04/10/2026,0,,0,0,,0
@@ -9035,6 +9029,9 @@ PR-00012304,MERCURY 3PL PTY. LTD.,,,false,company,NSW,14/10/2026,0,,0,0,,0
 PR-00012307,SMALL FOLK PRESCHOOL PTY LTD,SMALL FOLK PRESCHOOL PTY LTD,,false,company,NSW,10/09/2026,0,,0,0,,0
 PR-00012308,,,,true,likely_individual,NSW,09/07/2026,0,,0,0,,0
 PR-00012316,PRITY PTY LTD ATF Prity Unit Trust,,,false,trust_or_trustee,QLD,06/08/2026,0,,0,0,,0
+PR-00012317,,,,true,likely_individual,WA,01/10/2026,0,,0,0,,0
+PR-00012326,JKT LITTLE LEARNERS PTY LTD,,,false,company,QLD,31/07/2026,1,QLD,1,1,,1
+PR-00012330,EVERSMILE EARLY LEARNING PTY LTD,,,false,company,QLD,06/08/2026,0,,0,0,,0
 PR-00006574,Meredith Primary School Council,Meredith Primary School Council,,false,government,VIC,04/05/2012,1,VIC,1,0,40,0
 PR-00006575,,,,true,church_or_religious,NSW,17/08/2012,1,NSW,1,0,50,0
 PR-00006577,Woodford Primary School Council,Woodford Primary School,,false,government,VIC,07/01/2013,1,VIC,1,0,30,0
@@ -9135,8 +9132,6 @@ PR-00006850,Grey Ward Children's Centre Inc,Grey Ward Children's Centre Inc,,fal
 PR-00006851,Halifax St Children's Centre & Preschool Inc,Halifax St Children's Centre & Preschool,,false,incorporated_association,SA,01/01/2012,1,SA,1,0,61,0
 PR-00006853,Memorial Oval Primary School Governing Council,Memorial Oval Primary School Governing Council,,false,government,SA,01/01/2012,1,SA,1,0,30,0
 PR-00006854,TYNDALE CHRISTIAN SCHOOL - STRATHALBYN INCORPORATED.,Tyndale Christian School - Strathalbyn Inc,,false,incorporated_association,SA,01/01/2012,1,SA,1,0,60,0
-PR-40012034,TYKEN PTY LTD,,trading name withheld: may name an individual,false,company,QLD,09/08/2017,0,,0,0,,0
-PR-40012046,ZAKSAW 3 PTY LTD as Trustee for The Zaksaw 3 Unit Trust,,,false,trust_or_trustee,QLD,12/10/2017,3,QLD,1,0,240,0
 PR-40012047,Zaksaw 4 Pty Ltd as Trustee for Zaksaw 4 Unit Trust,,,false,trust_or_trustee,NSW,19/10/2017,2,NSW,1,0,271,0
 PR-40012050,,,,true,trust_or_trustee,WA,30/08/2017,2,WA,1,0,105,0
 PR-40012061,CROYDON MONTESSORI ACADEMY PTY LTD,Croydon Montessori Academy,,false,company,NSW,31/01/2018,1,NSW,1,0,58,0
@@ -9235,8 +9230,8 @@ PR-40012805,,,,true,trust_or_trustee,NSW,06/11/2017,1,NSW,1,0,41,0
 PR-40012813,ZAP & CO PTY LTD,St Nicholas Preschool & Childcare Centre,,false,company,ACT,24/10/2017,2,ACT,1,0,138,0
 PR-40012829,Green Leaves (QLD9) Early Learning Centres Pty Ltd,,,false,company,QLD,03/11/2017,1,QLD,1,0,124,0
 PR-40012831,GREEN LEAVES (VIC7) EARLY LEARNING CENTRES PTY LTD,,,false,company,QLD,03/11/2017,2,VIC,1,0,248,0
-PR-40002866,Tilly's Dream PTY LTD,Greater Kids,,false,company,NSW,11/02/2015,6,NSW|VIC,2,0,161,0
-PR-40002881,GW KATOOMBA PTY LTD,,trading name withheld: may name an individual,false,company,QLD,03/02/2015,1,NSW,1,0,120,0
+PR-40012833,Edukids Enterprises Pty Ltd,,,false,company,VIC,11/12/2017,2,VIC,1,0,256,0
+PR-40012838,,,,true,trust_or_trustee,VIC,24/11/2017,1,VIC,1,0,116,0
 PR-40002887,GW Frenchs Forest Pty Ltd,,trading name withheld: may name an individual,false,company,QLD,11/02/2015,0,,0,0,,0
 PR-40002896,,,,true,likely_individual,QLD,09/09/2015,0,,0,0,,0
 PR-40002901,Pormpur Paanthu Aboriginal Corporation,Pormpur Paanthu Aboriginal Corporation,,false,unknown,QLD,13/07/2015,1,QLD,1,0,22,0
@@ -9335,8 +9330,8 @@ PR-40003863,,,,true,trust_or_trustee,QLD,15/05/2015,1,QLD,1,0,75,0
 PR-40003864,,,,true,trust_or_trustee,QLD,15/05/2015,1,QLD,1,0,75,0
 PR-40003865,Bambini Early Childhood Development Meridan Pty Ltd,,,false,company,QLD,15/05/2015,1,QLD,1,0,180,0
 PR-40003884,Macquarie Montessori Academy Pty Ltd,Macquarie Park Montessori Academy,,false,company,NSW,14/04/2015,1,NSW,1,0,90,0
-PR-00009764,,,,true,likely_individual,WA,27/09/2024,0,,0,0,,0
-PR-00009768,DISCOVERY PRESCHOOL PTY LTD,Discovery Preschool Pty Ltd,,false,company,NSW,04/10/2024,0,,0,0,,0
+PR-40003917,,,,true,unknown,NSW,11/08/2015,0,,0,0,,0
+PR-40003922,Excellent Kidz Pty Ltd,,,false,company,QLD,24/04/2015,1,QLD,1,0,111,0
 PR-00009770,PALOMBARA EARLY LEARNING CENTRE PTY LTD,PALOMBARA EARLY LEARNING CENTRE PTY LTD,,false,company,VIC,25/11/2024,0,,0,0,,0
 PR-00009775,,,,true,likely_individual,QLD,27/09/2024,0,,0,0,,0
 PR-00009776,,,,true,trust_or_trustee,VIC,24/11/2024,1,VIC,1,0,45,0
@@ -9357,7 +9352,6 @@ PR-00009809,GUMBOOTS EARLY LEARNING RIDDELLS CREEK PTY LTD,Gumboots Early Learni
 PR-00009812,,,,true,likely_individual,QLD,01/10/2024,0,,0,0,,0
 PR-00009815,PYRAMID HILL COLLEGE COUNCIL,Pyramid Hill College,,false,government,VIC,29/11/2024,1,VIC,1,0,15,0
 PR-00009817,STEP BY STEP EARLY LEARNING PTY LTD,STEP BY STEP EARLY LEARNING PTY LTD,,false,company,WA,26/09/2024,1,WA,1,0,37,0
-PR-00009818,COMMUNITY OOSH SERVICES PTY LTD,Community OOSH Services,,false,company,NSW,01/10/2024,0,,0,0,,0
 PR-00009821,JON ZAJ PTY LTD,,,false,company,NSW,21/08/2024,0,,0,0,,0
 PR-00009825,AMAZE EDUCATION GROUP BELIVAH PTY LTD,AMAZE Early Education Beliva,,false,company,QLD,25/09/2024,0,,0,0,,0
 PR-00009828,WARRENHEIP PRIMARY SCHOOL COUNCIL,Warrenheip Primary School Council,,false,government,VIC,29/11/2024,1,VIC,1,0,20,0
@@ -9393,7 +9387,6 @@ PR-00009895,TAWONGA PRIMARY SCHOOL COUNCIL,Tawonga Primary School,,false,governm
 PR-00009899,ABOUT ME PTY LTD,tba,,false,company,WA,06/11/2024,0,,0,0,,0
 PR-00009903,EDMUND RICE EDUCATION AUSTRALIA COLLEGES LTD,Edmund Rice Education Australia Colleges Ltd,,false,company,QLD,02/06/2025,2,QLD,1,0,321,0
 PR-00009905,LAL LAL PRIMARY SCHOOL COUNCIL,Lal Lal Primary School,,false,government,VIC,29/11/2024,1,VIC,1,0,30,0
-PR-00009909,CORNERSTONE EARLY LEARNING CENTRE PTY LTD,,,false,company,NSW,30/10/2024,0,,0,0,,0
 PR-00009913,C&S GROUP CO. PTY LTD,,,false,company,QLD,18/10/2024,1,QLD,1,0,92,0
 PR-00009916,CRESWICK NORTH PRIMARY SCHOOL COUNCIL,Creswick North Primary School Council,,false,government,VIC,29/11/2024,1,VIC,1,0,40,0
 PR-00009917,,,,true,likely_individual,NSW,31/10/2024,1,NSW,1,0,60,0
@@ -9435,8 +9428,10 @@ PR-00009991,,,,true,trust_or_trustee,VIC,08/12/2024,1,VIC,1,0,104,0
 PR-00009996,,,,true,trust_or_trustee,QLD,06/11/2024,2,NSW|QLD,2,0,86,0
 PR-00009998,,,,true,trust_or_trustee,QLD,02/12/2024,1,QLD,1,0,73,0
 PR-00009999,KERANG PRIMARY SCHOOL COUNCIL,Kerang Primary School Council,,false,government,VIC,29/11/2024,1,VIC,1,0,30,0
-PR-40021370,CHRISTIAN CHILDCARE PARKWOOD PTY LTD,Parkwood Christian Children's Centre,,false,company,QLD,21/10/2019,0,,0,0,,0
-PR-40021414,PEC EARLY LEARNING PTY LTD,Kingsville Early Learning Centre,,false,company,VIC,09/12/2019,1,VIC,1,0,90,0
+PR-00010000,CUDDLES CHILDCARE THORNLIE PTY LTD,Cuddles Early Learning & Childcare Thornlie,,false,company,WA,06/11/2024,1,WA,1,0,82,0
+PR-00010002,,,,true,likely_individual,NSW,21/02/2025,0,,0,0,,0
+PR-00010004,KIDS CAVE WANAY PTY LTD,Kids Cave Wanay,,false,company,NSW,08/10/2024,1,NSW,1,0,28,0
+PR-00010006,POLAR PATH PTY LTD,,,false,company,VIC,23/12/2024,0,,0,0,,0
 PR-40021423,GPI PROPERTIES PTY LTD.,,trading name withheld: may name an individual,false,company,NSW,18/11/2019,1,NSW,1,0,84,0
 PR-40021429,Educare Little Learners Pty Ltd,,trading name withheld: may name an individual,false,company,SA,20/11/2019,2,SA,1,0,109,0
 PR-40021431,ALPHABET PRE SCHOOL CENTRES PTY LTD ATF Alphabet Foundation Trust,Alphabet PreSchool,,false,trust_or_trustee,VIC,10/12/2019,1,VIC,1,0,90,0
@@ -9535,6 +9530,8 @@ PR-40022201,Weston (WA) Subdivision Pty Ltd ATF The Weston Trust,Bee on Hadfield
 PR-40022223,HELC PTY LTD,Heywood Early learning Centre,,false,company,VIC,20/01/2020,1,VIC,1,0,28,0
 PR-40022234,SAZ CHILDCARE SERVICES PTY LTD,,,false,company,NSW,06/05/2020,3,NSW,1,0,106,0
 PR-40022236,KIDS ON CROWN PTY LTD,Zuela Pty Ltd,,false,government,NSW,13/03/2020,1,NSW,1,0,112,0
+PR-40022244,Golden Seeds Education Narrabeen Pty Ltd,Golden Seeds Education Narrabeen Pty Ltd,,false,company,NSW,10/03/2020,1,NSW,1,0,64,0
+PR-40022250,LOGANLEA EARLY LEARNING PTY LTD,Loganlea Early Learning Centre,,false,company,QLD,12/03/2020,5,QLD|VIC,2,1,238,1
 PR-00003356,,,,true,unknown,NSW,01/09/2009,1,NSW,1,0,39,0
 PR-00003362,Teddy Bears Kindergarten Pty Limited,Teddy Bears Kindergarten Pty Limited,,false,company,NSW,01/09/2009,1,NSW,1,0,39,0
 PR-00003363,Griffith East Pre School Inc,Griffith East Pre School Inc,,false,incorporated_association,NSW,01/09/2009,1,NSW,1,0,60,0
@@ -9824,7 +9821,6 @@ PR-00007045,,,,true,likely_individual,NSW,07/09/2012,1,NSW,1,0,45,0
 PR-00007046,Port Macquarie Neighbourhood Centre Inc,Port Macquarie Neighbourhood centre Inc,,false,incorporated_association,NSW,02/10/2012,1,NSW,1,0,80,0
 PR-00007049,Coowarra Out of School Hours Care Service Incorporated,,trading name withheld: may name an individual,false,incorporated_association,NSW,18/09/2013,1,NSW,1,0,45,0
 PR-00007050,Bluefit Pty Ltd,Bluefit Leisure PTY LTD,,false,company,NSW,19/12/2013,0,,0,0,,0
-PR-00007051,,,,true,likely_individual,NT,10/09/2012,1,NT,1,0,70,0
 PR-00007054,NORTH NEWTOWN OOSH INC,North Newtown OOSH Incorporated,,false,incorporated_association,NSW,02/07/2013,1,NSW,1,0,150,0
 PR-00007056,Bligh Park Community Services Inc.,Bligh Park Community Service Inc,,false,incorporated_association,NSW,07/05/2013,1,NSW,1,0,50,0
 PR-00007057,,,,true,incorporated_association,NSW,05/04/2013,1,NSW,1,0,24,0
@@ -9835,6 +9831,7 @@ PR-00007062,Alice Springs Family Day Care INC,Alice Springs Family Day Care INC,
 PR-00007065,Berry Springs School Council Inc,Berrry Springs Community Outside School Care,,false,incorporated_association,NT,05/02/2013,0,,0,0,,0
 PR-00007066,Fun 4 U Helensburgh Pty Ltd,Fun 4 U Helensburgh,,false,company,NSW,22/11/2012,1,NSW,1,0,120,0
 PR-00007069,Governing Council Carol Murray Children's Centre (Childcare) Inc,Governing Council Carol Murray Children's Centre (Childcare) Inc,,false,incorporated_association,SA,01/01/2012,1,SA,1,0,72,0
+PR-00007071,Clare Valley Children's Centre Inc,Clare Valley Children's Centre Inc,,false,incorporated_association,SA,01/01/2012,1,SA,1,0,104,0
 PR-00005075,COROWA PRE SCHOOL ASSOCIATION INC,Corowa Preschool Association Incorporated,,false,incorporated_association,NSW,16/04/2010,1,NSW,1,0,54,0
 PR-00005076,Mikindi Pty Ltd,Mikindi Pty Ltd,,false,company,NSW,01/09/2009,1,NSW,1,0,26,0
 PR-00005078,Naletran Pty Limited,Naletran Pty Limited,,false,company,NSW,01/09/2009,1,NSW,1,0,27,0
@@ -9994,7 +9991,7 @@ PR-00001848,Remus Way Children's Centre Inc,,,false,incorporated_association,VIC
 PR-00001849,Tecoma Preschool Inc,,,false,incorporated_association,VIC,29/12/2011,1,VIC,1,0,30,0
 PR-00001850,Tedgar Enterprises Pty Ltd,,,false,company,VIC,29/12/2011,0,,0,0,,0
 PR-00001852,Templestowe Heights Preschool Association Inc,,,false,incorporated_association,VIC,29/12/2011,1,VIC,1,0,30,0
-PR-00001858,The Beechworth Community Child Care Centre Inc,,,false,incorporated_association,VIC,29/12/2011,1,VIC,1,0,57,0
+PR-00001858,The Beechworth Community Child Care Centre Inc,,,false,incorporated_association,VIC,29/12/2011,1,VIC,1,0,81,0
 PR-00001859,The Combined Preschools of Southern Grampians Inc,,,false,incorporated_association,VIC,29/12/2011,7,VIC,1,0,178,0
 PR-00001860,,,,true,unknown,VIC,29/12/2011,2,VIC,1,0,185,0
 PR-00001861,Kardinia International College (Geelong) Ltd,,,false,company,,29/12/2011,1,VIC,1,0,75,0

@@ -1,6 +1,6 @@
 {
   "output": "site/public/data/",
-  "written_at": "2026-12-12T03:48:48.109680+00:00",
+  "written_at": "2026-12-12T10:09:52.173320+00:00",
   "inputs": [
     {
       "path": "data/raw/abs-boundaries/STE_GEN/2026-12-08T0633Z.geojson",
@@ -72,11 +72,11 @@
     },
     {
       "path": "data/processed/enforcement-by-service.csv",
-      "sha256": "15a6f0506f28d74f5c1208a00c61cd5812aa5dcc51459c089a420e2ee8410047"
+      "sha256": "5a79f2bf8722606b80cef105a3653e8288612be45229f754950a1f9e2612c76a"
     },
     {
       "path": "data/processed/provider-profile.csv",
-      "sha256": "742508c4f9f469ce261b86593e738c5fa24aeb7dff1872a3a27fc1b6eae6b7b1"
+      "sha256": "114bc50e31b972b0dd46bf36bde8657d940de8fb428f4623a1a9c8293d904b84"
     },
     {
       "path": "data/processed/provider-group-heads-msr.csv",
@@ -92,14 +92,14 @@
     },
     {
       "path": "data/processed/enforcement-actions-all.csv",
-      "sha256": "622a28dfe63ae184728e09973c0443951758af6eb374eb8a32fd19126693e040"
+      "sha256": "95a4f5e8741102bd7d23c41a806805f36f43dba009edea7a8c9fa40e92f6138b"
     },
     {
       "path": "data/withheld-records.csv",
       "sha256": "9136150ddbb91163118e7b99575aeb82f559f990218cdf262451c5b8870c0f32"
     }
   ],
-  "services_placed": 17900,
+  "services_placed": 17894,
   "services_unplaced": {
     "QLD": 208,
     "NT": 11,
@@ -109,13 +109,13 @@
     "TAS": 3,
     "SA": 11,
     "WA": 37,
-    "(none)": 44
+    "(none)": 45
   },
   "duplicate_suburb_names_in_state": 142,
-  "startingblocks_linked": 14297,
+  "startingblocks_linked": 14289,
   "startingblocks_links_from": "carried forward",
-  "services_with_actions_not_placed": 92,
-  "actions_on_services_not_placed": 155,
+  "services_with_actions_not_placed": 93,
+  "actions_on_services_not_placed": 156,
   "actions_withheld": 0,
   "withheld_ids_not_in_the_data": []
 }
