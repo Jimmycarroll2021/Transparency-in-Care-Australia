@@ -873,3 +873,17 @@ def test_a_withheld_name_is_withheld_in_another_spelling(ctx, later):
         "c", [{"trading_name": "Riverside - Kids Club"}], ["trading_name"]
     )
     assert kept[0]["trading_name"] == "Riverside - Kids Club" and not counts
+
+
+def test_free_text_scan_finds_a_withheld_name_in_either_apostrophe_style(ctx):
+    # Review of the spelling key: the remembered name has a plain apostrophe, so free text
+    # printed with a curly one (or the other way round) must still match.
+    common.note_withheld_name("Sample Kid’s Club")
+    rows = [
+        {"reason": "Visit to Sample Kid’s Club.", "notes": None},
+        {"reason": "Visit to Sample Kid's Club.", "notes": None},
+        {"reason": "Visit to Riverside Kid’s Club.", "notes": None},
+    ]
+    out, _, counts = common.withhold_person_named_names("z", rows, ["reason", "notes"])
+    assert out[0]["reason"] is None and out[1]["reason"] is None
+    assert out[2]["reason"] is not None and counts == {"reason": 2}

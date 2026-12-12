@@ -1066,11 +1066,12 @@ PROSE_SCAN_COLUMNS = (
     "legal_references",
     "notes",
 )
-_HYPHENS = re.compile("[-\u2010\u2011\u2012\u2013\u2014]")  # hyphen and dash characters
 
 
 def _prose_norm(text: str) -> str:
-    return " ".join(_HYPHENS.sub(" ", text.casefold()).split())
+    """Free text in the same form as a remembered name (_name_key), so that the two match
+    whatever the dashes, apostrophe style, Unicode form, spacing or case."""
+    return _name_key(text)
 
 
 def has_name_rule_columns(fieldnames) -> bool:
