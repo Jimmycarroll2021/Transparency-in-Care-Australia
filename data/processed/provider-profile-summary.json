@@ -1,80 +1,80 @@
 {
-  "generated_at": "2026-12-10T23:26:19.045056+00:00",
+  "generated_at": "2026-12-12T10:09:37.581889+00:00",
   "inputs": {
     "providers_file": "data/processed/acecqa-providers-latest.csv",
     "services_file": "data/processed/acecqa-services-latest.csv",
-    "provider_rows": 10036,
-    "service_rows": 18227,
-    "snapshot_last_modified_providers": "Thu, 10 Dec 2026 19:29:06 GMT",
-    "snapshot_last_modified_services": "Thu, 10 Dec 2026 19:29:05 GMT",
+    "provider_rows": 10033,
+    "service_rows": 18221,
+    "snapshot_last_modified_providers": "Fri, 11 Dec 2026 19:28:57 GMT",
+    "snapshot_last_modified_services": "Fri, 11 Dec 2026 19:28:56 GMT",
     "raw_inputs": [
       "data/processed/acecqa-providers-latest.csv",
-      "data/raw/acecqa-providers/2026-12-10T2323Z.csv.gz",
-      "data/raw/acecqa-providers/2026-12-10T2323Z.csv.gz.meta.json",
+      "data/raw/acecqa-providers/2026-12-12T1006Z.csv.gz",
+      "data/raw/acecqa-providers/2026-12-12T1006Z.csv.gz.meta.json",
       "data/processed/acecqa-services-latest.csv",
-      "data/raw/acecqa-services/2026-12-10T2323Z.csv.gz",
-      "data/raw/acecqa-services/2026-12-10T2323Z.csv.gz.meta.json"
+      "data/raw/acecqa-services/2026-12-12T1006Z.csv.gz",
+      "data/raw/acecqa-services/2026-12-12T1006Z.csv.gz.meta.json"
     ]
   },
   "window_note": "Point-in-time counts from the ACECQA register snapshot named above, not a time series. Denominator for every share: providers in the providers file, or services in the services file.",
-  "providers_total": 10036,
-  "services_total": 18227,
-  "services_linked_to_a_provider_row": 18227,
+  "providers_total": 10033,
+  "services_total": 18221,
+  "services_linked_to_a_provider_row": 18221,
   "services_with_no_provider_approval_number": 0,
   "entity_form_counts": {
-    "company": 4872,
-    "incorporated_association": 2091,
+    "company": 4871,
+    "incorporated_association": 2092,
     "cooperative": 60,
     "government": 570,
-    "trust_or_trustee": 1208,
+    "trust_or_trustee": 1206,
     "church_or_religious": 126,
-    "likely_individual": 742,
+    "likely_individual": 741,
     "unknown": 367
   },
   "entity_form_share_of_providers": {
     "company": 0.4855,
-    "incorporated_association": 0.2083,
+    "incorporated_association": 0.2085,
     "cooperative": 0.006,
     "government": 0.0568,
-    "trust_or_trustee": 0.1204,
+    "trust_or_trustee": 0.1202,
     "church_or_religious": 0.0126,
     "likely_individual": 0.0739,
     "unknown": 0.0366
   },
   "entity_form_service_counts": {
     "company": 9838,
-    "incorporated_association": 3032,
+    "incorporated_association": 3031,
     "cooperative": 64,
     "government": 1646,
-    "trust_or_trustee": 1454,
-    "church_or_religious": 1080,
-    "likely_individual": 508,
-    "unknown": 605
+    "trust_or_trustee": 1452,
+    "church_or_religious": 1079,
+    "likely_individual": 507,
+    "unknown": 604
   },
   "entity_form_share_of_services": {
-    "company": 0.5397,
+    "company": 0.5399,
     "incorporated_association": 0.1663,
     "cooperative": 0.0035,
     "government": 0.0903,
-    "trust_or_trustee": 0.0798,
-    "church_or_religious": 0.0593,
-    "likely_individual": 0.0279,
-    "unknown": 0.0332
+    "trust_or_trustee": 0.0797,
+    "church_or_religious": 0.0592,
+    "likely_individual": 0.0278,
+    "unknown": 0.0331
   },
-  "likely_individual_providers_names_withheld": 742,
+  "likely_individual_providers_names_withheld": 741,
   "providers_names_withheld_total": 2184,
-  "providers_with_no_services_in_services_table": 2848,
+  "providers_with_no_services_in_services_table": 2846,
   "providers_by_service_count_band": {
-    "0": 2848,
-    "1": 5600,
+    "0": 2846,
+    "1": 5601,
     "10-24": 114,
-    "2-4": 1189,
+    "2-4": 1186,
     "25+": 75,
-    "5-9": 210
+    "5-9": 211
   },
   "providers_operating_in_more_than_one_state": 147,
   "service_type_distribution": {
-    "Centre-Based Care": 17875,
+    "Centre-Based Care": 17869,
     "Family Day Care": 352
   },
   "management_type": {
@@ -167,7 +167,7 @@
       "legal_name": "Guardian Community Early Learning Centres Pty Ltd",
       "trading_name": null,
       "entity_form": "company",
-      "service_count": 153,
+      "service_count": 152,
       "states_operated_in": "ACT|NSW|QLD|SA|VIC"
     },
     {
@@ -325,7 +325,7 @@
   ],
   "top_30_note": "Providers whose names are withheld are excluded from this list by design. Service count is approved services on the register on the snapshot date, out of the services_total above. A large count does not by itself indicate any compliance concern.",
   "row_level_logs": {
-    "provider_with_no_services_in_services_table": 2848
+    "provider_with_no_services_in_services_table": 2846
   },
   "caveat": "entity_form is heuristic. Absence of a flag is not evidence of safety."
 }
