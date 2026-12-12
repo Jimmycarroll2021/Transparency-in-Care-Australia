@@ -914,7 +914,11 @@ def ensure_name_context():
 
 
 def _name_key(value: str) -> str:
-    return " ".join(value.casefold().split())
+    """The key a withheld name is remembered by. Spelling variants share it, so a name withheld
+    in one output is withheld in every output however it is punctuated."""
+    from scrapers.profile_providers import spelling_key
+
+    return spelling_key(value)
 
 
 def note_withheld_name(value: str | None) -> None:
