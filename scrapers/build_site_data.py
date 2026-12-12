@@ -35,7 +35,7 @@ import math
 import re
 import sys
 from collections import Counter, defaultdict
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 if __package__ in (None, ""):
@@ -45,6 +45,9 @@ from scrapers.common import PROCESSED_DIR, PROJECT_ROOT, RAW_DIR, file_sha256
 
 SITE_DATA = PROJECT_ROOT / "site" / "public" / "data"
 SB_LINKS = PROCESSED_DIR / "startingblocks-links.csv"
+# Records taken off the site while a correction is checked: record_id, withheld_on, reason.
+# The reason never names a person. See docs/ops/CORRECTIONS-RUNBOOK.md.
+WITHHELD = PROJECT_ROOT / "data" / "withheld-records.csv"
 ABS_DIR = RAW_DIR / "abs-boundaries"
 
 STATE_CODES = {
@@ -224,6 +227,41 @@ def read_csv(path: Path) -> list[dict]:
         return list(csv.DictReader(fh))
 
 
+def read_withheld(path: Path) -> dict[str, dict]:
+    """The records to keep off the site, by record_id. No file means none. Every line needs a
+    date and a reason, so that a withheld record is never an unexplained one."""
+    if not path.exists():
+        return {}
+    held = {}
+    for line, r in enumerate(read_csv(path), start=2):
+        rid = (r.get("record_id") or "").strip()
+        day = (r.get("withheld_on") or "").strip()
+        try:
+            real_day = bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", day)) and date.fromisoformat(day)
+        except ValueError:
+            real_day = False
+        if not rid or not real_day or not (r.get("reason") or "").strip():
+            raise ValueError(f"{path.name} line {line}: needs record_id, withheld_on and reason")
+        if rid in held:
+            raise ValueError(f"{path.name} line {line}: {rid} is listed twice")
+        held[rid] = r
+    return held
+
+
+def drop_withheld(rows: list[dict], held: dict[str, dict]) -> tuple[list[dict], int, list[str]]:
+    """Rows without the withheld records, how many published actions that removes, and the
+    listed ids that match no row (the source no longer publishes them, or the id was mistyped).
+    Only rows the site would have shown (counted_in_totals) are counted."""
+    if not held:
+        return rows, 0, []
+    kept = [r for r in rows if r.get("record_id") not in held]
+    present = {r.get("record_id") for r in rows}
+    shown = sum(
+        1 for r in rows if r.get("record_id") in held and r.get("counted_in_totals") == "True"
+    )
+    return kept, shown, sorted(rid for rid in held if rid not in present)
+
+
 def to_int(value: str | None) -> int:
     try:
         return int(value or 0)
@@ -379,6 +417,14 @@ def main() -> int:
     # 3. Actions per service (published records only; name-matched rows are flagged)
     actions_rows = read_csv(PROCESSED_DIR / "enforcement-actions-all.csv")
     inputs.append(PROCESSED_DIR / "enforcement-actions-all.csv")
+    # Capture dates are taken from every row further down, so a withheld record does not make
+    # its register look older than it is.
+    all_action_rows = actions_rows
+    actions_rows, withheld_count, withheld_unknown = drop_withheld(
+        actions_rows, read_withheld(WITHHELD)
+    )
+    if WITHHELD.exists():
+        inputs.append(WITHHELD)
     actions: dict[str, list[list]] = defaultdict(list)
     provider_actions: dict[str, list[list]] = defaultdict(list)
     for a in actions_rows:
@@ -512,7 +558,7 @@ def main() -> int:
 
     # Capture dates: when each source was last read. Shown on the site beside its values.
     registers: dict[str, str] = {}
-    for a in actions_rows:
+    for a in all_action_rows:
         if a.get("captured_at") and a.get("jurisdiction"):
             day = a["captured_at"][:10]
             registers[a["jurisdiction"]] = max(registers.get(a["jurisdiction"], ""), day)
@@ -536,6 +582,7 @@ def main() -> int:
         "startingblocks_links_from": "sitemap" if sb_pages else "carried forward",
         "services_with_actions_not_placed": unlisted_services,
         "actions_on_services_not_placed": sum(orphaned.values()),
+        "actions_withheld": withheld_count,
         "enforcement_source": acecqa_meta.get("raw_inputs") or acecqa_meta.get("inputs"),
         "coverage": coverage,
         "ratings": {v: k for k, v in RATING_CODES.items()},
@@ -562,8 +609,14 @@ def main() -> int:
         "startingblocks_links_from": "sitemap" if sb_pages else "carried forward",
         "services_with_actions_not_placed": unlisted_services,
         "actions_on_services_not_placed": sum(orphaned.values()),
+        "actions_withheld": withheld_count,
+        "withheld_ids_not_in_the_data": withheld_unknown,
     }
     (PROCESSED_DIR / "site-data.provenance.json").write_text(json.dumps(prov, indent=2) + "\n")
+    if withheld_count or withheld_unknown:
+        print(
+            f"withheld {withheld_count} record(s); listed but not in the data: {withheld_unknown}"
+        )
     print(
         f"placed {len(placed)} of {len(by_service)} services; unplaced by state: {dict(unplaced)}"
     )

@@ -221,8 +221,30 @@ def test_about_shows_capture_dates_gaps_and_the_corrections_address(site, browse
         assert len(lines) == len(data["meta"]["captured"]["registers"])
         marked = [ln for ln in lines if ln.rstrip().endswith("not refreshed since")]
         assert len(marked) == len(_stale(data["meta"]))
+        # The withheld line appears only when a record is withheld, and then with the count.
+        withheld = data["meta"].get("actions_withheld", 0)
+        said = re.search(r"withheld from this site while a correction is checked: (\d+)", text)
+        assert (int(said.group(1)) if said else 0) == withheld
         lowered = text.lower()
         assert "risk score" not in lowered and "ranking" not in lowered
+    finally:
+        page.close()
+
+
+def test_about_states_how_many_actions_are_withheld(site, browser, data):
+    # The committed list is usually empty, so serve the real meta.json with a count of 3.
+    meta = {**data["meta"], "actions_withheld": 3}
+    page = browser.new_page(viewport=VIEWPORTS["desktop"])
+    try:
+        page.route(
+            "**/data/meta.json*",
+            lambda route: route.fulfill(content_type="application/json", body=json.dumps(meta)),
+        )
+        page.goto(site)
+        page.get_by_placeholder("Search a service, suburb or provider").wait_for(timeout=30_000)
+        page.get_by_role("button", name=re.compile("About this site")).first.click()
+        text = page.get_by_role("dialog").inner_text()
+        assert "withheld from this site while a correction is checked: 3." in text
     finally:
         page.close()
 

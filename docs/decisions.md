@@ -2,6 +2,20 @@
 
 Newest first. One entry per decision: what, why, and what it rests on.
 
+## 2026-12-12: Withholding one record; required checks not switched on
+
+- A record under correction is taken off the site by listing its `record_id` in
+  `data/withheld-records.csv` (date and reason required). The site data build leaves it out of
+  every list and count. Why a list read at build time: it survives the daily and weekly rebuilds
+  and never touches a saved register copy.
+- The About panel states how many published actions are withheld. The service itself is not
+  marked: in a matching error the action is not that service's, so a mark would repeat the error.
+- Register capture dates still use every row, so a withheld record cannot make a register look
+  older than it is.
+- Owner asked for `main` to require the tests and the site gate. Not done: a required check also
+  blocks the scheduled jobs' commits, and GitHub refuses to exempt its own Actions app on a
+  personal repository. The jobs need a deploy key first (NEEDS_JIMMY.md item 6).
+
 ## 2026-12-12: One board; release definition and review checklists
 
 - **What.** `BOARD.md` replaces `PROGRESS.md` as the only status file: the 5-line status block, a

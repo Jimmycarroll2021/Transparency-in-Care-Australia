@@ -42,3 +42,32 @@ def test_state_totals_match_services(built):
         mine = [s for s in services if s["st"] == st["code"]]
         assert st["services"] == len(mine)
         assert st["withActionsWindow"] == sum(1 for s in mine if s["a"] > 0)
+
+
+def test_published_actions_are_the_counted_rows_minus_the_withheld_ones(built):
+    # Ties the published lists to the consolidated table and the withheld list: a withheld
+    # record that still reached the site, or a count that disagrees, fails here.
+    import csv
+
+    from scrapers.build_site_data import WITHHELD, read_withheld
+    from scrapers.common import PROCESSED_DIR
+
+    _, actions, meta = built
+    providers = json.loads((DATA / "providers.json").read_text())
+    with (PROCESSED_DIR / "enforcement-actions-all.csv").open(newline="", encoding="utf-8") as fh:
+        rows = [r for r in csv.DictReader(fh) if r["counted_in_totals"] == "True"]
+    held = read_withheld(WITHHELD)
+
+    def placed(r):
+        unlisted = r["join_key_kind"] == "service_key_unlisted" and r["service_approval_number"]
+        if r["acecqa_service_approval_number"] or unlisted:
+            return True
+        # A provider-level action is published only for a provider with a service on the map.
+        return r["acecqa_provider_approval_number"] in providers
+
+    expected = sum(1 for r in rows if placed(r) and r["record_id"] not in held)
+    published = sum(len(v) for v in actions.values()) + sum(
+        len(p["pa"]) for p in providers.values()
+    )
+    assert published == expected
+    assert meta["actions_withheld"] == sum(1 for r in rows if r["record_id"] in held)

@@ -4,7 +4,7 @@ What to do when someone says a record on transparencyincare.org is wrong, and ho
 release off the site. The serious failure for this project is a wrong enforcement record shown
 against a named provider or service, so this path is treated as urgent.
 
-Status of this runbook (2026-12-12): written, not yet rehearsed. The two gaps are listed at the end.
+Status of this runbook (2026-12-12): written, not yet rehearsed. The remaining gap is listed at the end.
 
 ## Who does what
 
@@ -56,8 +56,8 @@ Not set yet (NEEDS_JIMMY.md item 2). Until it is: acknowledge within 2 working d
 - **E, reply:** not supported on the site yet. Log it for Jim; do not publish new wording about a
   named organisation without his sign-off.
 
-If the record is wrong and cannot be fixed the same day, take it off the site first (gap 1 below)
-and fix the cause afterwards.
+If the record is wrong and cannot be fixed the same day, take it off the site first ("Withholding one record"
+below) and fix the cause afterwards.
 
 Every fix goes through the normal release: pull request, CI green including the site gate,
 independent review, preview link and a 5-line summary to Jim, Jim merges. After the deploy, open
@@ -86,10 +86,28 @@ a few minutes.
 Both scheduled jobs commit to `main`. If the bad change came from a job, disable that workflow
 on GitHub (Actions, the workflow, **Disable workflow**) before rolling back.
 
+## Withholding one record
+
+Use while a disputed record is being checked or fixed. It removes the record from the site's
+lists and counts; it does not change any saved register copy.
+
+1. Find the record's `record_id` in `data/processed/enforcement-actions-all.csv` (search by the
+   service approval number, then match the date and action type).
+2. Add one line to `data/withheld-records.csv`: `record_id,withheld_on,reason`. The date is
+   `YYYY-MM-DD`. The reason is a few plain words ("matching error under check") and never names
+   a person. A line without a date or a reason stops the build.
+3. Run `python3 scrapers/build_site_data.py`. It prints how many records were withheld and any
+   listed id that matched nothing. A bad date or an id listed twice also stops the build. An id that matches nothing is either mistyped or no longer in
+   the data: check which before going on.
+4. Open a pull request. The About panel then states how many published actions are withheld. The
+   site does not mark the service itself, because in a matching error the action is not that
+   service's.
+5. When the cause is fixed, delete the line in the same pull request as the fix. The list is
+   for records under check only: a record that should stay off for good needs the fix (the join,
+   the parser or a fresh register copy), because the site says these are withheld while a
+   correction is checked. The list survives the daily and weekly rebuilds.
+
 ## Gaps (2026-12-12)
 
-1. **No way to withhold one record.** The site shows whatever the pipeline produces; there is no
-   list of withheld record ids. For a frozen register (NSW, WA, TAS, Commonwealth) a record the
-   regulator has removed stays on the site until a fresh copy is imported. Carded on `BOARD.md`.
-2. **Rollback not rehearsed.** Neither option has been run on this project. Timings are
+1. **Rollback not rehearsed.** Neither option has been run on this project. Timings are
    estimates until Jim rehearses option 2 once on a harmless deployment.
