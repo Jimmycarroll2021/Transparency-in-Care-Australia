@@ -225,7 +225,7 @@ scrapers/             Collection scripts (Phase 2 onward)
 
 - Fetch ABS boundaries for the site map (CC BY 4.0; static, committed, so only needed once): `python3 scrapers/fetch_abs_boundaries.py`
 - Snapshot the StartingBlocks sitemap (links only, gitignored raw): `python3 scrapers/fetch_startingblocks_sitemap.py`
-- Build the site map data: `python3 scrapers/build_site_data.py` (writes `site/public/data/`; with no sitemap snapshot it carries forward the links in `data/processed/startingblocks-links.csv`)
+- Build the site map data: `python3 scrapers/build_site_data.py` (writes `site/public/data/`; with no sitemap snapshot it carries forward the links in `data/processed/startingblocks-links.csv`; records listed in `data/withheld-records.csv` are left out, see `docs/ops/CORRECTIONS-RUNBOOK.md`)
 - Site: `cd site && npm install && npm run dev`; static build with `npm run build` (output in `site/out/`); production deploys happen only by merging to `main` (Cloudflare Pages, domain transparencyincare.org); a preview is `npx wrangler pages deploy out --project-name transparencyincare --branch <preview-name>`
 
 Add commands here only once the script exists.
