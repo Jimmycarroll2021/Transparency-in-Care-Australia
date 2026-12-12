@@ -39,7 +39,13 @@ def test_withheld_records_are_dropped_and_unknown_ids_reported(tmp_path):
         "zzzz,2026-12-12,no longer in the register\n",
         encoding="utf-8",
     )
-    rows = [{"record_id": "aaaa"}, {"record_id": "bbbb"}, {"record_id": "cccc"}]
+    rows = [
+        {"record_id": "aaaa", "counted_in_totals": "True"},
+        {"record_id": "bbbb", "counted_in_totals": "True"},
+        # A second row of the same record that the site never showed is dropped, not counted.
+        {"record_id": "bbbb", "counted_in_totals": "False"},
+        {"record_id": "cccc", "counted_in_totals": "True"},
+    ]
     kept, dropped, unknown = drop_withheld(rows, read_withheld(listed))
     assert [r["record_id"] for r in kept] == ["aaaa", "cccc"]
     assert dropped == 1
@@ -54,5 +60,19 @@ def test_no_withheld_file_means_nothing_is_dropped(tmp_path):
 def test_a_withheld_line_without_a_date_or_reason_stops_the_build(tmp_path):
     listed = tmp_path / "withheld-records.csv"
     listed.write_text("record_id,withheld_on,reason\nbbbb,,\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        read_withheld(listed)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "bbbb,2026-13-45,not a real date\n",
+        "bbbb,2026-12-12,first\nbbbb,2026-12-12,listed twice\n",
+    ],
+)
+def test_a_bad_date_or_a_repeated_id_stops_the_build(tmp_path, body):
+    listed = tmp_path / "withheld-records.csv"
+    listed.write_text("record_id,withheld_on,reason\n" + body, encoding="utf-8")
     with pytest.raises(ValueError):
         read_withheld(listed)

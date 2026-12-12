@@ -35,7 +35,7 @@ import math
 import re
 import sys
 from collections import Counter, defaultdict
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 if __package__ in (None, ""):
@@ -236,24 +236,30 @@ def read_withheld(path: Path) -> dict[str, dict]:
     for line, r in enumerate(read_csv(path), start=2):
         rid = (r.get("record_id") or "").strip()
         day = (r.get("withheld_on") or "").strip()
-        if (
-            not rid
-            or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day)
-            or not (r.get("reason") or "").strip()
-        ):
+        try:
+            real_day = bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", day)) and date.fromisoformat(day)
+        except ValueError:
+            real_day = False
+        if not rid or not real_day or not (r.get("reason") or "").strip():
             raise ValueError(f"{path.name} line {line}: needs record_id, withheld_on and reason")
+        if rid in held:
+            raise ValueError(f"{path.name} line {line}: {rid} is listed twice")
         held[rid] = r
     return held
 
 
 def drop_withheld(rows: list[dict], held: dict[str, dict]) -> tuple[list[dict], int, list[str]]:
-    """Rows without the withheld records, how many were dropped, and the listed ids that match
-    no row (the source no longer publishes them, or the id was mistyped)."""
+    """Rows without the withheld records, how many published actions that removes, and the
+    listed ids that match no row (the source no longer publishes them, or the id was mistyped).
+    Only rows the site would have shown (counted_in_totals) are counted."""
     if not held:
         return rows, 0, []
     kept = [r for r in rows if r.get("record_id") not in held]
     present = {r.get("record_id") for r in rows}
-    return kept, len(rows) - len(kept), sorted(rid for rid in held if rid not in present)
+    shown = sum(
+        1 for r in rows if r.get("record_id") in held and r.get("counted_in_totals") == "True"
+    )
+    return kept, shown, sorted(rid for rid in held if rid not in present)
 
 
 def to_int(value: str | None) -> int:

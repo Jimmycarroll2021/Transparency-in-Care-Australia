@@ -97,13 +97,15 @@ lists and counts; it does not change any saved register copy.
    `YYYY-MM-DD`. The reason is a few plain words ("matching error under check") and never names
    a person. A line without a date or a reason stops the build.
 3. Run `python3 scrapers/build_site_data.py`. It prints how many records were withheld and any
-   listed id that matched nothing. An id that matches nothing is either mistyped or no longer in
+   listed id that matched nothing. A bad date or an id listed twice also stops the build. An id that matches nothing is either mistyped or no longer in
    the data: check which before going on.
 4. Open a pull request. The About panel then states how many published actions are withheld. The
    site does not mark the service itself, because in a matching error the action is not that
    service's.
-5. When the cause is fixed, delete the line in the same pull request as the fix, or leave it if
-   the record should stay off. The list survives the daily and weekly rebuilds.
+5. When the cause is fixed, delete the line in the same pull request as the fix. The list is
+   for records under check only: a record that should stay off for good needs the fix (the join,
+   the parser or a fresh register copy), because the site says these are withheld while a
+   correction is checked. The list survives the daily and weekly rebuilds.
 
 ## Gaps (2026-12-12)
 
