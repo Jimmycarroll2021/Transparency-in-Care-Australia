@@ -160,6 +160,7 @@ datasets, long transcripts or large web pages itself.
 | What a public register publishes, its format, licence, update cadence | `register-auditor` |
 | Testing a gap against evidence, updating the ledger | `gap-analyzer` |
 | Parsers, snapshot jobs, data joins (Phase 2 onward only) | `data-engineer` |
+| Independent review of a PR before the owner merges it | `release-reviewer` |
 
 Delegation rules:
 - Pass each spoke the exact URLs, IDs, file paths and question. Spokes start with no memory of this
