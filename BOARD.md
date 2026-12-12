@@ -27,6 +27,7 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - [ ] Rehearse the rollback once (Jim, on a harmless deployment).
 - [ ] Site gate in the two scheduled jobs; pin the browser tool version.
 - [ ] Containment test: withheld person names never appear in committed tables or published site data (pull request open).
+- [ ] Name rule: one centre's name is withheld as a service name but kept as its provider's trading name in two committed tables (found by the containment test; not on the site). Give the provider profile the same name set as the join.
 - [ ] Preview audit on every site PR: phone and desktop screenshots, 5-line summary for Jim.
 - [ ] Commonwealth: the 10 rows that lose their join on automated rebuilds (proposal, held for Jim's match-rule approval).
 - [x] Withhold a single record: `data/withheld-records.csv` (#32).
