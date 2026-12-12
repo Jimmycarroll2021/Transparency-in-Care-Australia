@@ -221,6 +221,10 @@ def test_about_shows_capture_dates_gaps_and_the_corrections_address(site, browse
         assert len(lines) == len(data["meta"]["captured"]["registers"])
         marked = [ln for ln in lines if ln.rstrip().endswith("not refreshed since")]
         assert len(marked) == len(_stale(data["meta"]))
+        # The withheld line appears only when a record is withheld, and then with the count.
+        withheld = data["meta"].get("actions_withheld", 0)
+        said = re.search(r"withheld from this site while a correction is checked: (\d+)", text)
+        assert (int(said.group(1)) if said else 0) == withheld
         lowered = text.lower()
         assert "risk score" not in lowered and "ranking" not in lowered
     finally:

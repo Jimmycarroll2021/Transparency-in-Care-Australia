@@ -1179,6 +1179,12 @@ function About({ data, winText, onClose }: { data: AtlasData; winText: string; o
           Enforcement registers for the Australian Capital Territory and the Northern Territory are not collected yet. Services there show their ratings and
           any Australian Government action only.
         </p>
+        {(data.meta.actions_withheld ?? 0) > 0 && (
+          <p className="mt-2 text-mist">
+            Published actions withheld from this site while a correction is checked: {data.meta.actions_withheld}. A withheld action is not listed or
+            counted here. The regulator&apos;s own register remains the record.
+          </p>
+        )}
         <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">Attribution</h3>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-mist">
           {data.meta.attribution.map((a) => (
