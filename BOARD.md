@@ -6,7 +6,7 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - Live: transparencyincare.org, last deploy 2026-12-12 from `main` (#32); site answering and wording confirmed served.
 - Gates: tests, lint, ledger, hook tests, site type check, build and browser check pass on `main`. The checks are advisory until `main` is protected (owner setting).
 - Merged: #32 withhold a single record; #29 one board and release rules; #30 site gate; #31 corrections runbook.
-- Waiting on Jim: see `NEEDS_JIMMY.md` (7 items; the NSW action check is first; 6 items).
+- Waiting on Jim: see `NEEDS_JIMMY.md` (6 items; the NSW action check is first).
 - Next: containment test (pull request open), then the preview audit and the Commonwealth 10-row proposal.
 
 ## Register freshness (from `site/public/data/meta.json`, ratings captured 2026-12-10)
