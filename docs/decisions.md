@@ -7,9 +7,13 @@ Newest first. One entry per decision: what, why, and what it rests on.
 - The owner added a write deploy key (`scheduled-jobs`) and the `JOBS_DEPLOY_KEY` secret on
   2026-12-13. Both scheduled jobs now check out with that key, so their pushes to `main` are
   made by the key and not by the Actions token.
-- After this merges and one job run has pushed with the key, a ruleset on `main` requires the
-  `checks` and `site` jobs to pass before anything else lands, with deploy keys as the only
-  bypass. Order matters: the rule first would have stopped the daily ratings update.
+- Order: merge this; run the daily job by hand with "rebuild" (a rebuild always changes the
+  build time, so it always pushes) and confirm the push was made with the key, because the
+  checks workflow starts on that commit; only then switch on a ruleset on `main` requiring the
+  `checks` and `site` jobs, with deploy keys as the bypass; then run the job once more to prove
+  it pushes through the rule. The rule first would have stopped the daily ratings update.
+- Each job stops at once if the key is not in use (checkout falls back to the Actions token when
+  the secret is empty), so a missing key fails loudly instead of at the push.
 - Side effect, wanted: a push made with a deploy key starts the checks workflow, which a push
   with the Actions token did not. Every scheduled commit to `main` is now checked after it lands.
 - The scheduled jobs still run their own tests before they push; the site gate inside those jobs
