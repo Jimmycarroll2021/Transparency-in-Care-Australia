@@ -1,25 +1,25 @@
 {
-  "generated_at": "2026-12-12T10:09:37.581889+00:00",
+  "generated_at": "2026-12-13T08:00:10.243558+00:00",
   "inputs": {
     "providers_file": "data/processed/acecqa-providers-latest.csv",
     "services_file": "data/processed/acecqa-services-latest.csv",
     "provider_rows": 10033,
-    "service_rows": 18221,
+    "service_rows": 18220,
     "snapshot_last_modified_providers": "Fri, 11 Dec 2026 19:28:57 GMT",
-    "snapshot_last_modified_services": "Fri, 11 Dec 2026 19:28:56 GMT",
+    "snapshot_last_modified_services": "Sat, 12 Dec 2026 19:32:02 GMT",
     "raw_inputs": [
       "data/processed/acecqa-providers-latest.csv",
       "data/raw/acecqa-providers/2026-12-12T1006Z.csv.gz",
       "data/raw/acecqa-providers/2026-12-12T1006Z.csv.gz.meta.json",
       "data/processed/acecqa-services-latest.csv",
-      "data/raw/acecqa-services/2026-12-12T1006Z.csv.gz",
-      "data/raw/acecqa-services/2026-12-12T1006Z.csv.gz.meta.json"
+      "data/raw/acecqa-services/2026-12-13T0757Z.csv.gz",
+      "data/raw/acecqa-services/2026-12-13T0757Z.csv.gz.meta.json"
     ]
   },
   "window_note": "Point-in-time counts from the ACECQA register snapshot named above, not a time series. Denominator for every share: providers in the providers file, or services in the services file.",
   "providers_total": 10033,
-  "services_total": 18221,
-  "services_linked_to_a_provider_row": 18221,
+  "services_total": 18220,
+  "services_linked_to_a_provider_row": 18220,
   "services_with_no_provider_approval_number": 0,
   "entity_form_counts": {
     "company": 4871,
@@ -43,7 +43,7 @@
   },
   "entity_form_service_counts": {
     "company": 9838,
-    "incorporated_association": 3031,
+    "incorporated_association": 3030,
     "cooperative": 64,
     "government": 1646,
     "trust_or_trustee": 1452,
@@ -52,29 +52,29 @@
     "unknown": 604
   },
   "entity_form_share_of_services": {
-    "company": 0.5399,
+    "company": 0.54,
     "incorporated_association": 0.1663,
     "cooperative": 0.0035,
     "government": 0.0903,
     "trust_or_trustee": 0.0797,
     "church_or_religious": 0.0592,
     "likely_individual": 0.0278,
-    "unknown": 0.0331
+    "unknown": 0.0332
   },
   "likely_individual_providers_names_withheld": 741,
   "providers_names_withheld_total": 2184,
   "providers_with_no_services_in_services_table": 2846,
   "providers_by_service_count_band": {
     "0": 2846,
-    "1": 5601,
+    "1": 5602,
     "10-24": 114,
-    "2-4": 1186,
+    "2-4": 1185,
     "25+": 75,
     "5-9": 211
   },
   "providers_operating_in_more_than_one_state": 147,
   "service_type_distribution": {
-    "Centre-Based Care": 17869,
+    "Centre-Based Care": 17868,
     "Family Day Care": 352
   },
   "management_type": {
