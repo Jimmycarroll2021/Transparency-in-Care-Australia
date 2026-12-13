@@ -6,7 +6,7 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - Live: transparencyincare.org, last deploy 2026-12-12 from `main` (#32); site answering and wording confirmed served.
 - Gates: tests, lint, ledger, hook tests, site type check, build and browser check pass on `main`. The checks are advisory until `main` is protected (owner setting).
 - Merged: #32 withhold a single record; #29 one board and release rules; #30 site gate; #31 corrections runbook.
-- Waiting on Jim: see `NEEDS_JIMMY.md` (7 items; the NSW action check is first; item 6 is the key that lets the checks be made mandatory).
+- Waiting on Jim: see `NEEDS_JIMMY.md` (7 items; the NSW action check is first; 6 items).
 - Next: containment test (pull request open), then the preview audit and the Commonwealth 10-row proposal.
 
 ## Register freshness (from `site/public/data/meta.json`, ratings captured 2026-12-10)
@@ -51,6 +51,7 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - NSW, WA, TAS refresh: owner decision (`NEEDS_JIMMY.md` item 3).
 
 ## Log
+- 2026-12-13: Deploy key set by Jim. Both scheduled jobs pointed at it (pull request open); the required-checks rule on `main` follows once a job has pushed with the key.
 - 2026-12-12: #32 merged and live. Containment test written: no withheld person name found in the site data or the derived tables.
 - 2026-12-12: #29, #30, #31 merged; checks green on `main`; live site confirmed.
 - 2026-12-12: #28 merged and live. Board consolidated.

@@ -60,6 +60,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0 # tests/test_qld_fine_differential.py reads an earlier commit
+          # The job pushes to main with its own deploy key, so that main can require the checks
+          # for everyone else (the ruleset lets this key through). Reversible: delete the
+          # ruleset and this line, and the job pushes with the Actions token again.
+          ssh-key: ${{ secrets.JOBS_DEPLOY_KEY }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

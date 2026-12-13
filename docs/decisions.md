@@ -2,6 +2,21 @@
 
 Newest first. One entry per decision: what, why, and what it rests on.
 
+## 2026-12-13: Scheduled jobs push with their own key; checks required on `main`
+
+- The owner added a write deploy key (`scheduled-jobs`) and the `JOBS_DEPLOY_KEY` secret on
+  2026-12-13. Both scheduled jobs now check out with that key, so their pushes to `main` are
+  made by the key and not by the Actions token.
+- After this merges and one job run has pushed with the key, a ruleset on `main` requires the
+  `checks` and `site` jobs to pass before anything else lands, with deploy keys as the only
+  bypass. Order matters: the rule first would have stopped the daily ratings update.
+- Side effect, wanted: a push made with a deploy key starts the checks workflow, which a push
+  with the Actions token did not. Every scheduled commit to `main` is now checked after it lands.
+- The scheduled jobs still run their own tests before they push; the site gate inside those jobs
+  is a separate card.
+- Reversible: delete the ruleset, the `ssh-key` line in the two workflows, the deploy key and
+  the secret.
+
 ## 2026-12-12: Containment test
 
 - `tests/test_containment.py` reads the names the pipeline withheld from the raw register
