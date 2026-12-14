@@ -2,6 +2,22 @@
 
 Newest first. One entry per decision: what, why, and what it rests on.
 
+## 2026-12-13: A withheld name is withheld in every spelling
+
+- Found by the containment test: one centre's name was withheld as a service name, while the same
+  words with a dash standing between them stayed as its provider's trading name in
+  `provider-profile.csv` and `enforcement-by-provider.csv`. Neither table feeds the site.
+- Cause: the pipeline remembers a withheld name by a key, and the key treated the two spellings
+  as different names. The key now ignores Unicode form, apostrophe style, dashes (joined or
+  standing alone), spacing and case (`profile_providers.spelling_key`).
+- Result on the 2026-12-12 data: that one trading name is now withheld in both tables. No other
+  cell changed in any table, and the site data is unchanged. The containment test's one listed
+  exception is deleted; it now allows none.
+- Not done: teaching the person check itself to read through a lone dash. Tried on the same
+  data, it withheld 212 more service names, about 210 of them on the site, and 180 of the 212
+  were a chain's name followed by a place. That loses real information for no person protected,
+  so the rule for what looks like a person is unchanged.
+
 ## 2026-12-12: Containment test
 
 - `tests/test_containment.py` reads the names the pipeline withheld from the raw register
