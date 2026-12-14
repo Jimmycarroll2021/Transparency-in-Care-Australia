@@ -2,6 +2,20 @@
 
 Newest first. One entry per decision: what, why, and what it rests on.
 
+## 2026-12-15: One NSW action withheld: no longer in NSW's current register file
+
+- Jim saved NSW's current 2024-25 Q3 "service enforcement action information" PDF from a browser
+  on 2026-12-15 (www.nsw.gov.au; its robots rules bar automated reading of that folder). Parsed
+  with the collector's own reader, it has 165 rows against the 166 in the copy held from
+  2026-10-29. Every other row is identical; the one gone is a compliance notice dated
+  2025-01-31 for service SE-00014723 (record e08dc774d98e333b).
+- The old education.nsw.gov.au address still serves the 166-row file (same size, date and tag),
+  but the current register page links the 165-row one, so the site follows the current file.
+- Withheld through `data/withheld-records.csv` (the corrections runbook), not by editing raw data.
+  The user's saved copy is not archived to `data/raw/`, which is written only by scripts. The
+  line comes off when NSW's register is next read in full (NEEDS_JIMMY item 2), at which point
+  the record drops out of the data itself.
+
 ## 2026-12-13: A withheld name is withheld in every spelling
 
 - Found by the containment test: one centre's name was withheld as a service name, while the same
