@@ -2,13 +2,15 @@
 
 One list, ordered by risk reduced. Nothing here blocks other work. Max 7 items.
 
-1. **Check the NSW action that may have been removed (10 min).** Highest accuracy risk on the
-   live site. NSW's 2024-25 Q3 "service enforcement action information" PDF had 165 rows on
-   2026-12-10 against the 166 held. In a browser, download that PDF from the NSW register page
-   and save it anywhere; tell me the path and I will name the row that is gone and remove it.
-2. **Corrections address and response target (5 min).** Confirm mail to
-   hello@transparencyincare.org reaches you, and pick a target for answering a provider's
-   accuracy claim. Reply "SLA 24h" or "SLA 48h". Needed before any media pitch.
+1. **Save one NSW file from a browser (5 min).** Highest accuracy risk on the live site. NSW
+   publishes its 2024-25 Q3 "service enforcement action information" PDF at two addresses. The old
+   education.nsw.gov.au copy, checked 2026-12-15, has the same size, date and tag as the 166-row file the site uses.
+   The copy on www.nsw.gov.au had 165 rows on 2026-12-10, and NSW's robots rules bar automated
+   reading of that folder, so only a person can fetch it. Open the NSW register page, download
+   that PDF and tell me the path; I will name the row that is gone and remove it.
+2. **Corrections response target (1 min).** Mail to hello@transparencyincare.org reaches your
+   Gmail (an outside message on 2026-12-14 arrived in the inbox). Pick a target for answering a
+   provider's accuracy claim: reply "SLA 24h" or "SLA 48h". Needed before any media pitch.
 3. **Refresh path for NSW, WA and TAS (10 min).** Their sites refuse automated reading. For each:
    (a) you email the regulator for permission or a feed, or (b) you save the files from a browser
    on a set cadence and I add a manual import. WA also has (c) remove WA until permission is
