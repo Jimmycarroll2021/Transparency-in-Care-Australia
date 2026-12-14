@@ -1,25 +1,25 @@
 {
-  "generated_at": "2026-12-13T08:00:10.243558+00:00",
+  "generated_at": "2026-12-14T08:37:41.694074+00:00",
   "inputs": {
     "providers_file": "data/processed/acecqa-providers-latest.csv",
     "services_file": "data/processed/acecqa-services-latest.csv",
     "provider_rows": 10033,
-    "service_rows": 18220,
+    "service_rows": 18218,
     "snapshot_last_modified_providers": "Fri, 11 Dec 2026 19:28:57 GMT",
-    "snapshot_last_modified_services": "Sat, 12 Dec 2026 19:32:02 GMT",
+    "snapshot_last_modified_services": "Sun, 13 Dec 2026 19:25:18 GMT",
     "raw_inputs": [
       "data/processed/acecqa-providers-latest.csv",
       "data/raw/acecqa-providers/2026-12-12T1006Z.csv.gz",
       "data/raw/acecqa-providers/2026-12-12T1006Z.csv.gz.meta.json",
       "data/processed/acecqa-services-latest.csv",
-      "data/raw/acecqa-services/2026-12-13T0757Z.csv.gz",
-      "data/raw/acecqa-services/2026-12-13T0757Z.csv.gz.meta.json"
+      "data/raw/acecqa-services/2026-12-14T0835Z.csv.gz",
+      "data/raw/acecqa-services/2026-12-14T0835Z.csv.gz.meta.json"
     ]
   },
   "window_note": "Point-in-time counts from the ACECQA register snapshot named above, not a time series. Denominator for every share: providers in the providers file, or services in the services file.",
   "providers_total": 10033,
-  "services_total": 18220,
-  "services_linked_to_a_provider_row": 18220,
+  "services_total": 18218,
+  "services_linked_to_a_provider_row": 18218,
   "services_with_no_provider_approval_number": 0,
   "entity_form_counts": {
     "company": 4871,
@@ -43,7 +43,7 @@
   },
   "entity_form_service_counts": {
     "company": 9838,
-    "incorporated_association": 3030,
+    "incorporated_association": 3028,
     "cooperative": 64,
     "government": 1646,
     "trust_or_trustee": 1452,
@@ -53,9 +53,9 @@
   },
   "entity_form_share_of_services": {
     "company": 0.54,
-    "incorporated_association": 0.1663,
+    "incorporated_association": 0.1662,
     "cooperative": 0.0035,
-    "government": 0.0903,
+    "government": 0.0904,
     "trust_or_trustee": 0.0797,
     "church_or_religious": 0.0592,
     "likely_individual": 0.0278,
@@ -66,15 +66,15 @@
   "providers_with_no_services_in_services_table": 2846,
   "providers_by_service_count_band": {
     "0": 2846,
-    "1": 5602,
+    "1": 5603,
     "10-24": 114,
-    "2-4": 1185,
+    "2-4": 1184,
     "25+": 75,
     "5-9": 211
   },
   "providers_operating_in_more_than_one_state": 147,
   "service_type_distribution": {
-    "Centre-Based Care": 17868,
+    "Centre-Based Care": 17866,
     "Family Day Care": 352
   },
   "management_type": {
@@ -207,7 +207,7 @@
       "legal_name": "Queensland Police-Citizens Youth Welfare Association",
       "trading_name": "Queensland Police-Citizens Youth Welfare Association",
       "entity_form": "incorporated_association",
-      "service_count": 81,
+      "service_count": 80,
       "states_operated_in": "QLD"
     },
     {
