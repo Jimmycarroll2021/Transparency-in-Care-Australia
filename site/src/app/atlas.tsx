@@ -1068,7 +1068,7 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
         <p className="mt-0.5 font-mono text-[11px] text-mist">{s.pr ?? "Provider approval number not published"}</p>
         <p className="mt-2 text-[12px] text-mist">
           Holds {siblings.toLocaleString()} service{siblings === 1 ? "" : "s"} on this map{siblings > 1 ? ", linked by the lines" : ""}.
-          {provider?.pa?.length ? ` ${provider.pa.length} published action${provider.pa.length === 1 ? "" : "s"} name this provider but cannot be listed against a service here: the register names no service, or one that is not on the current National Registers.` : ""}
+          {provider?.pa?.length ? ` ${provider.pa.length} published action${provider.pa.length === 1 ? "" : "s"} name this provider but cannot be listed against a service here: the register names no service, or one this site could not match to the current National Registers.` : ""}
         </p>
         {group && (
           <p className="mt-2 text-[12px] text-mist">
@@ -1167,7 +1167,7 @@ function About({ data, winText, onClose }: { data: AtlasData; winText: string; o
           the <a href="/method#accounting" className="text-ember hover:underline">method page</a> accounts for the rest.
         </p>
         <p className="mt-3">
-          Enforcement actions are those published by state and territory regulatory authorities and the Australian Government Department of Education. Counts and
+          Enforcement actions are those published by six state regulatory authorities and the Australian Government Department of Education. Counts and
           flags use the issue date (for the Australian Government register, the date of effect): an action counts when it was issued {winText}. Older actions still on a register are listed in a service&apos;s detail but not
           counted.
           Each is matched to a service by its service approval number where the register prints one, otherwise by name, and name matches are shown separately.

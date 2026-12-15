@@ -17,7 +17,7 @@ Newest first. One entry per decision: what, why, and what it rests on.
 - StartingBlocks stays "the authoritative record": that is what the project told ACECQA it would say.
 - Jim set the corrections target at 48 hours. The public log never names a service.
 
-## 2026-12-15: Three Western Australian actions taken off the wrong services
+## 2026-12-15: Five actions taken off the wrong services
 
 - Found by a source audit that re-read every action without the project's parsers: three Western
   Australian register rows (one prosecution, one cancellation, one compliance notice) were shown
@@ -25,10 +25,14 @@ Newest first. One entry per decision: what, why, and what it rests on.
 - Two rows print a seven-digit service number, which the parser pads to eight. The third prints a
   full number that belongs to another service. In each case the National Registers list the number
   as a Queensland service under a different provider.
-- All three are withheld through `data/withheld-records.csv`. A new test fails if an action from a
-  state register is ever shown on a service in another state, so it cannot come back unseen.
+- A second sweep compared every number match with the name, provider and postcode printed beside it.
+  It found two more inside one state: a South Australian compliance notice and a Western Australian
+  tribunal proceeding, each printed with another service's number. Nothing printed agreed.
+- All five are withheld through `data/withheld-records.csv`. A new test fails if an action from a
+  state register is ever shown on a service in another state. Another
+  fails if a number match is shown when nothing else printed agrees.
 - The matching rule itself is not changed here: refusing a number match when the states differ
-  changes what counts as a match, which needs Jim. Until then the list and the test hold the line.
+  changes what counts as a match, which needs Jim. Until then the list and the tests hold the line.
 
 ## 2026-12-15: One NSW action withheld: no longer in NSW's current register file
 
