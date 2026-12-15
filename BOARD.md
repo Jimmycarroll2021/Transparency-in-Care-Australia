@@ -6,7 +6,7 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - Live: transparencyincare.org, last deploy 2026-12-15 from `main` (#34); ratings 2026-12-14; site answering.
 - Gates: tests, lint, ledger, hook tests, site type check, build and browser check pass on `main`. The checks are advisory until `main` is protected (owner setting).
 - Merged: #34 name rule in every spelling; #33 containment test; #32 withhold a single record.
-- Waiting on Jim: see `NEEDS_JIMMY.md` (6 items; item 5 is the key that lets the checks be made mandatory).
+- Waiting on Jim: see `NEEDS_JIMMY.md` (6 items; the rule for number matches is first).
 - Next: #36 (jobs push with their key), then the rule on `main`; site gate in the scheduled jobs; preview audit; Commonwealth 10-row proposal.
 
 ## Register freshness (from `site/public/data/meta.json`, ratings captured 2026-12-10)
@@ -48,9 +48,10 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - [ ] "Why the regulator acted" text and section of law, where a register prints them.
 
 ## Blocked
-- NSW, WA, TAS refresh: owner decision (`NEEDS_JIMMY.md` item 3).
+- NSW, WA, TAS refresh: owner decision (`NEEDS_JIMMY.md` item 2).
 
 ## Log
+- 2026-12-15: Method and corrections pages built; register total, Tasmanian date, earlier-provider note and the journalist brief corrected after the source audit. Corrections target 48 hours.
 - 2026-12-15: Source audit: five actions (four WA, one SA) were on the wrong services; withheld, with tests for a wrong state and for a number that nothing else printed supports. #35 merged.
 - 2026-12-15: One NSW action withheld: NSW's current Q3 2024-25 file no longer lists it (Jim's browser copy, 165 rows against 166).
 - 2026-12-15: #34 merged and live (one withheld trading name removed from two public tables). NSW Q3 old-address copy still matches ours; the 165-row copy needs a browser save. Corrections address confirmed reaching Jim.

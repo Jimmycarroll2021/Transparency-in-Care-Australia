@@ -49,6 +49,18 @@ def test_tas_parse_page():
     assert r0["suburb"] == "George Town" and r0["state"] == "TAS" and r0["postcode"] == "7253"
 
 
+def test_tas_issue_date_written_as_issued_on_is_read_from_the_action_line():
+    # The saved page of 2026-10-29 says "issued on 29 January 2025"; the date was lost, so the site
+    # said "date not published" (source audit, 2026-12-15).
+    page = TAS_HTML.replace(
+        "Children left unsupervised", "A report dated 17 January 2025 was received"
+    ).replace(
+        "Emergency action notice issued – 19 May 2025",
+        "Emergency Action Notice issued on 29 January 2025 and amended on 4 February 2025.",
+    )
+    assert parse_page(page, page_url=INDEX_URL)[0]["date_issued"] == "2025-01-29"
+
+
 def test_tas_rows_conform_to_schema():
     rows = parse_page(TAS_HTML, page_url=INDEX_URL, captured_at="2026-10-29T08:00:00Z")
     import jsonschema
