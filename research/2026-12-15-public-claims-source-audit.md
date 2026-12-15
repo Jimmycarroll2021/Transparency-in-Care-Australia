@@ -16,7 +16,10 @@ the project. Service and provider names are left out; approval numbers are used.
 
 ## What was done about it (added by the main session, 2026-12-15)
 
-- Item 1 (wrong services): withheld, with a test against any cross-state match.
+- Item 1 (wrong services): withheld, with a test against any cross-state match. A further sweep by
+  the main session, comparing the name, provider and postcode printed beside each number, found two
+  more inside one state: SE-00010889 (SA, counted as matched below) and one action on SE-00012513
+  (WA, "not settled" below). Both are withheld. So 6 of the 2,579 were wrong, not 4.
 - Items 2 to 8 and 10, except the one Victorian type and the moved South Australian link: fixed in
   the same pull request as the method and corrections pages.
 - Item 9 (StartingBlocks as "the authoritative record"): kept. The project told ACECQA it would link

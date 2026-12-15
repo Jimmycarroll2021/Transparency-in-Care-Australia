@@ -17,11 +17,11 @@ own and stays under their terms (see the last limit below).
   suburb that could not be placed on the map and are not shown. The map also shows 26 services that
   an enforcement register names but the current National Registers do not.
 - 16,821 of those 17,891 mapped services have a published quality rating.
-- 2,421 published enforcement actions, of any date, on 1,496 of the 17,891 mapped services.
+- 2,419 published enforcement actions, of any date, on 1,496 of the 17,891 mapped services.
 - By register, in alphabetical order: Commonwealth 32, New South Wales 1,279, Queensland 13, South
-  Australia 259, Tasmania 1, Victoria 109, Western Australia 728. These numbers reflect what each
+  Australia 258, Tasmania 1, Victoria 109, Western Australia 727. These numbers reflect what each
   register publishes and for how long. They are not comparable.
-- The project read 3,579 published actions in all. The 1,158 not listed on a service are accounted
+- The project's table holds 3,579 published actions in all. The 1,160 not listed on a service are accounted
   for on the method page. Most name a provider no longer on the register, or could not be tied to
   one service or provider.
 - Each action shows a common type name (for example "compliance notice"), its date where the
@@ -36,7 +36,7 @@ own and stays under their terms (see the last limit below).
 - Enforcement actions: the registers published by the regulators of New South Wales, Victoria,
   Queensland, South Australia, Western Australia and Tasmania, and the Australian Government
   Department of Education's Child Care Subsidy enforcement register.
-- 2,352 of the 2,421 actions are matched to a service by its official approval number. The other 69
+- 2,350 of the 2,419 actions are matched to a service by its official approval number. The other 69
   are matched by name only (all 32 Commonwealth actions, 23 South Australian, 13 Queensland and 1
   Western Australian), and the site labels each of those as not confirmed.
 
@@ -46,7 +46,7 @@ own and stays under their terms (see the last limit below).
   in the registers this site collects.
 - **States cannot be compared.** Regulators publish different things for different periods. A
   register with more actions listed may simply publish more, or for longer.
-- **An action may belong to an earlier provider.** 212 of the 2,421 actions are dated before the
+- **An action may belong to an earlier provider.** 212 of the 2,419 actions are dated before the
   service's approval was last transferred. The site marks each one. Check who held the service at
   the time before naming a provider.
 - **The Northern Territory and the Australian Capital Territory are not collected yet.**
@@ -67,9 +67,9 @@ own and stays under their terms (see the last limit below).
 ## Corrections and right of reply
 
 hello@transparencyincare.org, with an answer aimed for within 48 hours. Corrections made are listed
-at transparencyincare.org/corrections. The first entries, on 15 December 2026, include three Western
-Australian actions that had been shown on the wrong services. They came out of a check of every
-listed action against the saved registers.
+at transparencyincare.org/corrections. The first entries, on 15 December 2026, include five actions that
+had been shown on the wrong services. They came out of a check of every listed action against the
+saved registers.
 
 ## How to check anything
 

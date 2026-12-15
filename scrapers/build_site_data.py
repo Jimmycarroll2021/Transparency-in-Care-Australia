@@ -637,7 +637,7 @@ def main() -> int:
         "ratings": {v: k for k, v in RATING_CODES.items()},
         "action_types": ACTION_TYPES,
         "attribution": [
-            "Service and provider approvals, NQS ratings: issued by state and territory regulatory authorities, published in the National Registers. Source: Australian Children's Education and Care Quality Authority (ACECQA), used with permission.",
+            "Service and provider approvals, NQS ratings: issued by state and territory regulatory authorities (the Excellent rating is awarded by ACECQA), published in the National Registers. Source: Australian Children's Education and Care Quality Authority (ACECQA), used with permission.",
             "Enforcement actions: published by the regulatory authorities of New South Wales, Victoria, Queensland, South Australia, Western Australia and Tasmania, and the Australian Government Department of Education.",
             "Boundaries: Australian Bureau of Statistics, ASGS Edition 3, CC BY 4.0.",
             "Corporate groups: Modern Slavery Statements Register, matched by ABN only.",

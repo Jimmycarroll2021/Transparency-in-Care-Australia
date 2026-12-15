@@ -6,8 +6,8 @@ export const CORRECTIONS_SINCE = "2026-12-15";
 export const CORRECTIONS_LOG: { date: string; what: string; why: string }[] = [
   {
     date: "2026-12-15",
-    what: "Three Western Australian actions, one of them a prosecution, were shown on services in Queensland they had nothing to do with. They were taken off the site.",
-    why: "The approval number printed or read for each belongs to a different service. Every listed action has since been checked, and no other is on a service in the wrong state.",
+    what: "Five actions were shown on services they had nothing to do with: four from Western Australia, one of them a prosecution, and one from South Australia. They were taken off the site.",
+    why: "For two, this site had misread an approval number the register printed one digit short. For three, the register printed another service's number. Every number match to a service on the current National Registers was then checked again for the same fault.",
   },
   {
     date: "2026-12-15",

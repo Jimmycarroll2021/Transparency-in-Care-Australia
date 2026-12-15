@@ -143,3 +143,43 @@ def test_an_action_older_than_the_last_transfer_is_flagged(built):
         flagged += len(older)
         assert bool(s["tr"]) == bool(moved.get(s["se"])), s["se"]
     assert flagged > 0
+
+
+def test_no_number_match_is_shown_when_everything_else_printed_disagrees(built):
+    # A register can print another service's number. Two actions inside one state were on the wrong
+    # service that way: the name, the provider and the postcode printed all disagreed (2026-12-15).
+    import csv
+    import difflib
+    import gzip
+
+    from scrapers.build_site_data import WITHHELD, read_withheld
+    from scrapers.common import PROCESSED_DIR, PROJECT_ROOT
+
+    prov = json.loads((PROCESSED_DIR / "acecqa-services-latest.provenance.json").read_text())
+    copy = next(p for p in prov["raw_inputs"] if p.endswith(".csv.gz"))
+    with gzip.open(PROJECT_ROOT / copy, "rt", encoding="utf-8-sig", newline="") as fh:
+        register = {r["ServiceApprovalNumber"]: r for r in csv.DictReader(fh)}
+    with (PROCESSED_DIR / "enforcement-actions-all.csv").open(newline="", encoding="utf-8") as fh:
+        rows = [r for r in csv.DictReader(fh) if r["match_confidence"] == "exact_key"]
+    held = read_withheld(WITHHELD)
+
+    def alike(a, b):
+        a, b = a.lower(), b.lower()
+        return a in b or b in a or difflib.SequenceMatcher(None, a, b).ratio() > 0.6
+
+    wrong, checked = [], 0
+    for r in rows:
+        g = register.get(r["acecqa_service_approval_number"])
+        if not g or not r["postcode"] or r["record_id"] in held:
+            continue
+        agrees = [r["postcode"].zfill(4) == g["Postcode"].zfill(4)]
+        if r["service_name"]:
+            agrees.append(alike(r["service_name"], g["ServiceName"]))
+        if r["provider_approval_number"]:
+            agrees.append(r["provider_approval_number"] == g["Provider Approval Number"])
+        if len(agrees) > 1:
+            checked += 1
+            if not any(agrees):
+                wrong.append((r["record_id"], g["ServiceApprovalNumber"]))
+    assert checked > 500
+    assert not wrong

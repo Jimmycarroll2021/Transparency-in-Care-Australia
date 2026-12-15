@@ -24,7 +24,7 @@ export default function Method() {
   const former = meta.services_placed - meta.services_placed_in_register;
   const rows: [number, string][] = [
     [acc.on_mapped_services, `listed on ${n(mappedServicesWithActions)} services on the map`],
-    [acc.provider_only_mapped, "name a provider, and either no service or one not on the current National Registers; the provider's services on the map give the number"],
+    [acc.provider_only_mapped, "name a provider, and either no service or one this site could not match to the current National Registers; the provider's services on the map give the number"],
     [acc.provider_only_not_mapped, "name a provider that has no service on the map, most of them no longer on the National Registers; not shown"],
     [acc.not_tied, "could not be tied to one service or provider; not shown"],
     [acc.on_services_not_drawn, "belong to services that are not on the map; not shown"],
@@ -35,8 +35,8 @@ export default function Method() {
       title="Method"
       lead={
         <p>
-          Every rating and action here is copied from a public register, with the date it was copied. Of {n(meta.actions_read)} published actions read,{" "}
-          {n(acc.on_mapped_services)} are listed on a service. The rest are accounted for below.
+          Every rating and action here is copied from a public register, with the date it was copied. Of the {n(meta.actions_read)} published actions in this site&apos;s
+          table, {n(acc.on_mapped_services)} are listed on a service. The rest are accounted for below.
         </p>
       }
     >
@@ -86,13 +86,15 @@ export default function Method() {
 
       <Section id="matching" title="An action is matched by approval number where one is printed">
         <p>
-          If the register prints a service approval number, that number alone decides the match. If it prints no number, the action is matched by name
-          only when exactly one service fits. Those matches are marked &quot;matched by name only&quot; and are not confirmed.
+          If the register prints a service approval number, that number decides the match. A number printed short is filled out with leading zeros. If it prints
+          no number, the action is matched by name only when exactly one service fits. Those matches are marked &quot;matched by name only&quot; and are not
+          confirmed.
         </p>
-        <p>If more than one service could fit, or none does, the action is left out instead of guessed.</p>
+        <p>If no service fits, or more than one could, the action is not listed on any service.</p>
         <p>
-          A printed number can itself be wrong. On 15 December 2026 a check of every listed action found three that a printed number had placed on a service in
-          another state. They were withheld, and the site can no longer be published with a state&apos;s action on a service in a different state.
+          A number can point to the wrong service. On 15 December 2026 a check of every listed action found five that did. For two, this site had filled out a
+          number printed short. For three, the register printed another service&apos;s number. All five were withheld. The site can no longer be published with a
+          state&apos;s action on a service in another state, or with a number match where the name, provider and postcode printed beside it all disagree.
         </p>
         <p>
           A service can change hands. Where an action is dated before the approval was last transferred, the record says that it may
@@ -101,7 +103,10 @@ export default function Method() {
       </Section>
 
       <Section id="accounting" title={`Where the ${n(meta.actions_read)} actions went`}>
-        <p>Each action is counted once. Lines a register printed twice are counted as one.</p>
+        <p>
+          Each action in the table is counted once. A line printed twice, with the same service, date, type and reason, counts as one. Four older entries on the
+          Tasmanian page name a provider but print no service number. They are not in the table yet.
+        </p>
         <dl className="divide-y divide-edge border-y border-edge">
           {rows
             .filter(([count]) => count > 0)

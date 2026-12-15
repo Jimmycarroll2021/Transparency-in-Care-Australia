@@ -2,10 +2,11 @@
 
 One list, ordered by risk reduced. Nothing here blocks other work. Max 7 items.
 
-1. **Approve one matching rule (1 min).** A printed approval number is accepted today even when it
-   belongs to a service in another state. That put three Western Australian actions on the wrong
-   Queensland services. Proposed rule: if the states differ, do not match, and leave the action out.
-   It affects only those three records, which are withheld meanwhile. Reply "state rule ok".
+1. **Approve one matching rule (1 min).** A printed approval number is accepted today even when
+   nothing else fits. That put five actions on the wrong services. Proposed rule: do not match by
+   number if the service is in another state, or if the name, provider and postcode printed beside
+   the number all disagree. It affects only those five records, which are withheld meanwhile. Reply
+   "match rule ok".
 2. **Refresh path for NSW, WA and TAS (10 min).** Their sites refuse automated reading. For each:
    (a) you email the regulator for permission or a feed, or (b) you save the files from a browser
    on a set cadence and I add a manual import. WA also has (c) remove WA until permission is
