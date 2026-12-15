@@ -326,3 +326,20 @@ def test_the_map_links_to_the_method_and_corrections_pages(site, browser, data):
             assert dialog.locator(f'a[href="{href}"]').count() == 1, href
     finally:
         page.close()
+
+
+def test_an_action_from_before_a_transfer_says_it_may_be_an_earlier_providers(site, browser, data):
+    row = _pick(
+        data, lambda r, acts: len(acts) == 1 and r["tr"] and acts[0][0] and acts[0][0] < r["tr"]
+    )
+    after = _pick(
+        data, lambda r, acts: len(acts) == 1 and r["tr"] and acts[0][0] and acts[0][0] >= r["tr"]
+    )
+    page = browser.new_page(viewport=VIEWPORTS["phone"])
+    try:
+        said = "may have been issued to an earlier provider"
+        text = _open_service(page, site, row).inner_text()
+        assert said in text and _shown_date(page, row["tr"]) in text
+        assert said not in _open_service(page, site, after).inner_text()
+    finally:
+        page.close()

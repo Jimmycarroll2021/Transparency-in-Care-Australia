@@ -997,7 +997,7 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
           {s.ri && <span className="text-[12px] text-mist">issued {s.ri}</span>}
         </p>
         <p className="mt-1 text-[11px] leading-snug text-mist">
-          Rated by the {s.st} regulatory authority. Source: Australian Children&apos;s Education and Care Quality Authority (ACECQA), National Registers,
+          {s.r === 5 ? "Awarded by ACECQA. " : s.r > 0 ? `Rated by the ${s.st} regulatory authority. ` : ""}Source: Australian Children&apos;s Education and Care Quality Authority (ACECQA), National Registers,
           captured {fmtDate(data.meta.captured.ratings)}.
         </p>
       </section>
@@ -1038,6 +1038,11 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
                 {JURISDICTION_LABEL[a[2]] ?? a[2]} · {a[3] ? "matched by approval number" : "matched by name only"} · captured{" "}
                 {fmtDate(data.meta.captured.registers[a[2]] ?? null)}
               </p>
+              {s.tr && a[0] && a[0] < s.tr && (
+                <p className="mt-1 text-[11px] text-chalk">
+                  Dated before this service&apos;s approval was last transferred, on {fmtDate(s.tr)}, so it may have been issued to an earlier provider, not the one shown below.
+                </p>
+              )}
               {registerStale(data.meta, a[2]) && (
                 <p className="mt-1 text-[11px] text-ember">
                   This register has not been refreshed since that date. The regulator may have changed or removed this record: check the primary record.
@@ -1052,7 +1057,7 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
           ))}
         </ul>
         <p className="mt-3 text-[11px] leading-snug text-mist/80">
-          An enforcement action is not a prosecution or a conviction. Absence of a published action is not evidence of safety.{" "}
+          A compliance notice, a prosecution and a conviction are different things. Absence of a published action is not evidence of safety.{" "}
           {data.meta.coverage[s.st] ?? ""}
         </p>
       </section>
@@ -1063,7 +1068,7 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
         <p className="mt-0.5 font-mono text-[11px] text-mist">{s.pr ?? "Provider approval number not published"}</p>
         <p className="mt-2 text-[12px] text-mist">
           Holds {siblings.toLocaleString()} service{siblings === 1 ? "" : "s"} on this map{siblings > 1 ? ", linked by the lines" : ""}.
-          {provider?.pa?.length ? ` ${provider.pa.length} published action${provider.pa.length === 1 ? "" : "s"} name the provider without naming a service.` : ""}
+          {provider?.pa?.length ? ` ${provider.pa.length} published action${provider.pa.length === 1 ? "" : "s"} name this provider but cannot be listed against a service here: the register names no service, or one that is not on the current National Registers.` : ""}
         </p>
         {group && (
           <p className="mt-2 text-[12px] text-mist">
@@ -1163,7 +1168,7 @@ function About({ data, winText, onClose }: { data: AtlasData; winText: string; o
         </p>
         <p className="mt-3">
           Enforcement actions are those published by state and territory regulatory authorities and the Australian Government Department of Education. Counts and
-          flags use the issue date: an action counts when it was issued {winText}. Older actions still on a register are listed in a service&apos;s detail but not
+          flags use the issue date (for the Australian Government register, the date of effect): an action counts when it was issued {winText}. Older actions still on a register are listed in a service&apos;s detail but not
           counted.
           Each is matched to a service by its service approval number where the register prints one, otherwise by name, and name matches are shown separately.
           Links to StartingBlocks.gov.au, the authoritative record for each service, are made by service name where exactly one StartingBlocks page carries that

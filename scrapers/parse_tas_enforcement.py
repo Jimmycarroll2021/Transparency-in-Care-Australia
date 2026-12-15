@@ -286,9 +286,10 @@ def parse_page(
         )
         reason = clean(det_m.group(1)) if det_m else None
 
-        date_m = re.search(
-            r"\b(?:issued|taken|dated?)\s*[–-]?\s*(\d{1,2}\s+[A-Za-z]+\s+\d{4})", blob, re.I
-        )
+        # The action line first: the reason above it can carry dates of other events.
+        _, _, action_line = blob.partition("Enforcement action taken and date issued")
+        date_re = r"\b(?:issued|taken|dated?)\s*(?:on\b|[–-])?\s*(\d{1,2}\s+[A-Za-z]+\s+\d{4})"
+        date_m = re.search(date_re, action_line, re.I) or re.search(date_re, blob, re.I)
         date_raw = date_m.group(1) if date_m else None
         date_iso = parse_cth_date(date_raw) if date_raw else None
 

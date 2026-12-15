@@ -1,6 +1,6 @@
 {
   "output": "data/processed/vecra-enforcement-monthly-counts.csv",
-  "written_at": "2026-12-14T18:23:36.498707+00:00",
+  "written_at": "2026-12-15T10:43:58.653339+00:00",
   "rows": 119,
   "schema": null,
   "raw_inputs": [
