@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T14:42:16.509803+00:00",
+  "generated_at": "2026-12-15T15:13:39.330876+00:00",
   "inputs": {
     "providers_file": "data/processed/acecqa-providers-latest.csv",
     "services_file": "data/processed/acecqa-services-latest.csv",
