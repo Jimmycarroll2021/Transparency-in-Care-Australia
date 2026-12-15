@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T14:42:00.755143+00:00",
+  "generated_at": "2026-12-15T15:13:17.461877+00:00",
   "window": {
     "months": 24,
     "start": "2024-12-15",
@@ -54,8 +54,8 @@
     "data/raw/nsw-enforcement/2026-10-29T0718Z-q4-service-enforcement-action-information-2024-2025.pdf",
     "data/raw/nsw-enforcement/2026-10-29T0718Z-q4-services-enforcement-action-information-2025-2026.pdf",
     "data/raw/nsw-enforcement/2026-10-29T0719Z-q3-provider-enforcement-action-information-2024-2025.pdf",
-    "data/raw/qld-enforcement/2026-12-10T2244Z.html",
-    "data/raw/sa-enforcement/2026-12-10T2244Z-current-compliance-action.html",
+    "data/raw/qld-enforcement/2026-12-15T1509Z.html",
+    "data/raw/sa-enforcement/2026-12-15T1509Z-current-compliance-action.html",
     "data/raw/sa-enforcement/2026-12-10T2244Z-historical-compliance-action-2013.html",
     "data/raw/sa-enforcement/2026-12-10T2244Z-historical-compliance-action-2014.html",
     "data/raw/sa-enforcement/2026-12-10T2244Z-historical-compliance-action-2015.html",
@@ -66,7 +66,7 @@
     "data/raw/sa-enforcement/2026-12-10T2244Z-historical-compliance-action-2020.html",
     "data/raw/sa-enforcement/2026-12-10T2244Z-historical-compliance-action-2021.html",
     "data/raw/sa-enforcement/2026-12-10T2244Z-historical-compliance-action-2022.html",
-    "data/raw/sa-enforcement/2026-12-10T2244Z-historical-compliance-action-2022-23.html",
+    "data/raw/sa-enforcement/2026-12-15T1509Z-historical-compliance-action-2022-23.html",
     "data/raw/sa-enforcement/2026-12-10T2244Z-copyright-disclaimer.html",
     "data/raw/sa-enforcement/2026-12-10T2244Z-historical-index.html",
     "data/raw/tas-enforcement/2026-10-29T0819Z.html",
@@ -76,10 +76,15 @@
     "data/raw/vecra-enforcement/2026-12-09T1809Z-july-2026.html",
     "data/raw/vecra-enforcement/2026-12-09T1809Z-august-2026.html",
     "data/raw/vecra-enforcement/2026-12-09T1809Z-september-2026.html",
+    "data/raw/vecra-enforcement/2026-12-15T1508Z-october-2026.html",
     "data/raw/vecra-enforcement/2026-12-09T1809Z-summary-table.html",
-    "data/raw/vecra-enforcement/2026-12-09T1809Z-index.html",
+    "data/raw/vecra-enforcement/2026-12-15T1508Z-index.html",
     "data/raw/wa-enforcement/2026-12-10T0322Z.html",
     "data/processed/enforcement-actions-all.csv",
+    "data/raw/qld-enforcement/2026-12-10T2244Z.html",
+    "data/raw/sa-enforcement/2026-12-10T2244Z-current-compliance-action.html",
+    "data/raw/sa-enforcement/2026-12-10T2244Z-historical-compliance-action-2022-23.html",
+    "data/raw/vecra-enforcement/2026-12-09T1809Z-index.html",
     "data/raw/acecqa-services/2026-12-14T0835Z.csv.gz",
     "data/raw/acecqa-services/2026-12-14T0835Z.csv.gz.meta.json",
     "data/raw/acecqa-providers/2026-12-12T1006Z.csv.gz",
@@ -162,12 +167,12 @@
     "others": "SA, WA, TAS, NT, ACT not yet collected"
   },
   "overall": {
-    "rows_in": 3591,
-    "joined": 3260,
-    "joined_live_spine": 2704,
-    "joined_by_unlisted_key": 556,
+    "rows_in": 3616,
+    "joined": 3285,
+    "joined_live_spine": 2719,
+    "joined_by_unlisted_key": 566,
     "unlisted_service_keys": 109,
-    "unlisted_provider_keys": 405,
+    "unlisted_provider_keys": 415,
     "unmatched": 331,
     "unmatched_residual": {
       "no_key_and_name_withheld": 151,
@@ -176,8 +181,8 @@
       "abn_business_names_not_restorable": 10,
       "other": 1
     },
-    "match_rate": 0.9078,
-    "match_rate_live_spine_only": 0.753,
+    "match_rate": 0.9085,
+    "match_rate_live_spine_only": 0.7519,
     "match_rate_note": "match_rate counts a row as joined when it joins to the live ACECQA spine or to an unlisted stub by printed key; match_rate_live_spine_only counts the live spine alone. The aim is that every row is joined by key, joined by unique name, or explicitly explained in unmatched_residual, not a 100 per cent match rate."
   },
   "unlisted_spine": {
@@ -185,12 +190,12 @@
     "spine_status": "not_in_current_register",
     "acecqa_export_date": "2026-12-14",
     "service_keys": 109,
-    "provider_keys": 405,
-    "rows_joined": 556,
+    "provider_keys": 415,
+    "rows_joined": 566,
     "services_with_action_last_24_months": 79,
-    "providers_with_action_last_24_months": 374,
+    "providers_with_action_last_24_months": 383,
     "stubs_with_name_variants": 5,
-    "stubs_with_name_withheld": 153,
+    "stubs_with_name_withheld": 157,
     "note": "Stub entities are reported separately and are never added to the live denominators below."
   },
   "per_jurisdiction": {
@@ -511,10 +516,10 @@
       "match_rate_live_spine_only": 1.0
     },
     "VIC": {
-      "rows_in": 142,
-      "joined_exact_key": 123,
-      "joined_exact_key_service": 105,
-      "joined_exact_key_provider": 18,
+      "rows_in": 167,
+      "joined_exact_key": 138,
+      "joined_exact_key_service": 119,
+      "joined_exact_key_provider": 19,
       "joined_by_name": 0,
       "joined_by_name_and_suburb": 0,
       "joined_by_name_only": 0,
@@ -523,9 +528,9 @@
       "joined_by_provider_and_service_name": 0,
       "joined_by_abn_entity": 0,
       "joined_by_abn_entity_pinned": 0,
-      "joined_by_unlisted_key": 19,
+      "joined_by_unlisted_key": 29,
       "joined_by_unlisted_key_service": 7,
-      "joined_by_unlisted_key_provider": 12,
+      "joined_by_unlisted_key_provider": 22,
       "unmatched": 0,
       "unmatched_residual": {
         "no_key_and_name_withheld": 0,
@@ -540,7 +545,7 @@
       "unmatched_reasons": {},
       "unmatched_examples": [],
       "match_rate": 1.0,
-      "match_rate_live_spine_only": 0.8662
+      "match_rate_live_spine_only": 0.8263
     },
     "WA": {
       "rows_in": 946,
@@ -620,13 +625,13 @@
     }
   },
   "services_with_action_last_24_months": {
-    "count": 1294,
+    "count": 1305,
     "denominator_services": 18221,
     "note": "counts actions of any type that were joined to the service; only states whose registers are collected can contribute"
   },
   "providers_with_action_last_24_months": {
-    "count": 834,
-    "of_which_name_not_withheld": 704,
+    "count": 843,
+    "of_which_name_not_withheld": 712,
     "denominator_providers": 10034
   },
   "top_20_providers_by_actions_last_24_months": [
@@ -635,18 +640,18 @@
       "spine_status": "current",
       "legal_name": "Affinity Education Group Pty Limited",
       "entity_form": "company",
-      "actions_last_24_months": 105,
+      "actions_last_24_months": 106,
       "by_action_type_last_24_months": {
         "condition_imposed": 1,
         "approval_suspended": 1,
-        "compliance_notice": 89,
+        "compliance_notice": 90,
         "compliance_direction": 8,
         "emergency_action_notice": 4,
         "enforceable_undertaking": 2
       },
       "service_count": 217,
-      "actions_last_24_months_per_service": 0.4839,
-      "services_with_any_action_last_24_months": 55,
+      "actions_last_24_months_per_service": 0.4885,
+      "services_with_any_action_last_24_months": 56,
       "states_operated_in": "ACT|NSW|NT|QLD|VIC|WA",
       "window": "2024-12-15 to 2026-12-14"
     },
@@ -1343,7 +1348,7 @@
     "data/processed/enforcement-by-service.csv",
     "data/processed/enforcement-by-provider.csv"
   ],
-  "joined_before_unlisted_stage": 2704,
+  "joined_before_unlisted_stage": 2719,
   "unrestored_withheld_service_names": 0,
   "abn_entity_rows_not_matched_business_names_not_restorable": 10
 }
