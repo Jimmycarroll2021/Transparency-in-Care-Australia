@@ -1,10 +1,10 @@
 {
   "output": "data/processed/sa-enforcement-actions.csv",
-  "written_at": "2026-12-15T10:43:58.737931+00:00",
+  "written_at": "2026-12-15T18:31:22.752964+00:00",
   "rows": 455,
   "schema": "data/schemas/enforcement-action.schema.json",
   "raw_inputs": [
-    "data/raw/sa-enforcement/2026-12-10T2244Z-current-compliance-action.html",
+    "data/raw/sa-enforcement/2026-12-15T1509Z-current-compliance-action.html",
     "data/raw/sa-enforcement/2026-12-10T2244Z-historical-compliance-action-2013.html",
     "data/raw/sa-enforcement/2026-12-10T2244Z-historical-compliance-action-2014.html",
     "data/raw/sa-enforcement/2026-12-10T2244Z-historical-compliance-action-2015.html",
@@ -15,7 +15,7 @@
     "data/raw/sa-enforcement/2026-12-10T2244Z-historical-compliance-action-2020.html",
     "data/raw/sa-enforcement/2026-12-10T2244Z-historical-compliance-action-2021.html",
     "data/raw/sa-enforcement/2026-12-10T2244Z-historical-compliance-action-2022.html",
-    "data/raw/sa-enforcement/2026-12-10T2244Z-historical-compliance-action-2022-23.html",
+    "data/raw/sa-enforcement/2026-12-15T1509Z-historical-compliance-action-2022-23.html",
     "data/raw/sa-enforcement/2026-12-10T2244Z-copyright-disclaimer.html",
     "data/raw/sa-enforcement/2026-12-10T2244Z-historical-index.html"
   ],
