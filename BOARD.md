@@ -51,6 +51,7 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - NSW, WA, TAS refresh: owner decision (`NEEDS_JIMMY.md` item 3).
 
 ## Log
+- 2026-12-15: Source audit: five actions (four WA, one SA) were on the wrong services; withheld, with tests for a wrong state and for a number that nothing else printed supports. #35 merged.
 - 2026-12-15: One NSW action withheld: NSW's current Q3 2024-25 file no longer lists it (Jim's browser copy, 165 rows against 166).
 - 2026-12-15: #34 merged and live (one withheld trading name removed from two public tables). NSW Q3 old-address copy still matches ours; the 165-row copy needs a browser save. Corrections address confirmed reaching Jim.
 - 2026-12-13: #33 merged; checks green on `main` and the daily job rebuilt on top of it. Name-rule fix written: one trading name withheld, site data unchanged.
