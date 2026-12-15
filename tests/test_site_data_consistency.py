@@ -71,3 +71,16 @@ def test_published_actions_are_the_counted_rows_minus_the_withheld_ones(built):
     )
     assert published == expected
     assert meta["actions_withheld"] == sum(1 for r in rows if r["record_id"] in held)
+
+
+def test_no_state_register_action_is_shown_on_a_service_in_another_state(built):
+    # Three Western Australian actions, one a prosecution, were shown on Queensland services
+    # because the number the register printed belongs to a different service (2026-12-15).
+    services, actions, _ = built
+    wrong = [
+        (s["se"], a[2])
+        for s in services
+        for a in actions.get(s["se"], [])
+        if a[2] != "CTH" and a[2] != s["st"]
+    ]
+    assert not wrong
