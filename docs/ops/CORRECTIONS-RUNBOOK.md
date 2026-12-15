@@ -15,7 +15,8 @@ Status of this runbook (2026-12-12): written, not yet rehearsed. The remaining g
 
 ## Response target
 
-Not set yet (NEEDS_JIMMY.md item 2). Until it is: acknowledge within 2 working days.
+Answer within 48 hours of the email arriving (Jim, 2026-12-15). The site says so on
+`/corrections` and in the About panel, so a change to the target changes both.
 
 ## 1. Record the claim (Jim, 5 minutes)
 
@@ -61,7 +62,9 @@ below) and fix the cause afterwards.
 
 Every fix goes through the normal release: pull request, CI green including the site gate,
 independent review, preview link and a 5-line summary to Jim, Jim merges. After the deploy, open
-the live record and confirm the change. Add a line to the log in `BOARD.md`.
+the live record and confirm the change. Add a line to the log in `BOARD.md`, and an entry to
+`site/src/lib/corrections.ts`, which is the public list on `/corrections`. The entry never names
+the service, the provider or a person.
 
 ## 4. Close (Jim)
 

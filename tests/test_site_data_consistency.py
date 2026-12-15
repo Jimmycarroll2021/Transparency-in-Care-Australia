@@ -71,3 +71,40 @@ def test_published_actions_are_the_counted_rows_minus_the_withheld_ones(built):
     )
     assert published == expected
     assert meta["actions_withheld"] == sum(1 for r in rows if r["record_id"] in held)
+
+
+def _spine():
+    import csv
+
+    from scrapers.common import PROCESSED_DIR
+
+    with (PROCESSED_DIR / "enforcement-by-service.csv").open(newline="", encoding="utf-8") as fh:
+        return list(csv.DictReader(fh))
+
+
+def test_the_register_total_counts_only_services_on_the_current_register(built):
+    # The site once gave 18,327 as the number of services on the National Registers. 109 of those
+    # were approval numbers printed only on an enforcement register (2026-12-15).
+    services, _, meta = built
+    current = [r for r in _spine() if r["spine_status"] == "current"]
+    assert meta["services_in_register"] == len(current)
+    assert meta["services_placed_in_register"] == sum(1 for s in services if s["live"])
+    assert meta["services_placed"] == len(services)
+    assert "services_total" not in meta, "this name hid the mixed count"
+
+
+def test_every_published_action_read_is_accounted_for_once(built):
+    import csv
+
+    from scrapers.common import PROCESSED_DIR
+
+    services, actions, meta = built
+    with (PROCESSED_DIR / "enforcement-actions-all.csv").open(newline="", encoding="utf-8") as fh:
+        counted = sum(1 for r in csv.DictReader(fh) if r["counted_in_totals"] == "True")
+    acc = meta["actions_accounting"]
+    assert meta["actions_read"] == counted == sum(acc.values())
+    assert acc["on_mapped_services"] == sum(s["at"] for s in services)
+    assert acc["on_services_not_drawn"] == meta["actions_on_services_not_placed"]
+    providers = json.loads((DATA / "providers.json").read_text())
+    assert acc["provider_only_mapped"] == sum(len(p["pa"]) for p in providers.values())
+    assert acc["withheld"] == meta["actions_withheld"]

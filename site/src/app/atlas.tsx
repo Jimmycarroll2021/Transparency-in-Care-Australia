@@ -872,8 +872,14 @@ export function Atlas() {
             </button>
           )}
           <button onClick={() => setAbout(true)} className="hidden hover:text-chalk md:inline">
-            About this site, sources and method
+            About this site
           </button>
+          <a href="/method" className="py-1 hover:text-chalk">
+            Method
+          </a>
+          <a href="/corrections" className="py-1 hover:text-chalk">
+            Corrections
+          </a>
         </div>
         </div>
       </aside>
@@ -1092,13 +1098,17 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
         >
           Corrections and right of reply{CORRECTIONS_EMAIL ? ` (${CORRECTIONS_EMAIL})` : ""}
         </a>
+        <a href="/corrections" className="block text-mist hover:text-chalk">
+          How corrections work
+        </a>
       </section>
     </aside>
   );
 }
 
 function About({ data, winText, onClose }: { data: AtlasData; winText: string; onClose: () => void }) {
-  const unplaced = Object.values(data.meta.services_unplaced).reduce((a, b) => a + b, 0);
+  const m = data.meta;
+  const former = m.services_placed - m.services_placed_in_register;
   return (
     <div className="absolute inset-0 z-40 grid place-items-center bg-night/80 p-4 backdrop-blur" role="dialog" aria-modal="true" aria-label="About this site">
       <div className="max-h-[85dvh] w-full max-w-[640px] overflow-y-auto rounded-md border border-edge bg-night p-5 text-[13px] leading-relaxed text-chalk/90 md:p-7">
@@ -1114,7 +1124,7 @@ function About({ data, winText, onClose }: { data: AtlasData; winText: string; o
         <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">What it shows</h3>
         <p className="mt-2">
           Children&apos;s education and care services approved under the National Quality Framework, such as long day care and family day care, as listed on
-          the National Registers. {data.meta.services_placed.toLocaleString()} of {data.meta.services_total.toLocaleString()} are on the map (see Sources and
+          the National Registers. {m.services_placed_in_register.toLocaleString()} of {m.services_in_register.toLocaleString()} are on the map (see Sources and
           method). For each service it shows the enforcement actions found in the registers listed under When each source was captured, its National Quality
           Standard rating, and a link to its StartingBlocks.gov.au page where one matches its name, otherwise to the StartingBlocks search.
         </p>
@@ -1144,10 +1154,12 @@ function About({ data, winText, onClose }: { data: AtlasData; winText: string; o
 
         <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">Sources and method</h3>
         <p className="mt-2">
-          Each point is an approved service on the National Registers, placed at the centre of its suburb. Street addresses are never shown: family day care can
-          operate from a home. {data.meta.services_placed.toLocaleString()} of {data.meta.services_total.toLocaleString()} services are placed;{" "}
-          {unplaced.toLocaleString()} have a suburb that does not match an ABS suburb name and are not drawn; between them they carry{" "}
-          {data.meta.actions_on_services_not_placed.toLocaleString()} published actions, which are not in the map&apos;s counts.
+          Each point is a service, placed at the centre of its suburb. Street addresses are never shown: family day care can
+          operate from a home. {(m.services_in_register - m.services_placed_in_register).toLocaleString()} services on the register have a suburb that does not
+          match an ABS suburb name and are not drawn.
+          {former > 0 && ` ${former.toLocaleString()} services on the map are named by an enforcement register but are no longer on the National Registers.`}{" "}
+          {m.actions_accounting.on_mapped_services.toLocaleString()} of the {m.actions_read.toLocaleString()} published actions read are listed on a service here;
+          the <a href="/method#accounting" className="text-ember hover:underline">method page</a> accounts for the rest.
         </p>
         <p className="mt-3">
           Enforcement actions are those published by state and territory regulatory authorities and the Australian Government Department of Education. Counts and
@@ -1195,7 +1207,7 @@ function About({ data, winText, onClose }: { data: AtlasData; winText: string; o
           Corrections and right of reply
         </h3>
         <p className="mt-2 text-mist">
-          Providers can ask for a correction or add a reply to their record. Every fact here comes from a published record, so a correction usually means a matching
+          Providers can ask for a correction or send a reply. We aim to answer within 48 hours. Every fact here comes from a published record, so a correction usually means a matching
           error or a record the regulator has since changed or withdrawn: tell us the service or provider approval number and what is wrong.{" "}
           {CORRECTIONS_EMAIL ? (
             <>
@@ -1207,7 +1219,11 @@ function About({ data, winText, onClose }: { data: AtlasData; winText: string; o
             </>
           ) : (
             "[Contact to be confirmed before launch.]"
-          )}
+          )}{" "}
+          <a href="/corrections" className="text-ember hover:underline">
+            How corrections work, and those made so far
+          </a>
+          .
         </p>
         <p className="mt-5 font-mono text-[11px] text-mist">
           An independent, non-commercial project. Not affiliated with any government agency or regulator.
