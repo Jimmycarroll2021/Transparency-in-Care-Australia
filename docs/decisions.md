@@ -2,6 +2,23 @@
 
 Newest first. One entry per decision: what, why, and what it rests on.
 
+## 2026-12-15: Five actions taken off the wrong services
+
+- Found by a source audit that re-read every action without the project's parsers: three Western
+  Australian register rows (one prosecution, one cancellation, one compliance notice) were shown
+  on three unrelated Queensland services, marked "matched by approval number".
+- Two rows print a seven-digit service number, which the parser pads to eight. The third prints a
+  full number that belongs to another service. In each case the National Registers list the number
+  as a Queensland service under a different provider.
+- A second sweep compared every number match with the name, provider and postcode printed beside it.
+  It found two more inside one state: a South Australian compliance notice and a Western Australian
+  tribunal proceeding, each printed with another service's number. Nothing printed agreed.
+- All five are withheld through `data/withheld-records.csv`. A new test fails if an action from a
+  state register is ever shown on a service in another state. Another
+  fails if a number match is shown when nothing else printed agrees.
+- The matching rule itself is not changed here: refusing a number match when the states differ
+  changes what counts as a match, which needs Jim. Until then the list and the tests hold the line.
+
 ## 2026-12-15: One NSW action withheld: no longer in NSW's current register file
 
 - Jim saved NSW's current 2024-25 Q3 "service enforcement action information" PDF from a browser
