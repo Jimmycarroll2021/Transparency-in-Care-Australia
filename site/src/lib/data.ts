@@ -48,12 +48,22 @@ export type Meta = {
   built_at: string;
   window: { start: string; end: string } | null;
   captured: { ratings: string | null; registers: Record<string, string> };
-  services_total: number;
-  services_placed: number;
+  services_in_register: number; // on the current National Registers
+  services_placed_in_register: number; // of those, on the map
+  services_placed: number; // on the map, including services no longer on the register
   services_unplaced: Record<string, number>;
   services_with_actions_not_placed: number;
   actions_on_services_not_placed: number;
   actions_withheld?: number;
+  actions_read: number; // the sum of actions_accounting
+  actions_accounting: {
+    on_mapped_services: number;
+    on_services_not_drawn: number;
+    provider_only_mapped: number;
+    provider_only_not_mapped: number;
+    not_tied: number;
+    withheld: number;
+  };
   coverage: Record<string, string>;
   ratings: Record<string, string>;
   attribution: string[];

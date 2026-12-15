@@ -260,3 +260,69 @@ def test_every_action_link_is_an_https_government_address(data):
         )
     ]
     assert not bad, bad[:5]
+
+
+@pytest.mark.parametrize("view", sorted(VIEWPORTS))
+def test_the_method_page_accounts_for_every_action_and_dates_every_register(
+    site, browser, data, view
+):
+    meta = data["meta"]
+    page = browser.new_page(viewport=VIEWPORTS[view])
+    try:
+        page.goto(site + "method.html")
+        text = page.locator("main").inner_text()
+        assert (
+            f"{meta['services_placed_in_register']:,} of the {meta['services_in_register']:,}"
+            in text
+        )
+        shown = [int(t.replace(",", "")) for t in page.locator("dl dt").all_inner_texts()]
+        assert sum(shown) == meta["actions_read"], "the accounting does not add up"
+        items = page.locator("li[data-register]")
+        codes = [items.nth(i).get_attribute("data-register") for i in range(items.count())]
+        assert sorted(codes) == sorted(meta["captured"]["registers"])
+        placed = {r["se"] for r in data["rows"]}
+        for i, code in enumerate(codes):
+            card = " ".join(items.nth(i).inner_text().split())
+            mine = [a for se in placed for a in data["actions"].get(se, []) if a[2] == code]
+            assert re.search(rf"(?<![\d,]){len(mine):,} actions? on ", card), code
+            assert f"Copy saved {_shown_date(page, meta['captured']['registers'][code])}" in card
+            assert ("not refreshed since" in card) == (code in _stale(meta)), code
+        assert "not evidence that a service is safe" in text
+        wide = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+        assert wide <= 0, "the page scrolls sideways"
+    finally:
+        page.close()
+
+
+@pytest.mark.parametrize("view", sorted(VIEWPORTS))
+def test_the_corrections_page_gives_the_address_the_target_and_the_log(site, browser, data, view):
+    page = browser.new_page(viewport=VIEWPORTS[view])
+    try:
+        page.goto(site + "corrections.html")
+        main = page.locator("main")
+        text = main.inner_text()
+        assert "within 48 hours" in text
+        assert (
+            main.get_by_role("link", name=CORRECTIONS)
+            .get_attribute("href")
+            .startswith(f"mailto:{CORRECTIONS}")
+        )
+        assert f"withheld at the moment: {data['meta']['actions_withheld']}." in text
+        assert page.locator("time").count() >= 1
+        assert not re.search(r"\b(SE|PR)-\d", text), "the log must not name a service"
+        wide = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+        assert wide <= 0, "the page scrolls sideways"
+    finally:
+        page.close()
+
+
+def test_the_map_links_to_the_method_and_corrections_pages(site, browser, data):
+    page = browser.new_page(viewport=VIEWPORTS["phone"])
+    try:
+        page.goto(site)
+        page.get_by_role("button", name="About this site").first.click()
+        dialog = page.get_by_role("dialog")
+        for href in ("/method#accounting", "/corrections"):
+            assert dialog.locator(f'a[href="{href}"]').count() == 1, href
+    finally:
+        page.close()

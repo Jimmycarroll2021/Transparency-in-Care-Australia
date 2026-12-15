@@ -9,7 +9,7 @@ const mono = JetBrains_Mono({ variable: "--font-mono-face", subsets: ["latin"] }
 
 export const metadata: Metadata = {
   title: "Transparency in Care Australia",
-  description: "Every approved children's education and care service in Australia, with the enforcement actions regulators have published about it.",
+  description: "Approved children's education and care services in Australia on one map, with the enforcement actions found in regulators' published registers.",
   metadataBase: new URL("https://transparencyincare.org"),
   alternates: { canonical: "/" },
   robots: { index: true, follow: true },
@@ -18,13 +18,13 @@ export const metadata: Metadata = {
     url: "/",
     siteName: "Transparency in Care Australia",
     title: "Transparency in Care Australia",
-    description: "Every approved children's education and care service in Australia, with the enforcement actions regulators have published about it.",
+    description: "Approved children's education and care services in Australia on one map, with the enforcement actions found in regulators' published registers.",
     locale: "en_AU",
   },
   twitter: {
     card: "summary",
     title: "Transparency in Care Australia",
-    description: "Every approved children's education and care service in Australia, with the enforcement actions regulators have published about it.",
+    description: "Approved children's education and care services in Australia on one map, with the enforcement actions found in regulators' published registers.",
   },
 };
 

@@ -427,6 +427,8 @@ def main() -> int:
         inputs.append(WITHHELD)
     actions: dict[str, list[list]] = defaultdict(list)
     provider_actions: dict[str, list[list]] = defaultdict(list)
+    former_provider = 0  # names a provider no longer on the register, and no service
+    not_tied = 0  # no approval number printed, and no single name match
     for a in actions_rows:
         if a.get("counted_in_totals") != "True":
             continue
@@ -446,6 +448,10 @@ def main() -> int:
             actions[se].append(rec)
         elif a["acecqa_provider_approval_number"]:
             provider_actions[a["acecqa_provider_approval_number"]].append(rec)
+        elif a["join_key_kind"] == "provider_key_unlisted":
+            former_provider += 1
+        else:
+            not_tied += 1
     for lst in list(actions.values()) + list(provider_actions.values()):
         lst.sort(key=lambda rec: rec[0] or "", reverse=True)
 
@@ -571,11 +577,28 @@ def main() -> int:
     for r in by_service:
         if r["coverage_note"] and r["state"] and r["state"] not in coverage:
             coverage[r["state"]] = r["coverage_note"]
+    # Where every published action read from the registers went, each counted once.
+    provider_mapped = sum(len(p["pa"]) for p in providers.values())
+    accounting = {
+        "on_mapped_services": sum(s["at"] for s in placed),
+        "on_services_not_drawn": sum(orphaned.values()),
+        "provider_only_mapped": provider_mapped,
+        "provider_only_not_mapped": sum(map(len, provider_actions.values()))
+        - provider_mapped
+        + former_provider,
+        "not_tied": not_tied,
+        "withheld": withheld_count,
+    }
+    in_register = sum(1 for r in by_service if r["spine_status"] == "current")
+    placed_in_register = sum(1 for s in placed if s["live"])
     meta = {
         "built_at": datetime.now(timezone.utc).isoformat(),
         "window": {"start": window[0], "end": window[1]} if window else None,
         "captured": captured,
-        "services_total": len(by_service),
+        # by_service also holds services named only by an enforcement register (not current), so
+        # its length is not the size of the National Registers.
+        "services_in_register": in_register,
+        "services_placed_in_register": placed_in_register,
         "services_placed": len(placed),
         "services_unplaced": dict(unplaced),
         "startingblocks_linked": sb_linked,
@@ -583,6 +606,8 @@ def main() -> int:
         "services_with_actions_not_placed": unlisted_services,
         "actions_on_services_not_placed": sum(orphaned.values()),
         "actions_withheld": withheld_count,
+        "actions_read": sum(accounting.values()),
+        "actions_accounting": accounting,
         "enforcement_source": acecqa_meta.get("raw_inputs") or acecqa_meta.get("inputs"),
         "coverage": coverage,
         "ratings": {v: k for k, v in RATING_CODES.items()},
@@ -618,7 +643,8 @@ def main() -> int:
             f"withheld {withheld_count} record(s); listed but not in the data: {withheld_unknown}"
         )
     print(
-        f"placed {len(placed)} of {len(by_service)} services; unplaced by state: {dict(unplaced)}"
+        f"placed {placed_in_register} of {in_register} services on the register, and "
+        f"{len(placed) - placed_in_register} no longer on it; unplaced by state: {dict(unplaced)}"
     )
     if sb_pages:
         with SB_LINKS.open("w", newline="", encoding="utf-8") as fh:
