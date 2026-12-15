@@ -1,6 +1,6 @@
 {
   "output": "site/public/data/",
-  "written_at": "2026-12-14T21:29:55.555041+00:00",
+  "written_at": "2026-12-15T10:41:29.005434+00:00",
   "inputs": [
     {
       "path": "data/raw/abs-boundaries/STE_GEN/2026-12-08T0633Z.geojson",
@@ -96,7 +96,7 @@
     },
     {
       "path": "data/withheld-records.csv",
-      "sha256": "33847e8d1cf87413cc573a1d5bcded3540e6429c1fa5b94f86ffed886d6e3197"
+      "sha256": "5cc1fa980b3fcf15356f7b3e3382f222221b53246cd14cf46997efd2919c0446"
     }
   ],
   "services_placed": 17891,
@@ -116,6 +116,6 @@
   "startingblocks_links_from": "carried forward",
   "services_with_actions_not_placed": 92,
   "actions_on_services_not_placed": 155,
-  "actions_withheld": 1,
+  "actions_withheld": 4,
   "withheld_ids_not_in_the_data": []
 }
