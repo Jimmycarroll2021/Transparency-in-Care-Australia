@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-14T18:24:06.213605+00:00",
+  "generated_at": "2026-12-15T15:13:17.461877+00:00",
   "window": {
     "months": 24,
-    "start": "2024-12-14",
-    "end": "2026-12-13",
+    "start": "2024-12-15",
+    "end": "2026-12-14",
     "end_basis": "snapshot_last_modified of the ACECQA services snapshot"
   },
   "inputs": [
@@ -27,10 +27,10 @@
     "data/processed/vecra-enforcement-actions.csv",
     "data/processed/wa-enforcement-actions.csv",
     "data/processed/abn-details.csv",
-    "data/raw/acecqa-services/2026-12-14T0835Z.csv.gz",
-    "data/raw/acecqa-services/2026-12-14T0835Z.csv.gz.meta.json",
-    "data/raw/acecqa-providers/2026-12-12T1006Z.csv.gz",
-    "data/raw/acecqa-providers/2026-12-12T1006Z.csv.gz.meta.json",
+    "data/raw/acecqa-services/2026-12-15T1439Z.csv.gz",
+    "data/raw/acecqa-services/2026-12-15T1439Z.csv.gz.meta.json",
+    "data/raw/acecqa-providers/2026-12-15T1439Z.csv.gz",
+    "data/raw/acecqa-providers/2026-12-15T1439Z.csv.gz.meta.json",
     "data/raw/cth-ccs-enforcement/2026-10-29T0749Z-current.html",
     "data/raw/cth-ccs-enforcement/2026-10-29T0749Z-past.html",
     "data/raw/nsw-enforcement/2026-10-29T0718Z-q1-cancellations-providers-2025-2026.pdf",
@@ -54,8 +54,8 @@
     "data/raw/nsw-enforcement/2026-10-29T0718Z-q4-service-enforcement-action-information-2024-2025.pdf",
     "data/raw/nsw-enforcement/2026-10-29T0718Z-q4-services-enforcement-action-information-2025-2026.pdf",
     "data/raw/nsw-enforcement/2026-10-29T0719Z-q3-provider-enforcement-action-information-2024-2025.pdf",
-    "data/raw/qld-enforcement/2026-12-10T2244Z.html",
-    "data/raw/sa-enforcement/2026-12-10T2244Z-current-compliance-action.html",
+    "data/raw/qld-enforcement/2026-12-15T1509Z.html",
+    "data/raw/sa-enforcement/2026-12-15T1509Z-current-compliance-action.html",
     "data/raw/sa-enforcement/2026-12-10T2244Z-historical-compliance-action-2013.html",
     "data/raw/sa-enforcement/2026-12-10T2244Z-historical-compliance-action-2014.html",
     "data/raw/sa-enforcement/2026-12-10T2244Z-historical-compliance-action-2015.html",
@@ -66,7 +66,7 @@
     "data/raw/sa-enforcement/2026-12-10T2244Z-historical-compliance-action-2020.html",
     "data/raw/sa-enforcement/2026-12-10T2244Z-historical-compliance-action-2021.html",
     "data/raw/sa-enforcement/2026-12-10T2244Z-historical-compliance-action-2022.html",
-    "data/raw/sa-enforcement/2026-12-10T2244Z-historical-compliance-action-2022-23.html",
+    "data/raw/sa-enforcement/2026-12-15T1509Z-historical-compliance-action-2022-23.html",
     "data/raw/sa-enforcement/2026-12-10T2244Z-copyright-disclaimer.html",
     "data/raw/sa-enforcement/2026-12-10T2244Z-historical-index.html",
     "data/raw/tas-enforcement/2026-10-29T0819Z.html",
@@ -76,10 +76,19 @@
     "data/raw/vecra-enforcement/2026-12-09T1809Z-july-2026.html",
     "data/raw/vecra-enforcement/2026-12-09T1809Z-august-2026.html",
     "data/raw/vecra-enforcement/2026-12-09T1809Z-september-2026.html",
+    "data/raw/vecra-enforcement/2026-12-15T1508Z-october-2026.html",
     "data/raw/vecra-enforcement/2026-12-09T1809Z-summary-table.html",
-    "data/raw/vecra-enforcement/2026-12-09T1809Z-index.html",
+    "data/raw/vecra-enforcement/2026-12-15T1508Z-index.html",
     "data/raw/wa-enforcement/2026-12-10T0322Z.html",
     "data/processed/enforcement-actions-all.csv",
+    "data/raw/qld-enforcement/2026-12-10T2244Z.html",
+    "data/raw/sa-enforcement/2026-12-10T2244Z-current-compliance-action.html",
+    "data/raw/sa-enforcement/2026-12-10T2244Z-historical-compliance-action-2022-23.html",
+    "data/raw/vecra-enforcement/2026-12-09T1809Z-index.html",
+    "data/raw/acecqa-services/2026-12-14T0835Z.csv.gz",
+    "data/raw/acecqa-services/2026-12-14T0835Z.csv.gz.meta.json",
+    "data/raw/acecqa-providers/2026-12-12T1006Z.csv.gz",
+    "data/raw/acecqa-providers/2026-12-12T1006Z.csv.gz.meta.json",
     "data/raw/acecqa-services/2026-12-13T0757Z.csv.gz",
     "data/raw/acecqa-services/2026-12-13T0757Z.csv.gz.meta.json",
     "data/raw/acecqa-services/2026-12-12T1006Z.csv.gz",
@@ -158,12 +167,12 @@
     "others": "SA, WA, TAS, NT, ACT not yet collected"
   },
   "overall": {
-    "rows_in": 3591,
-    "joined": 3260,
-    "joined_live_spine": 2704,
-    "joined_by_unlisted_key": 556,
+    "rows_in": 3616,
+    "joined": 3285,
+    "joined_live_spine": 2719,
+    "joined_by_unlisted_key": 566,
     "unlisted_service_keys": 109,
-    "unlisted_provider_keys": 405,
+    "unlisted_provider_keys": 415,
     "unmatched": 331,
     "unmatched_residual": {
       "no_key_and_name_withheld": 151,
@@ -172,21 +181,21 @@
       "abn_business_names_not_restorable": 10,
       "other": 1
     },
-    "match_rate": 0.9078,
-    "match_rate_live_spine_only": 0.753,
+    "match_rate": 0.9085,
+    "match_rate_live_spine_only": 0.7519,
     "match_rate_note": "match_rate counts a row as joined when it joins to the live ACECQA spine or to an unlisted stub by printed key; match_rate_live_spine_only counts the live spine alone. The aim is that every row is joined by key, joined by unique name, or explicitly explained in unmatched_residual, not a 100 per cent match rate."
   },
   "unlisted_spine": {
     "output": "data/processed/spine-unlisted.csv",
     "spine_status": "not_in_current_register",
-    "acecqa_export_date": "2026-12-13",
+    "acecqa_export_date": "2026-12-14",
     "service_keys": 109,
-    "provider_keys": 405,
-    "rows_joined": 556,
+    "provider_keys": 415,
+    "rows_joined": 566,
     "services_with_action_last_24_months": 79,
-    "providers_with_action_last_24_months": 374,
+    "providers_with_action_last_24_months": 383,
     "stubs_with_name_variants": 5,
-    "stubs_with_name_withheld": 153,
+    "stubs_with_name_withheld": 157,
     "note": "Stub entities are reported separately and are never added to the live denominators below."
   },
   "per_jurisdiction": {
@@ -507,10 +516,10 @@
       "match_rate_live_spine_only": 1.0
     },
     "VIC": {
-      "rows_in": 142,
-      "joined_exact_key": 123,
-      "joined_exact_key_service": 105,
-      "joined_exact_key_provider": 18,
+      "rows_in": 167,
+      "joined_exact_key": 138,
+      "joined_exact_key_service": 119,
+      "joined_exact_key_provider": 19,
       "joined_by_name": 0,
       "joined_by_name_and_suburb": 0,
       "joined_by_name_only": 0,
@@ -519,9 +528,9 @@
       "joined_by_provider_and_service_name": 0,
       "joined_by_abn_entity": 0,
       "joined_by_abn_entity_pinned": 0,
-      "joined_by_unlisted_key": 19,
+      "joined_by_unlisted_key": 29,
       "joined_by_unlisted_key_service": 7,
-      "joined_by_unlisted_key_provider": 12,
+      "joined_by_unlisted_key_provider": 22,
       "unmatched": 0,
       "unmatched_residual": {
         "no_key_and_name_withheld": 0,
@@ -536,7 +545,7 @@
       "unmatched_reasons": {},
       "unmatched_examples": [],
       "match_rate": 1.0,
-      "match_rate_live_spine_only": 0.8662
+      "match_rate_live_spine_only": 0.8263
     },
     "WA": {
       "rows_in": 946,
@@ -616,14 +625,14 @@
     }
   },
   "services_with_action_last_24_months": {
-    "count": 1294,
-    "denominator_services": 18218,
+    "count": 1305,
+    "denominator_services": 18221,
     "note": "counts actions of any type that were joined to the service; only states whose registers are collected can contribute"
   },
   "providers_with_action_last_24_months": {
-    "count": 834,
-    "of_which_name_not_withheld": 704,
-    "denominator_providers": 10033
+    "count": 843,
+    "of_which_name_not_withheld": 712,
+    "denominator_providers": 10034
   },
   "top_20_providers_by_actions_last_24_months": [
     {
@@ -631,20 +640,20 @@
       "spine_status": "current",
       "legal_name": "Affinity Education Group Pty Limited",
       "entity_form": "company",
-      "actions_last_24_months": 105,
+      "actions_last_24_months": 106,
       "by_action_type_last_24_months": {
         "condition_imposed": 1,
         "approval_suspended": 1,
-        "compliance_notice": 89,
+        "compliance_notice": 90,
         "compliance_direction": 8,
         "emergency_action_notice": 4,
         "enforceable_undertaking": 2
       },
       "service_count": 217,
-      "actions_last_24_months_per_service": 0.4839,
-      "services_with_any_action_last_24_months": 55,
+      "actions_last_24_months_per_service": 0.4885,
+      "services_with_any_action_last_24_months": 56,
       "states_operated_in": "ACT|NSW|NT|QLD|VIC|WA",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-00000898",
@@ -666,7 +675,7 @@
       "actions_last_24_months_per_service": 0.3154,
       "services_with_any_action_last_24_months": 37,
       "states_operated_in": "NSW|QLD|SA|VIC|WA",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-00002539",
@@ -685,7 +694,7 @@
       "actions_last_24_months_per_service": 0.1362,
       "services_with_any_action_last_24_months": 36,
       "states_operated_in": "ACT|NSW|NT|QLD|SA|VIC|WA",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-40011145",
@@ -703,7 +712,7 @@
       "actions_last_24_months_per_service": 0.0934,
       "services_with_any_action_last_24_months": 30,
       "states_operated_in": "NSW|QLD|TAS|VIC|WA",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-40004402",
@@ -721,7 +730,7 @@
       "actions_last_24_months_per_service": 0.166,
       "services_with_any_action_last_24_months": 21,
       "states_operated_in": "ACT|NSW|QLD|SA|VIC|WA",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-40027595",
@@ -741,7 +750,7 @@
       "actions_last_24_months_per_service": 4.625,
       "services_with_any_action_last_24_months": 3,
       "states_operated_in": "SA",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-00005318",
@@ -759,7 +768,7 @@
       "actions_last_24_months_per_service": 2.9167,
       "services_with_any_action_last_24_months": 8,
       "states_operated_in": "NSW",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-00001129",
@@ -778,7 +787,7 @@
       "actions_last_24_months_per_service": 0.0575,
       "services_with_any_action_last_24_months": 26,
       "states_operated_in": "ACT|NSW|NT|QLD|SA|TAS|VIC|WA",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-40006598",
@@ -794,7 +803,7 @@
       "actions_last_24_months_per_service": 0.8611,
       "services_with_any_action_last_24_months": 19,
       "states_operated_in": "NSW|SA",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-00006069",
@@ -811,7 +820,7 @@
       "actions_last_24_months_per_service": 0.0707,
       "services_with_any_action_last_24_months": 23,
       "states_operated_in": "SA",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-00007303",
@@ -828,7 +837,7 @@
       "actions_last_24_months_per_service": 8.3333,
       "services_with_any_action_last_24_months": 3,
       "states_operated_in": "WA",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-00004699",
@@ -845,7 +854,7 @@
       "actions_last_24_months_per_service": 0.3382,
       "services_with_any_action_last_24_months": 16,
       "states_operated_in": "NSW|QLD|VIC",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-00007357",
@@ -862,7 +871,7 @@
       "actions_last_24_months_per_service": 2.0,
       "services_with_any_action_last_24_months": 6,
       "states_operated_in": "WA",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-40026948",
@@ -880,7 +889,7 @@
       "actions_last_24_months_per_service": 0.25,
       "services_with_any_action_last_24_months": 14,
       "states_operated_in": "ACT|NSW|SA|VIC|WA",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-40028420",
@@ -897,7 +906,7 @@
       "actions_last_24_months_per_service": 0.7273,
       "services_with_any_action_last_24_months": 11,
       "states_operated_in": "WA",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-00007629",
@@ -916,7 +925,7 @@
       "actions_last_24_months_per_service": 0.5333,
       "services_with_any_action_last_24_months": 5,
       "states_operated_in": "WA",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-40003939",
@@ -933,7 +942,7 @@
       "actions_last_24_months_per_service": 0.7,
       "services_with_any_action_last_24_months": 6,
       "states_operated_in": "NSW",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-00000823",
@@ -950,7 +959,7 @@
       "actions_last_24_months_per_service": 0.0921,
       "services_with_any_action_last_24_months": 10,
       "states_operated_in": "ACT|NSW|QLD|SA|VIC",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-40016908",
@@ -968,7 +977,7 @@
       "actions_last_24_months_per_service": 1.625,
       "services_with_any_action_last_24_months": 5,
       "states_operated_in": "WA",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-40005790",
@@ -985,7 +994,7 @@
       "actions_last_24_months_per_service": 0.619,
       "services_with_any_action_last_24_months": 5,
       "states_operated_in": "WA",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     }
   ],
   "top_20_providers_by_rate_per_service_min_5_services": [
@@ -1007,7 +1016,7 @@
       "actions_last_24_months_per_service": 4.625,
       "services_with_any_action_last_24_months": 3,
       "states_operated_in": "SA",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-00005318",
@@ -1025,7 +1034,7 @@
       "actions_last_24_months_per_service": 2.9167,
       "services_with_any_action_last_24_months": 8,
       "states_operated_in": "NSW",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-00007357",
@@ -1042,7 +1051,7 @@
       "actions_last_24_months_per_service": 2.0,
       "services_with_any_action_last_24_months": 6,
       "states_operated_in": "WA",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-00004456",
@@ -1058,7 +1067,7 @@
       "actions_last_24_months_per_service": 2.0,
       "services_with_any_action_last_24_months": 4,
       "states_operated_in": "NSW",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-40016908",
@@ -1076,7 +1085,7 @@
       "actions_last_24_months_per_service": 1.625,
       "services_with_any_action_last_24_months": 5,
       "states_operated_in": "WA",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-00006567",
@@ -1093,7 +1102,7 @@
       "actions_last_24_months_per_service": 1.6,
       "services_with_any_action_last_24_months": 2,
       "states_operated_in": "NSW",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-40022982",
@@ -1108,7 +1117,7 @@
       "actions_last_24_months_per_service": 1.0,
       "services_with_any_action_last_24_months": 3,
       "states_operated_in": "NSW",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-40006598",
@@ -1124,7 +1133,7 @@
       "actions_last_24_months_per_service": 0.8611,
       "services_with_any_action_last_24_months": 19,
       "states_operated_in": "NSW|SA",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-40031654",
@@ -1140,7 +1149,7 @@
       "actions_last_24_months_per_service": 0.8571,
       "services_with_any_action_last_24_months": 7,
       "states_operated_in": "NSW",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-40000495",
@@ -1156,7 +1165,7 @@
       "actions_last_24_months_per_service": 0.8,
       "services_with_any_action_last_24_months": 2,
       "states_operated_in": "NSW",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-40033325",
@@ -1171,7 +1180,7 @@
       "actions_last_24_months_per_service": 0.8,
       "services_with_any_action_last_24_months": 2,
       "states_operated_in": "NSW",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-40012628",
@@ -1187,7 +1196,7 @@
       "actions_last_24_months_per_service": 0.75,
       "services_with_any_action_last_24_months": 3,
       "states_operated_in": "NSW|SA",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-40032055",
@@ -1204,7 +1213,7 @@
       "actions_last_24_months_per_service": 0.7333,
       "services_with_any_action_last_24_months": 2,
       "states_operated_in": "NSW",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-40028420",
@@ -1221,7 +1230,7 @@
       "actions_last_24_months_per_service": 0.7273,
       "services_with_any_action_last_24_months": 11,
       "states_operated_in": "WA",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-00010700",
@@ -1237,7 +1246,7 @@
       "actions_last_24_months_per_service": 0.7143,
       "services_with_any_action_last_24_months": 1,
       "states_operated_in": "NSW|QLD",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-40003939",
@@ -1254,7 +1263,7 @@
       "actions_last_24_months_per_service": 0.7,
       "services_with_any_action_last_24_months": 6,
       "states_operated_in": "NSW",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-00004878",
@@ -1270,7 +1279,7 @@
       "actions_last_24_months_per_service": 0.6364,
       "services_with_any_action_last_24_months": 3,
       "states_operated_in": "NSW",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-40005790",
@@ -1287,7 +1296,7 @@
       "actions_last_24_months_per_service": 0.619,
       "services_with_any_action_last_24_months": 5,
       "states_operated_in": "WA",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-40002186",
@@ -1303,7 +1312,7 @@
       "actions_last_24_months_per_service": 0.6111,
       "services_with_any_action_last_24_months": 5,
       "states_operated_in": "NSW",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     },
     {
       "provider_approval_number": "PR-00004320",
@@ -1319,7 +1328,7 @@
       "actions_last_24_months_per_service": 0.6,
       "services_with_any_action_last_24_months": 2,
       "states_operated_in": "NSW",
-      "window": "2024-12-14 to 2026-12-13"
+      "window": "2024-12-15 to 2026-12-14"
     }
   ],
   "caveats": [
@@ -1339,7 +1348,7 @@
     "data/processed/enforcement-by-service.csv",
     "data/processed/enforcement-by-provider.csv"
   ],
-  "joined_before_unlisted_stage": 2704,
+  "joined_before_unlisted_stage": 2719,
   "unrestored_withheld_service_names": 0,
   "abn_entity_rows_not_matched_business_names_not_restorable": 10
 }
