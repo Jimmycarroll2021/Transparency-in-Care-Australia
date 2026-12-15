@@ -22,6 +22,7 @@ export type Service = {
 
   g: string | null;
   live: boolean;
+  tr: string | null; // date the approval was last transferred to another provider
   fdc: boolean;
   pn: string | null;
   sb: string | null; // StartingBlocks page path '<public id>/<slug>', matched by service name

@@ -4,7 +4,7 @@ export const REGISTERS: { code: string; name: string; url: string; how: string }
     code: "CTH",
     name: "Australian Government, Child Care Subsidy enforcement action register",
     url: "https://www.education.gov.au/early-childhood/providers/compliance-and-enforcement/enforcement-action-register",
-    how: "Saved by hand from a browser, because the website does not answer this project's reader. It prints no service approval number, so every match is by name.",
+    how: "Saved by hand from a browser, because the website refuses this project's reader. It prints no service approval number, so every match is by name.",
   },
   {
     code: "NSW",
@@ -28,7 +28,7 @@ export const REGISTERS: { code: string; name: string; url: string; how: string }
     code: "TAS",
     name: "Tasmania",
     url: "https://educationandcare.tas.gov.au/families-and-communities/published-enforcement-actions-under-the-national-law/",
-    how: "The website now refuses this project's reader, so the copy is not refreshed automatically.",
+    how: "The website has at times refused this project's reader, so this copy can fall behind.",
   },
   {
     code: "VIC",

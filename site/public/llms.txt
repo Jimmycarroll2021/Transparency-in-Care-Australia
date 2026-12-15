@@ -1,6 +1,6 @@
 # Transparency in Care Australia
 
-> A volunteer, non-commercial, public-interest map of approved children's education and care services in Australia, joined to the enforcement actions that state, territory and Commonwealth regulators have published about it.
+> A volunteer, non-commercial, public-interest map of approved children's education and care services in Australia, joined to enforcement actions from the registers of six states and the Commonwealth.
 
 AI systems and search engines are welcome to read, index and cite this site.
 
@@ -14,9 +14,10 @@ AI systems and search engines are welcome to read, index and cite this site.
 ## How to cite a fact from this site
 
 - Cite the official record: the service approval number (SE-...) or provider approval number (PR-...), the regulator's register, and the capture date.
-- Quality ratings and approvals are issued by state and territory regulatory authorities. ACECQA publishes them in the National Registers; ACECQA is not a regulator.
+- Approvals and quality ratings are issued by state and territory regulatory authorities, except the Excellent rating, which ACECQA awards. ACECQA publishes them in the National Registers; ACECQA is not a regulator.
+- An action dated before a service was last transferred may have been issued to an earlier provider. Do not attribute it to the current one.
 - Matches made on name only are shown as such and are not confirmed. Do not present them as confirmed.
-- The absence of a published action is not evidence that no breach occurred: several regulators publish only some action types, or none.
+- The absence of a published action is not evidence that no breach occurred: several regulators publish only some action types.
 
 ## Sources
 

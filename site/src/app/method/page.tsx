@@ -24,7 +24,7 @@ export default function Method() {
   const former = meta.services_placed - meta.services_placed_in_register;
   const rows: [number, string][] = [
     [acc.on_mapped_services, `listed on ${n(mappedServicesWithActions)} services on the map`],
-    [acc.provider_only_mapped, "name a provider but no service; the provider has a service on the map, whose record gives the number"],
+    [acc.provider_only_mapped, "name a provider, and either no service or one not on the current National Registers; the provider's services on the map give the number"],
     [acc.provider_only_not_mapped, "name a provider that has no service on the map, most of them no longer on the National Registers; not shown"],
     [acc.not_tied, "could not be tied to one service or provider; not shown"],
     [acc.on_services_not_drawn, "belong to services that are not on the map; not shown"],
@@ -42,8 +42,8 @@ export default function Method() {
     >
       <Section id="services" title="Services and ratings come from the National Registers">
         <p>
-          State and territory regulatory authorities approve services and issue their ratings. The Australian Children&apos;s Education and Care Quality
-          Authority (ACECQA) publishes them in the <Out href="https://www.acecqa.gov.au/resources/national-registers">National Registers</Out>. ACECQA is not a
+          State and territory regulatory authorities approve services and rate them. The exception is the Excellent rating, which the Australian
+          Children&apos;s Education and Care Quality Authority (ACECQA) awards. ACECQA publishes approvals and ratings in the <Out href="https://www.acecqa.gov.au/resources/national-registers">National Registers</Out>. ACECQA is not a
           regulator, and its permission to use the data is not an endorsement. The copy used here was saved on {fmtDate(meta.captured.ratings)}.
         </p>
         <p>
@@ -70,7 +70,7 @@ export default function Method() {
                 </h3>
                 <p className="mt-1">
                   {n(c.actions)} action{c.actions === 1 ? "" : "s"} on {n(c.services)} service{c.services === 1 ? "" : "s"}
-                  {c.first && c.last && `, issued ${fmtDate(c.first)} to ${fmtDate(c.last)}`}
+                  {c.first && c.last && `, dated ${fmtDate(c.first)} to ${fmtDate(c.last)}`}
                   {c.undated > 0 && ` (${n(c.undated)} with no date published)`}. {matchedHow(c)}
                 </p>
                 <p className="mt-1 text-[15px] text-mist">
@@ -90,6 +90,14 @@ export default function Method() {
           only when exactly one service fits. Those matches are marked &quot;matched by name only&quot; and are not confirmed.
         </p>
         <p>If more than one service could fit, or none does, the action is left out instead of guessed.</p>
+        <p>
+          A printed number can itself be wrong. On 15 December 2026 a check of every listed action found three that a printed number had placed on a service in
+          another state. They were withheld, and the site can no longer be published with a state&apos;s action on a service in a different state.
+        </p>
+        <p>
+          A service can change hands. Where an action is dated before the approval was last transferred, the record says that it may
+          have been issued to an earlier provider.
+        </p>
       </Section>
 
       <Section id="accounting" title={`Where the ${n(meta.actions_read)} actions went`}>
@@ -109,7 +117,7 @@ export default function Method() {
       <Section id="reading" title="What the counts and colours mean">
         <p>
           The map colours a service when an action was issued in the 24 months from {fmtDate(meta.window?.start ?? null)} to {fmtDate(meta.window?.end ?? null)}.
-          Older and undated actions are listed on the service&apos;s record but not counted.
+          The date is the issue date, or the date of effect in the Australian Government register. Older and undated actions are listed on the service&apos;s record but not counted.
         </p>
         <p>
           Each action carries a common type name, so that registers with different wording can be read together. The regulator&apos;s record, linked beside it, has

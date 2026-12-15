@@ -30,6 +30,7 @@ Usage: python3 scrapers/build_site_data.py
 from __future__ import annotations
 
 import csv
+import gzip
 import json
 import math
 import re
@@ -227,6 +228,22 @@ def read_csv(path: Path) -> list[dict]:
         return list(csv.DictReader(fh))
 
 
+def newest_register_copy() -> Path:
+    """The saved National Registers services file the current tables were built from."""
+    prov = json.loads((PROCESSED_DIR / "acecqa-services-latest.provenance.json").read_text())
+    return PROJECT_ROOT / next(p for p in prov["raw_inputs"] if p.endswith(".csv.gz"))
+
+
+def read_transfers(path: Path) -> dict[str, str]:
+    """Service approval number to the ISO date its approval was last transferred, where printed."""
+    with gzip.open(path, "rt", encoding="utf-8-sig", newline="") as fh:
+        return {
+            r["ServiceApprovalNumber"]: datetime.strptime(day, "%d/%m/%Y").date().isoformat()
+            for r in csv.DictReader(fh)
+            if (day := (r["Last Service Approval Transfer Date"] or "").strip())
+        }
+
+
 def read_withheld(path: Path) -> dict[str, dict]:
     """The records to keep off the site, by record_id. No file means none. Every line needs a
     date and a reason, so that a withheld record is never an unexplained one."""
@@ -355,6 +372,10 @@ def main() -> int:
         inputs.append(SB_LINKS)
     sb_links: dict[str, str] = {}
 
+    register_copy = newest_register_copy()
+    inputs.append(register_copy)
+    transfers = read_transfers(register_copy)
+
     placed: list[dict] = []
     unplaced = Counter()
     per_suburb: dict[tuple[str, str], list[dict]] = defaultdict(list)
@@ -406,6 +427,8 @@ def main() -> int:
                     # matches the actions a service's detail panel shows.
                     "g": provider_group.get(pr or ""),
                     "live": r["spine_status"] == "current",
+                    # An action older than this may have been issued to an earlier provider.
+                    "tr": transfers.get(r["service_approval_number"]),
                     "fdc": "family day care" in (r["service_type"] or "").lower(),
                     "pn": None
                     if prof.get("name_withheld") == "true"
@@ -545,6 +568,7 @@ def main() -> int:
         "la",
         "g",
         "live",
+        "tr",
         "fdc",
         "pn",
         "sb",
@@ -614,7 +638,7 @@ def main() -> int:
         "action_types": ACTION_TYPES,
         "attribution": [
             "Service and provider approvals, NQS ratings: issued by state and territory regulatory authorities, published in the National Registers. Source: Australian Children's Education and Care Quality Authority (ACECQA), used with permission.",
-            "Enforcement actions: published by each state and territory regulatory authority and the Australian Government Department of Education.",
+            "Enforcement actions: published by the regulatory authorities of New South Wales, Victoria, Queensland, South Australia, Western Australia and Tasmania, and the Australian Government Department of Education.",
             "Boundaries: Australian Bureau of Statistics, ASGS Edition 3, CC BY 4.0.",
             "Corporate groups: Modern Slavery Statements Register, matched by ABN only.",
         ],

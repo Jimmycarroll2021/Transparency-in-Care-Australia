@@ -1,6 +1,6 @@
 {
   "output": "site/public/data/",
-  "written_at": "2026-12-15T10:26:37.100888+00:00",
+  "written_at": "2026-12-15T10:49:33.668633+00:00",
   "inputs": [
     {
       "path": "data/raw/abs-boundaries/STE_GEN/2026-12-08T0633Z.geojson",
@@ -72,7 +72,7 @@
     },
     {
       "path": "data/processed/enforcement-by-service.csv",
-      "sha256": "f0f63c4d4611e683d379e2b9401544996d351fe38a992b09f7c2f4b3a5e51c77"
+      "sha256": "38fb443c86d23a50ff065c25d5217a44bb537db032bcfb4424359dc5956dd02f"
     },
     {
       "path": "data/processed/provider-profile.csv",
@@ -91,12 +91,16 @@
       "sha256": "aa52fdefc6485584e1b9b5612c10eac8be0f1b90caad929aabafe7b218195924"
     },
     {
+      "path": "data/raw/acecqa-services/2026-12-14T0835Z.csv.gz",
+      "sha256": "68f9f43e30181bc108f258b8d1b7731c71f7746dd8d0a7445f6351d09c59cd7c"
+    },
+    {
       "path": "data/processed/enforcement-actions-all.csv",
-      "sha256": "95a4f5e8741102bd7d23c41a806805f36f43dba009edea7a8c9fa40e92f6138b"
+      "sha256": "29cdda05ef56362c77fdef691947cb1a1b1c074c4b7e8033b85f6c66e235a899"
     },
     {
       "path": "data/withheld-records.csv",
-      "sha256": "33847e8d1cf87413cc573a1d5bcded3540e6429c1fa5b94f86ffed886d6e3197"
+      "sha256": "5cc1fa980b3fcf15356f7b3e3382f222221b53246cd14cf46997efd2919c0446"
     }
   ],
   "services_placed": 17891,
@@ -116,6 +120,6 @@
   "startingblocks_links_from": "carried forward",
   "services_with_actions_not_placed": 92,
   "actions_on_services_not_placed": 155,
-  "actions_withheld": 1,
+  "actions_withheld": 4,
   "withheld_ids_not_in_the_data": []
 }

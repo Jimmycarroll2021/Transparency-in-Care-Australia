@@ -108,3 +108,38 @@ def test_every_published_action_read_is_accounted_for_once(built):
     providers = json.loads((DATA / "providers.json").read_text())
     assert acc["provider_only_mapped"] == sum(len(p["pa"]) for p in providers.values())
     assert acc["withheld"] == meta["actions_withheld"]
+
+
+def test_no_state_register_action_is_shown_on_a_service_in_another_state(built):
+    # Three Western Australian actions, one a prosecution, were shown on Queensland services
+    # because the number the register printed belongs to a different service (2026-12-15).
+    services, actions, _ = built
+    wrong = [
+        (s["se"], a[2])
+        for s in services
+        for a in actions.get(s["se"], [])
+        if a[2] != "CTH" and a[2] != s["st"]
+    ]
+    assert not wrong
+
+
+def test_an_action_older_than_the_last_transfer_is_flagged(built):
+    # The panel names today's provider under actions issued to an earlier one, so it needs the
+    # transfer date to say so (source audit, 2026-12-15).
+    import csv
+    import gzip
+
+    from scrapers.build_site_data import newest_register_copy
+
+    services, actions, _ = built
+    with gzip.open(newest_register_copy(), "rt", encoding="utf-8-sig", newline="") as fh:
+        moved = {
+            r["ServiceApprovalNumber"]: r["Last Service Approval Transfer Date"]
+            for r in csv.DictReader(fh)
+        }
+    flagged = 0
+    for s in services:
+        older = [a for a in actions.get(s["se"], []) if s["tr"] and a[0] and a[0] < s["tr"]]
+        flagged += len(older)
+        assert bool(s["tr"]) == bool(moved.get(s["se"])), s["se"]
+    assert flagged > 0
