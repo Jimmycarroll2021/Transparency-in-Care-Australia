@@ -2,6 +2,21 @@
 
 Newest first. One entry per decision: what, why, and what it rests on.
 
+## 2026-12-15: Method and corrections pages; what the source audit changed
+
+- The site had no method page and no corrections page. Both now exist at `/method` and
+  `/corrections`, with figures read from the site data at build time so they cannot go stale.
+- Every statement and all 2,579 actions were checked against their sources with extraction that does
+  not use the project's parsers: `research/2026-12-15-public-claims-source-audit.md`.
+- The number of services on the National Registers was wrong (18,327). It counted 109 approval
+  numbers seen only on enforcement registers; the register had 18,218. `services_total` is gone from
+  `meta.json`, replaced by two counts with one meaning each.
+- All 3,579 published actions read are now accounted for, including the ones the site does not show.
+- An action dated before a service's approval was last transferred now carries a note, because the
+  panel names today's provider. The note says "may", since the register gives only the last transfer.
+- StartingBlocks stays "the authoritative record": that is what the project told ACECQA it would say.
+- Jim set the corrections target at 48 hours. The public log never names a service.
+
 ## 2026-12-15: Five actions taken off the wrong services
 
 - Found by a source audit that re-read every action without the project's parsers: three Western

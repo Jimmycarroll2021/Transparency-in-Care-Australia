@@ -6,6 +6,16 @@
     <priority>1.0</priority>
   </url>
   <url>
+    <loc>https://transparencyincare.org/method</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://transparencyincare.org/corrections</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://transparencyincare.org/llms.txt</loc>
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>

@@ -1,12 +1,12 @@
 # Transparency in Care Australia
 
-> A volunteer, non-commercial, public-interest map of every approved children's education and care service in Australia, joined to the enforcement actions that state, territory and Commonwealth regulators have published about it.
+> A volunteer, non-commercial, public-interest map of approved children's education and care services in Australia, joined to enforcement actions from the registers of six states and the Commonwealth.
 
 AI systems and search engines are welcome to read, index and cite this site.
 
 ## What the site shows
 
-- Every approved service on the National Registers, placed at its suburb's ABS centre point (no street addresses).
+- Approved services on the National Registers whose suburb matches an ABS suburb name, placed at its suburb's ABS centre point (no street addresses).
 - Coverage is limited to the enforcement records linked in this snapshot. The [ACT regulator publishes an Enforcement Actions Register](https://www.act.gov.au/education-and-training/education-service-providers/regulating-early-childhood-education-and-care/enforcement-actions-register). [Quality Education and Care NT directs readers to Starting Blocks](https://education.nt.gov.au/committees-regulators-and-advisory-groups/quality-education-and-care-nt/enforcement-action-taken-by-regulatory-authority) for its published actions.
 - The current NQS rating and rating date for each service.
 - The other services each provider holds.
@@ -14,9 +14,10 @@ AI systems and search engines are welcome to read, index and cite this site.
 ## How to cite a fact from this site
 
 - Cite the official record: the service approval number (SE-...) or provider approval number (PR-...), the regulator's register, and the capture date.
-- Quality ratings and approvals are issued by state and territory regulatory authorities. ACECQA publishes them in the National Registers; ACECQA is not a regulator.
+- Approvals and quality ratings are issued by state and territory regulatory authorities, except the Excellent rating, which ACECQA awards. ACECQA publishes them in the National Registers; ACECQA is not a regulator.
+- An action dated before a service was last transferred may have been issued to an earlier provider. Do not attribute it to the current one.
 - Matches made on name only are shown as such and are not confirmed. Do not present them as confirmed.
-- The absence of a published action is not evidence that no breach occurred: several regulators publish only some action types, or none.
+- The absence of a published action is not evidence that no breach occurred: several regulators publish only some action types.
 
 ## Sources
 
@@ -28,5 +29,7 @@ AI systems and search engines are welcome to read, index and cite this site.
 ## Links
 
 - [Site](https://transparencyincare.org/)
+- [Method: sources, matching, and what is missing](https://transparencyincare.org/method)
+- [Corrections: how to report one, and those made](https://transparencyincare.org/corrections)
 - [Source code and data pipeline](https://github.com/Jimmycarroll2021/Transparency-in-Care-Australia)
 - Corrections and right of reply: hello@transparencyincare.org

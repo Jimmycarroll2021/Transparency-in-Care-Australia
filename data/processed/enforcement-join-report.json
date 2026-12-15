@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T15:13:17.461877+00:00",
+  "generated_at": "2026-12-15T18:31:52.426906+00:00",
   "window": {
     "months": 24,
     "start": "2024-12-15",
@@ -161,7 +161,7 @@
     "VIC": "VIC register: Jan 2026 onward (HTML only, archive not collected)",
     "QLD": "QLD register: 2017 onward (register, discretionary removal, no keys)",
     "CTH": "CTH register: rolling 12 months plus past registers",
-    "SA": "SA register: current compliance action (HTML, per-service sections)",
+    "SA": "SA register: the current page and the pages for earlier years, from 2013",
     "TAS": "TAS register: published enforcement actions under National Law",
     "WA": "WA register: 2013 onward (live ECRU register, finalised actions)",
     "others": "SA, WA, TAS, NT, ACT not yet collected"
@@ -625,13 +625,13 @@
     }
   },
   "services_with_action_last_24_months": {
-    "count": 1305,
+    "count": 1306,
     "denominator_services": 18221,
     "note": "counts actions of any type that were joined to the service; only states whose registers are collected can contribute"
   },
   "providers_with_action_last_24_months": {
-    "count": 843,
-    "of_which_name_not_withheld": 712,
+    "count": 844,
+    "of_which_name_not_withheld": 713,
     "denominator_providers": 10034
   },
   "top_20_providers_by_actions_last_24_months": [

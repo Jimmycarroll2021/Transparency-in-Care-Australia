@@ -1,6 +1,6 @@
 {
   "output": "site/public/data/",
-  "written_at": "2026-12-15T18:30:09.386621+00:00",
+  "written_at": "2026-12-15T18:32:07.915230+00:00",
   "inputs": [
     {
       "path": "data/raw/abs-boundaries/STE_GEN/2026-12-08T0633Z.geojson",
@@ -72,7 +72,7 @@
     },
     {
       "path": "data/processed/enforcement-by-service.csv",
-      "sha256": "9fde214113c0037ccb83678eab41b3c27a0c21559f85b6ea35060f51b7ca3734"
+      "sha256": "0e3d50e12bf9d792d2e200b47c57542e6cb5080ea1c1034ff4d07f270fd25168"
     },
     {
       "path": "data/processed/provider-profile.csv",
@@ -91,8 +91,12 @@
       "sha256": "a0f2c021342f28f9023d22ca0d2387c99e4520f47cd7412b494524fdb1d9a7bf"
     },
     {
+      "path": "data/raw/acecqa-services/2026-12-15T1439Z.csv.gz",
+      "sha256": "9baa63622e96366a9853b047445418883cfbcfd51acc9133b039935a2deafa9f"
+    },
+    {
       "path": "data/processed/enforcement-actions-all.csv",
-      "sha256": "cae7710d1f72c3b4f30bd6bb8b90030361941caa3f1444e572396e1c125d1a88"
+      "sha256": "271e8e44dc41fd0dacf23c97550ef9c425be809fbac6bd0309254fc5723000e1"
     },
     {
       "path": "data/withheld-records.csv",

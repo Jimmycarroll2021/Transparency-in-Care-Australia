@@ -2,9 +2,11 @@
 
 One list, ordered by risk reduced. Nothing here blocks other work. Max 7 items.
 
-1. **Corrections response target (1 min).** Mail to hello@transparencyincare.org reaches your
-   Gmail (an outside message on 2026-12-14 arrived in the inbox). Pick a target for answering a
-   provider's accuracy claim: reply "SLA 24h" or "SLA 48h". Needed before any media pitch.
+1. **Approve one matching rule (1 min).** A printed approval number is accepted today even when
+   nothing else fits. That put five actions on the wrong services. Proposed rule: do not match by
+   number if the service is in another state, or if the name, provider and postcode printed beside
+   the number all disagree. It affects only those five records, which are withheld meanwhile. Reply
+   "match rule ok".
 2. **Refresh path for NSW, WA and TAS (10 min).** Their sites refuse automated reading. For each:
    (a) you email the regulator for permission or a feed, or (b) you save the files from a browser
    on a set cadence and I add a manual import. WA also has (c) remove WA until permission is
