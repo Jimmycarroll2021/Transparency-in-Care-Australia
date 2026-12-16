@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-15T18:31:52.426906+00:00",
+  "generated_at": "2026-12-16T08:57:36.864483+00:00",
   "window": {
     "months": 24,
-    "start": "2024-12-15",
-    "end": "2026-12-14",
+    "start": "2024-12-16",
+    "end": "2026-12-15",
     "end_basis": "snapshot_last_modified of the ACECQA services snapshot"
   },
   "inputs": [
@@ -27,10 +27,10 @@
     "data/processed/vecra-enforcement-actions.csv",
     "data/processed/wa-enforcement-actions.csv",
     "data/processed/abn-details.csv",
-    "data/raw/acecqa-services/2026-12-15T1439Z.csv.gz",
-    "data/raw/acecqa-services/2026-12-15T1439Z.csv.gz.meta.json",
-    "data/raw/acecqa-providers/2026-12-15T1439Z.csv.gz",
-    "data/raw/acecqa-providers/2026-12-15T1439Z.csv.gz.meta.json",
+    "data/raw/acecqa-services/2026-12-16T0855Z.csv.gz",
+    "data/raw/acecqa-services/2026-12-16T0855Z.csv.gz.meta.json",
+    "data/raw/acecqa-providers/2026-12-16T0855Z.csv.gz",
+    "data/raw/acecqa-providers/2026-12-16T0855Z.csv.gz.meta.json",
     "data/raw/cth-ccs-enforcement/2026-10-29T0749Z-current.html",
     "data/raw/cth-ccs-enforcement/2026-10-29T0749Z-past.html",
     "data/raw/nsw-enforcement/2026-10-29T0718Z-q1-cancellations-providers-2025-2026.pdf",
@@ -81,6 +81,10 @@
     "data/raw/vecra-enforcement/2026-12-15T1508Z-index.html",
     "data/raw/wa-enforcement/2026-12-10T0322Z.html",
     "data/processed/enforcement-actions-all.csv",
+    "data/raw/acecqa-services/2026-12-15T1439Z.csv.gz",
+    "data/raw/acecqa-services/2026-12-15T1439Z.csv.gz.meta.json",
+    "data/raw/acecqa-providers/2026-12-15T1439Z.csv.gz",
+    "data/raw/acecqa-providers/2026-12-15T1439Z.csv.gz.meta.json",
     "data/raw/qld-enforcement/2026-12-10T2244Z.html",
     "data/raw/sa-enforcement/2026-12-10T2244Z-current-compliance-action.html",
     "data/raw/sa-enforcement/2026-12-10T2244Z-historical-compliance-action-2022-23.html",
@@ -168,32 +172,32 @@
   },
   "overall": {
     "rows_in": 3616,
-    "joined": 3285,
-    "joined_live_spine": 2719,
-    "joined_by_unlisted_key": 566,
-    "unlisted_service_keys": 109,
-    "unlisted_provider_keys": 415,
-    "unmatched": 331,
+    "joined": 3281,
+    "joined_live_spine": 2712,
+    "joined_by_unlisted_key": 569,
+    "unlisted_service_keys": 110,
+    "unlisted_provider_keys": 414,
+    "unmatched": 335,
     "unmatched_residual": {
       "no_key_and_name_withheld": 151,
-      "no_key_no_name_match": 168,
+      "no_key_no_name_match": 172,
       "ambiguous_name": 1,
       "abn_business_names_not_restorable": 10,
       "other": 1
     },
-    "match_rate": 0.9085,
-    "match_rate_live_spine_only": 0.7519,
+    "match_rate": 0.9074,
+    "match_rate_live_spine_only": 0.75,
     "match_rate_note": "match_rate counts a row as joined when it joins to the live ACECQA spine or to an unlisted stub by printed key; match_rate_live_spine_only counts the live spine alone. The aim is that every row is joined by key, joined by unique name, or explicitly explained in unmatched_residual, not a 100 per cent match rate."
   },
   "unlisted_spine": {
     "output": "data/processed/spine-unlisted.csv",
     "spine_status": "not_in_current_register",
-    "acecqa_export_date": "2026-12-14",
-    "service_keys": 109,
-    "provider_keys": 415,
-    "rows_joined": 566,
-    "services_with_action_last_24_months": 79,
-    "providers_with_action_last_24_months": 383,
+    "acecqa_export_date": "2026-12-15",
+    "service_keys": 110,
+    "provider_keys": 414,
+    "rows_joined": 569,
+    "services_with_action_last_24_months": 80,
+    "providers_with_action_last_24_months": 382,
     "stubs_with_name_variants": 5,
     "stubs_with_name_withheld": 157,
     "note": "Stub entities are reported separately and are never added to the live denominators below."
@@ -207,18 +211,18 @@
       "joined_by_name": 0,
       "joined_by_name_and_suburb": 0,
       "joined_by_name_only": 0,
-      "joined_by_provider_name": 57,
-      "joined_by_provider_name_unpinned": 25,
-      "joined_by_provider_and_service_name": 32,
+      "joined_by_provider_name": 52,
+      "joined_by_provider_name_unpinned": 21,
+      "joined_by_provider_and_service_name": 31,
       "joined_by_abn_entity": 0,
       "joined_by_abn_entity_pinned": 0,
       "joined_by_unlisted_key": 0,
       "joined_by_unlisted_key_service": 0,
       "joined_by_unlisted_key_provider": 0,
-      "unmatched": 179,
+      "unmatched": 184,
       "unmatched_residual": {
         "no_key_and_name_withheld": 75,
-        "no_key_no_name_match": 94,
+        "no_key_no_name_match": 99,
         "ambiguous_name": 0,
         "abn_business_names_not_restorable": 10,
         "other": 0
@@ -230,6 +234,7 @@
         "no service or provider key printed": 75,
         "no service or provider key printed; provider name: no provider in QLD with this normalised name": 7,
         "no service or provider key printed; provider name: no provider in VIC with this normalised name": 19,
+        "no service or provider key printed; provider name: no provider in SA with this normalised name": 7,
         "no service or provider key printed; provider name: no provider in NSW with this normalised name": 13,
         "no service or provider key printed; provider name: no provider in ACT with this normalised name": 2,
         "no service or provider key printed; ABN entity: not matched: ABR business names withheld and not restorable": 10,
@@ -237,8 +242,7 @@
         "no service or provider key printed; ABN entity: no ACECQA provider has the ABR entity or business name; provider name: no provider in VIC with this normalised name": 9,
         "no service or provider key printed; ABN entity: no ACECQA provider has the ABR entity or business name; provider name: no provider in SA with this normalised name": 3,
         "no service or provider key printed; ABN entity: no ACECQA provider has the ABR entity or business name; provider name: no provider in NT with this normalised name": 2,
-        "no service or provider key printed; ABN entity: no ACECQA provider has the ABR entity or business name; provider name: no provider in QLD with this normalised name": 2,
-        "no service or provider key printed; provider name: no provider in SA with this normalised name": 2
+        "no service or provider key printed; ABN entity: no ACECQA provider has the ABR entity or business name; provider name: no provider in QLD with this normalised name": 2
       },
       "unmatched_examples": [
         {
@@ -255,6 +259,10 @@
         },
         {
           "record_id": "cd8c4f814b6faaaf",
+          "action_type": "ccs_sanction"
+        },
+        {
+          "record_id": "d37a581caa05b97c",
           "action_type": "ccs_sanction"
         },
         {
@@ -276,19 +284,15 @@
         {
           "record_id": "c3ed1156b9237856",
           "action_type": "condition_imposed"
-        },
-        {
-          "record_id": "bc7fe41f81d289c9",
-          "action_type": "condition_imposed"
         }
       ],
-      "match_rate": 0.2415,
-      "match_rate_live_spine_only": 0.2415
+      "match_rate": 0.2203,
+      "match_rate_live_spine_only": 0.2203
     },
     "NSW": {
       "rows_in": 1738,
-      "joined_exact_key": 1265,
-      "joined_exact_key_service": 1265,
+      "joined_exact_key": 1261,
+      "joined_exact_key_service": 1261,
       "joined_exact_key_provider": 0,
       "joined_by_name": 0,
       "joined_by_name_and_suburb": 0,
@@ -298,8 +302,8 @@
       "joined_by_provider_and_service_name": 0,
       "joined_by_abn_entity": 0,
       "joined_by_abn_entity_pinned": 0,
-      "joined_by_unlisted_key": 471,
-      "joined_by_unlisted_key_service": 122,
+      "joined_by_unlisted_key": 475,
+      "joined_by_unlisted_key_service": 126,
       "joined_by_unlisted_key_provider": 349,
       "unmatched": 2,
       "unmatched_residual": {
@@ -326,7 +330,7 @@
         }
       ],
       "match_rate": 0.9988,
-      "match_rate_live_spine_only": 0.7278
+      "match_rate_live_spine_only": 0.7255
     },
     "QLD": {
       "rows_in": 73,
@@ -415,18 +419,18 @@
       "joined_by_name": 0,
       "joined_by_name_and_suburb": 0,
       "joined_by_name_only": 0,
-      "joined_by_provider_name": 38,
-      "joined_by_provider_name_unpinned": 14,
-      "joined_by_provider_and_service_name": 24,
+      "joined_by_provider_name": 39,
+      "joined_by_provider_name_unpinned": 17,
+      "joined_by_provider_and_service_name": 22,
       "joined_by_abn_entity": 0,
       "joined_by_abn_entity_pinned": 0,
       "joined_by_unlisted_key": 9,
       "joined_by_unlisted_key_service": 2,
       "joined_by_unlisted_key_provider": 7,
-      "unmatched": 70,
+      "unmatched": 69,
       "unmatched_residual": {
         "no_key_and_name_withheld": 21,
-        "no_key_no_name_match": 49,
+        "no_key_no_name_match": 48,
         "ambiguous_name": 0,
         "abn_business_names_not_restorable": 0,
         "other": 0
@@ -435,7 +439,7 @@
       "unmatched_ambiguous_provider_name": 0,
       "duplicate_rows_not_counted": 0,
       "unmatched_reasons": {
-        "no service or provider key printed; provider name: no provider in SA with this normalised name": 48,
+        "no service or provider key printed; provider name: no provider in SA with this normalised name": 47,
         "no service or provider key printed": 22
       },
       "unmatched_examples": [
@@ -480,8 +484,8 @@
           "action_type": "approval_suspended"
         }
       ],
-      "match_rate": 0.8462,
-      "match_rate_live_spine_only": 0.8264
+      "match_rate": 0.8484,
+      "match_rate_live_spine_only": 0.8286
     },
     "TAS": {
       "rows_in": 1,
@@ -517,9 +521,9 @@
     },
     "VIC": {
       "rows_in": 167,
-      "joined_exact_key": 138,
+      "joined_exact_key": 139,
       "joined_exact_key_service": 119,
-      "joined_exact_key_provider": 19,
+      "joined_exact_key_provider": 20,
       "joined_by_name": 0,
       "joined_by_name_and_suburb": 0,
       "joined_by_name_only": 0,
@@ -528,9 +532,9 @@
       "joined_by_provider_and_service_name": 0,
       "joined_by_abn_entity": 0,
       "joined_by_abn_entity_pinned": 0,
-      "joined_by_unlisted_key": 29,
+      "joined_by_unlisted_key": 28,
       "joined_by_unlisted_key_service": 7,
-      "joined_by_unlisted_key_provider": 22,
+      "joined_by_unlisted_key_provider": 21,
       "unmatched": 0,
       "unmatched_residual": {
         "no_key_and_name_withheld": 0,
@@ -545,7 +549,7 @@
       "unmatched_reasons": {},
       "unmatched_examples": [],
       "match_rate": 1.0,
-      "match_rate_live_spine_only": 0.8263
+      "match_rate_live_spine_only": 0.8323
     },
     "WA": {
       "rows_in": 946,
@@ -625,14 +629,14 @@
     }
   },
   "services_with_action_last_24_months": {
-    "count": 1306,
-    "denominator_services": 18221,
+    "count": 1304,
+    "denominator_services": 18226,
     "note": "counts actions of any type that were joined to the service; only states whose registers are collected can contribute"
   },
   "providers_with_action_last_24_months": {
-    "count": 844,
-    "of_which_name_not_withheld": 713,
-    "denominator_providers": 10034
+    "count": 846,
+    "of_which_name_not_withheld": 715,
+    "denominator_providers": 10032
   },
   "top_20_providers_by_actions_last_24_months": [
     {
@@ -653,7 +657,7 @@
       "actions_last_24_months_per_service": 0.4885,
       "services_with_any_action_last_24_months": 56,
       "states_operated_in": "ACT|NSW|NT|QLD|VIC|WA",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-00000898",
@@ -675,7 +679,7 @@
       "actions_last_24_months_per_service": 0.3154,
       "services_with_any_action_last_24_months": 37,
       "states_operated_in": "NSW|QLD|SA|VIC|WA",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-00002539",
@@ -694,7 +698,7 @@
       "actions_last_24_months_per_service": 0.1362,
       "services_with_any_action_last_24_months": 36,
       "states_operated_in": "ACT|NSW|NT|QLD|SA|VIC|WA",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-40011145",
@@ -712,7 +716,7 @@
       "actions_last_24_months_per_service": 0.0934,
       "services_with_any_action_last_24_months": 30,
       "states_operated_in": "NSW|QLD|TAS|VIC|WA",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-40004402",
@@ -730,27 +734,26 @@
       "actions_last_24_months_per_service": 0.166,
       "services_with_any_action_last_24_months": 21,
       "states_operated_in": "ACT|NSW|QLD|SA|VIC|WA",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
-      "provider_approval_number": "PR-40027595",
+      "provider_approval_number": "PR-00001129",
       "spine_status": "current",
-      "legal_name": "EDGE EARLY LEARNING SOUTH AUSTRALIA PTY LTD",
+      "legal_name": "Goodstart Early Learning Ltd",
       "entity_form": "company",
-      "actions_last_24_months": 37,
+      "actions_last_24_months": 38,
       "by_action_type_last_24_months": {
-        "condition_imposed": 12,
-        "approval_suspended": 3,
-        "compliance_notice": 3,
-        "emergency_action_notice": 15,
+        "condition_imposed": 4,
+        "compliance_notice": 27,
+        "emergency_action_notice": 5,
         "enforceable_undertaking": 1,
-        "ccs_sanction": 3
+        "tribunal_proceedings": 1
       },
-      "service_count": 8,
-      "actions_last_24_months_per_service": 4.625,
-      "services_with_any_action_last_24_months": 3,
-      "states_operated_in": "SA",
-      "window": "2024-12-15 to 2026-12-14"
+      "service_count": 616,
+      "actions_last_24_months_per_service": 0.0617,
+      "services_with_any_action_last_24_months": 27,
+      "states_operated_in": "ACT|NSW|NT|QLD|SA|TAS|VIC|WA",
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-00005318",
@@ -768,26 +771,7 @@
       "actions_last_24_months_per_service": 2.9167,
       "services_with_any_action_last_24_months": 8,
       "states_operated_in": "NSW",
-      "window": "2024-12-15 to 2026-12-14"
-    },
-    {
-      "provider_approval_number": "PR-00001129",
-      "spine_status": "current",
-      "legal_name": "Goodstart Early Learning Ltd",
-      "entity_form": "company",
-      "actions_last_24_months": 35,
-      "by_action_type_last_24_months": {
-        "condition_imposed": 2,
-        "compliance_notice": 27,
-        "emergency_action_notice": 4,
-        "enforceable_undertaking": 1,
-        "tribunal_proceedings": 1
-      },
-      "service_count": 609,
-      "actions_last_24_months_per_service": 0.0575,
-      "services_with_any_action_last_24_months": 26,
-      "states_operated_in": "ACT|NSW|NT|QLD|SA|TAS|VIC|WA",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-40006598",
@@ -803,7 +787,26 @@
       "actions_last_24_months_per_service": 0.8611,
       "services_with_any_action_last_24_months": 19,
       "states_operated_in": "NSW|SA",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
+    },
+    {
+      "provider_approval_number": "PR-40027595",
+      "spine_status": "current",
+      "legal_name": "EDGE EARLY LEARNING SOUTH AUSTRALIA PTY LTD",
+      "entity_form": "company",
+      "actions_last_24_months": 28,
+      "by_action_type_last_24_months": {
+        "condition_imposed": 8,
+        "approval_suspended": 3,
+        "compliance_notice": 3,
+        "emergency_action_notice": 13,
+        "enforceable_undertaking": 1
+      },
+      "service_count": 0,
+      "actions_last_24_months_per_service": null,
+      "services_with_any_action_last_24_months": 0,
+      "states_operated_in": null,
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-00006069",
@@ -820,7 +823,7 @@
       "actions_last_24_months_per_service": 0.0707,
       "services_with_any_action_last_24_months": 23,
       "states_operated_in": "SA",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-00007303",
@@ -837,7 +840,7 @@
       "actions_last_24_months_per_service": 8.3333,
       "services_with_any_action_last_24_months": 3,
       "states_operated_in": "WA",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-00004699",
@@ -854,7 +857,7 @@
       "actions_last_24_months_per_service": 0.3382,
       "services_with_any_action_last_24_months": 16,
       "states_operated_in": "NSW|QLD|VIC",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-00007357",
@@ -871,7 +874,7 @@
       "actions_last_24_months_per_service": 2.0,
       "services_with_any_action_last_24_months": 6,
       "states_operated_in": "WA",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-40026948",
@@ -889,7 +892,7 @@
       "actions_last_24_months_per_service": 0.25,
       "services_with_any_action_last_24_months": 14,
       "states_operated_in": "ACT|NSW|SA|VIC|WA",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-40028420",
@@ -906,7 +909,7 @@
       "actions_last_24_months_per_service": 0.7273,
       "services_with_any_action_last_24_months": 11,
       "states_operated_in": "WA",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-00007629",
@@ -925,7 +928,7 @@
       "actions_last_24_months_per_service": 0.5333,
       "services_with_any_action_last_24_months": 5,
       "states_operated_in": "WA",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-40003939",
@@ -942,7 +945,7 @@
       "actions_last_24_months_per_service": 0.7,
       "services_with_any_action_last_24_months": 6,
       "states_operated_in": "NSW",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-00000823",
@@ -955,11 +958,11 @@
         "emergency_action_notice": 3,
         "other": 1
       },
-      "service_count": 152,
-      "actions_last_24_months_per_service": 0.0921,
+      "service_count": 153,
+      "actions_last_24_months_per_service": 0.0915,
       "services_with_any_action_last_24_months": 10,
       "states_operated_in": "ACT|NSW|QLD|SA|VIC",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-40016908",
@@ -977,7 +980,7 @@
       "actions_last_24_months_per_service": 1.625,
       "services_with_any_action_last_24_months": 5,
       "states_operated_in": "WA",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-40005790",
@@ -994,30 +997,10 @@
       "actions_last_24_months_per_service": 0.619,
       "services_with_any_action_last_24_months": 5,
       "states_operated_in": "WA",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     }
   ],
   "top_20_providers_by_rate_per_service_min_5_services": [
-    {
-      "provider_approval_number": "PR-40027595",
-      "spine_status": "current",
-      "legal_name": "EDGE EARLY LEARNING SOUTH AUSTRALIA PTY LTD",
-      "entity_form": "company",
-      "actions_last_24_months": 37,
-      "by_action_type_last_24_months": {
-        "condition_imposed": 12,
-        "approval_suspended": 3,
-        "compliance_notice": 3,
-        "emergency_action_notice": 15,
-        "enforceable_undertaking": 1,
-        "ccs_sanction": 3
-      },
-      "service_count": 8,
-      "actions_last_24_months_per_service": 4.625,
-      "services_with_any_action_last_24_months": 3,
-      "states_operated_in": "SA",
-      "window": "2024-12-15 to 2026-12-14"
-    },
     {
       "provider_approval_number": "PR-00005318",
       "spine_status": "current",
@@ -1034,7 +1017,7 @@
       "actions_last_24_months_per_service": 2.9167,
       "services_with_any_action_last_24_months": 8,
       "states_operated_in": "NSW",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-00007357",
@@ -1051,7 +1034,7 @@
       "actions_last_24_months_per_service": 2.0,
       "services_with_any_action_last_24_months": 6,
       "states_operated_in": "WA",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-00004456",
@@ -1067,7 +1050,7 @@
       "actions_last_24_months_per_service": 2.0,
       "services_with_any_action_last_24_months": 4,
       "states_operated_in": "NSW",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-40016908",
@@ -1085,24 +1068,7 @@
       "actions_last_24_months_per_service": 1.625,
       "services_with_any_action_last_24_months": 5,
       "states_operated_in": "WA",
-      "window": "2024-12-15 to 2026-12-14"
-    },
-    {
-      "provider_approval_number": "PR-00006567",
-      "spine_status": "current",
-      "legal_name": "PACIFIC GROUP OF CHRISTIAN SCHOOLS LIMITED",
-      "entity_form": "company",
-      "actions_last_24_months": 8,
-      "by_action_type_last_24_months": {
-        "condition_imposed": 1,
-        "compliance_notice": 5,
-        "emergency_action_notice": 2
-      },
-      "service_count": 5,
-      "actions_last_24_months_per_service": 1.6,
-      "services_with_any_action_last_24_months": 2,
-      "states_operated_in": "NSW",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-40022982",
@@ -1117,7 +1083,7 @@
       "actions_last_24_months_per_service": 1.0,
       "services_with_any_action_last_24_months": 3,
       "states_operated_in": "NSW",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-40006598",
@@ -1133,7 +1099,7 @@
       "actions_last_24_months_per_service": 0.8611,
       "services_with_any_action_last_24_months": 19,
       "states_operated_in": "NSW|SA",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-40031654",
@@ -1149,7 +1115,7 @@
       "actions_last_24_months_per_service": 0.8571,
       "services_with_any_action_last_24_months": 7,
       "states_operated_in": "NSW",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-40000495",
@@ -1165,7 +1131,7 @@
       "actions_last_24_months_per_service": 0.8,
       "services_with_any_action_last_24_months": 2,
       "states_operated_in": "NSW",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-40033325",
@@ -1180,7 +1146,7 @@
       "actions_last_24_months_per_service": 0.8,
       "services_with_any_action_last_24_months": 2,
       "states_operated_in": "NSW",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-40012628",
@@ -1196,7 +1162,7 @@
       "actions_last_24_months_per_service": 0.75,
       "services_with_any_action_last_24_months": 3,
       "states_operated_in": "NSW|SA",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-40032055",
@@ -1213,7 +1179,7 @@
       "actions_last_24_months_per_service": 0.7333,
       "services_with_any_action_last_24_months": 2,
       "states_operated_in": "NSW",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-40028420",
@@ -1230,7 +1196,7 @@
       "actions_last_24_months_per_service": 0.7273,
       "services_with_any_action_last_24_months": 11,
       "states_operated_in": "WA",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-00010700",
@@ -1246,7 +1212,7 @@
       "actions_last_24_months_per_service": 0.7143,
       "services_with_any_action_last_24_months": 1,
       "states_operated_in": "NSW|QLD",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-40003939",
@@ -1263,7 +1229,7 @@
       "actions_last_24_months_per_service": 0.7,
       "services_with_any_action_last_24_months": 6,
       "states_operated_in": "NSW",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-00004878",
@@ -1279,7 +1245,7 @@
       "actions_last_24_months_per_service": 0.6364,
       "services_with_any_action_last_24_months": 3,
       "states_operated_in": "NSW",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-40005790",
@@ -1296,7 +1262,7 @@
       "actions_last_24_months_per_service": 0.619,
       "services_with_any_action_last_24_months": 5,
       "states_operated_in": "WA",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-40002186",
@@ -1312,7 +1278,7 @@
       "actions_last_24_months_per_service": 0.6111,
       "services_with_any_action_last_24_months": 5,
       "states_operated_in": "NSW",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
     },
     {
       "provider_approval_number": "PR-00004320",
@@ -1328,7 +1294,42 @@
       "actions_last_24_months_per_service": 0.6,
       "services_with_any_action_last_24_months": 2,
       "states_operated_in": "NSW",
-      "window": "2024-12-15 to 2026-12-14"
+      "window": "2024-12-16 to 2026-12-15"
+    },
+    {
+      "provider_approval_number": "PR-00005784",
+      "spine_status": "current",
+      "legal_name": "Kindy Castle Child Care Centre Pty Ltd",
+      "entity_form": "company",
+      "actions_last_24_months": 3,
+      "by_action_type_last_24_months": {
+        "compliance_notice": 1,
+        "emergency_action_notice": 2
+      },
+      "service_count": 5,
+      "actions_last_24_months_per_service": 0.6,
+      "services_with_any_action_last_24_months": 3,
+      "states_operated_in": "NSW",
+      "window": "2024-12-16 to 2026-12-15"
+    },
+    {
+      "provider_approval_number": "PR-00007629",
+      "spine_status": "current",
+      "legal_name": "The Young Mens Christian Association of Western Australia Incorporated",
+      "entity_form": "incorporated_association",
+      "actions_last_24_months": 16,
+      "by_action_type_last_24_months": {
+        "condition_imposed": 1,
+        "approval_suspended": 1,
+        "compliance_notice": 12,
+        "emergency_action_notice": 1,
+        "tribunal_proceedings": 1
+      },
+      "service_count": 30,
+      "actions_last_24_months_per_service": 0.5333,
+      "services_with_any_action_last_24_months": 5,
+      "states_operated_in": "WA",
+      "window": "2024-12-16 to 2026-12-15"
     }
   ],
   "caveats": [
@@ -1348,7 +1349,7 @@
     "data/processed/enforcement-by-service.csv",
     "data/processed/enforcement-by-provider.csv"
   ],
-  "joined_before_unlisted_stage": 2719,
+  "joined_before_unlisted_stage": 2712,
   "unrestored_withheld_service_names": 0,
   "abn_entity_rows_not_matched_business_names_not_restorable": 10
 }

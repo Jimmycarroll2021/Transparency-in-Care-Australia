@@ -1,6 +1,6 @@
 {
   "output": "site/public/data/",
-  "written_at": "2026-12-15T18:32:07.915230+00:00",
+  "written_at": "2026-12-16T08:57:58.377021+00:00",
   "inputs": [
     {
       "path": "data/raw/abs-boundaries/STE_GEN/2026-12-08T0633Z.geojson",
@@ -72,11 +72,11 @@
     },
     {
       "path": "data/processed/enforcement-by-service.csv",
-      "sha256": "0e3d50e12bf9d792d2e200b47c57542e6cb5080ea1c1034ff4d07f270fd25168"
+      "sha256": "4d0e1871864bc46ade336969b78b62bb66faaab460542a0bf6c8781352d499b1"
     },
     {
       "path": "data/processed/provider-profile.csv",
-      "sha256": "74e01fda44085992a23c377616d7e6a30a95f218dbc5739b7759a78c8c1ce37f"
+      "sha256": "0149254119c5444c6dc34ef3960e2a13952aeff45d18ec03b8d296f9a9812a45"
     },
     {
       "path": "data/processed/provider-group-heads-msr.csv",
@@ -91,35 +91,35 @@
       "sha256": "a0f2c021342f28f9023d22ca0d2387c99e4520f47cd7412b494524fdb1d9a7bf"
     },
     {
-      "path": "data/raw/acecqa-services/2026-12-15T1439Z.csv.gz",
-      "sha256": "9baa63622e96366a9853b047445418883cfbcfd51acc9133b039935a2deafa9f"
+      "path": "data/raw/acecqa-services/2026-12-16T0855Z.csv.gz",
+      "sha256": "7e92976169303656851106d5908a9af9d22a35f2e7191024ad02ba8c6ebf0100"
     },
     {
       "path": "data/processed/enforcement-actions-all.csv",
-      "sha256": "271e8e44dc41fd0dacf23c97550ef9c425be809fbac6bd0309254fc5723000e1"
+      "sha256": "728fd0d60a2bd485653615a88e66b9421bd8b5e1e7f280b9798bd3a006f5d260"
     },
     {
       "path": "data/withheld-records.csv",
       "sha256": "ad664171bc309529175f5f35c3d6fe532cf2fb0f34f343678f7b0cf1535cb0d2"
     }
   ],
-  "services_placed": 17894,
+  "services_placed": 17900,
   "services_unplaced": {
     "QLD": 208,
     "NT": 11,
     "VIC": 62,
-    "NSW": 54,
+    "NSW": 53,
     "ACT": 5,
     "TAS": 3,
     "SA": 11,
     "WA": 37,
-    "(none)": 45
+    "(none)": 46
   },
   "duplicate_suburb_names_in_state": 142,
-  "startingblocks_linked": 14305,
+  "startingblocks_linked": 14302,
   "startingblocks_links_from": "carried forward",
-  "services_with_actions_not_placed": 92,
-  "actions_on_services_not_placed": 156,
+  "services_with_actions_not_placed": 93,
+  "actions_on_services_not_placed": 160,
   "actions_withheld": 6,
   "withheld_ids_not_in_the_data": []
 }
