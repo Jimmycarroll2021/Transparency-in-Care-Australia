@@ -2,6 +2,25 @@
 
 Newest first. One entry per decision: what, why, and what it rests on.
 
+## 2026-12-17: A printed number is not enough on its own (held for the owner)
+
+- What: `join_enforcement.number_match_refusal`. A printed service number is refused when a
+  state's register prints it for a service in another state, or when the postcode printed beside
+  it differs from the service's and neither the service name nor the provider number printed
+  agrees. A refused row is left unmatched: no service, no provider, no stub.
+- Why: five actions were on the wrong services (2026-12-15). Withholding them by hand fixed the
+  site; this fixes the cause, so the next one cannot be published.
+- A postcode must be printed for the second case. The first draft refused on any two printed
+  details that disagreed, and it caught a sixth record: a 2019 Western Australian action that
+  prints no postcode, an earlier service name and an earlier provider for a service that still
+  holds the number. That is a service that changed hands, not a wrong number, so the draft was
+  tightened. A service keeps its number and its address when it changes hands.
+- Measured on the registers of 2026-12-16: the rule changes exactly the five known records and
+  no other row of 3,616. `actions.json` is byte for byte the same. The five lines leave
+  `data/withheld-records.csv` in the same change; the five actions move from "withheld" to
+  "could not be tied" in the method page's accounting (withheld 6 to 1, not tied 335 to 340).
+- This changes what counts as a match, so it waits for the owner's "match rule ok".
+
 ## 2026-12-15: Method and corrections pages; what the source audit changed
 
 - The site had no method page and no corrections page. Both now exist at `/method` and
