@@ -2,6 +2,52 @@
 
 Newest first. One entry per decision: what, why, and what it rests on.
 
+## 2026-12-15: Method and corrections pages; what the source audit changed
+
+- The site had no method page and no corrections page. Both now exist at `/method` and
+  `/corrections`, with figures read from the site data at build time so they cannot go stale.
+- Every statement and all 2,579 actions were checked against their sources with extraction that does
+  not use the project's parsers: `research/2026-12-15-public-claims-source-audit.md`.
+- The number of services on the National Registers was wrong (18,327). It counted 109 approval
+  numbers seen only on enforcement registers; the register had 18,218. `services_total` is gone from
+  `meta.json`, replaced by two counts with one meaning each.
+- All 3,579 published actions read are now accounted for, including the ones the site does not show.
+- An action dated before a service's approval was last transferred now carries a note, because the
+  panel names today's provider. The note says "may", since the register gives only the last transfer.
+- StartingBlocks stays "the authoritative record": that is what the project told ACECQA it would say.
+- Jim set the corrections target at 48 hours. The public log never names a service.
+
+## 2026-12-15: Five actions taken off the wrong services
+
+- Found by a source audit that re-read every action without the project's parsers: three Western
+  Australian register rows (one prosecution, one cancellation, one compliance notice) were shown
+  on three unrelated Queensland services, marked "matched by approval number".
+- Two rows print a seven-digit service number, which the parser pads to eight. The third prints a
+  full number that belongs to another service. In each case the National Registers list the number
+  as a Queensland service under a different provider.
+- A second sweep compared every number match with the name, provider and postcode printed beside it.
+  It found two more inside one state: a South Australian compliance notice and a Western Australian
+  tribunal proceeding, each printed with another service's number. Nothing printed agreed.
+- All five are withheld through `data/withheld-records.csv`. A new test fails if an action from a
+  state register is ever shown on a service in another state. Another
+  fails if a number match is shown when nothing else printed agrees.
+- The matching rule itself is not changed here: refusing a number match when the states differ
+  changes what counts as a match, which needs Jim. Until then the list and the tests hold the line.
+
+## 2026-12-15: One NSW action withheld: no longer in NSW's current register file
+
+- Jim saved NSW's current 2024-25 Q3 "service enforcement action information" PDF from a browser
+  on 2026-12-15 (www.nsw.gov.au; its robots rules bar automated reading of that folder). Parsed
+  with the collector's own reader, it has 165 rows against the 166 in the copy held from
+  2026-10-29. Every other row is identical; the one gone is a compliance notice dated
+  2025-01-31 for service SE-00014723 (record e08dc774d98e333b).
+- The old education.nsw.gov.au address still serves the 166-row file (same size, date and tag),
+  but the current register page links the 165-row one, so the site follows the current file.
+- Withheld through `data/withheld-records.csv` (the corrections runbook), not by editing raw data.
+  The user's saved copy is not archived to `data/raw/`, which is written only by scripts. The
+  line comes off when NSW's register is next read in full (NEEDS_JIMMY item 2), at which point
+  the record drops out of the data itself.
+
 ## 2026-12-13: Scheduled jobs push with their own key; checks required on `main`
 
 - The owner added a write deploy key (`scheduled-jobs`) and the `JOBS_DEPLOY_KEY` secret on
@@ -20,6 +66,22 @@ Newest first. One entry per decision: what, why, and what it rests on.
   is a separate card.
 - Reversible: delete the ruleset, the `ssh-key` line in the two workflows, the deploy key and
   the secret.
+
+## 2026-12-13: A withheld name is withheld in every spelling
+
+- Found by the containment test: one centre's name was withheld as a service name, while the same
+  words with a dash standing between them stayed as its provider's trading name in
+  `provider-profile.csv` and `enforcement-by-provider.csv`. Neither table feeds the site.
+- Cause: the pipeline remembers a withheld name by a key, and the key treated the two spellings
+  as different names. The key now ignores Unicode form, apostrophe style, dashes (joined or
+  standing alone), spacing and case (`profile_providers.spelling_key`).
+- Result on the 2026-12-12 data: that one trading name is now withheld in both tables. No other
+  cell changed in any table, and the site data is unchanged. The containment test's one listed
+  exception is deleted; it now allows none.
+- Not done: teaching the person check itself to read through a lone dash. Tried on the same
+  data, it withheld 212 more service names, about 210 of them on the site, and 180 of the 212
+  were a chain's name followed by a place. That loses real information for no person protected,
+  so the rule for what looks like a person is unchanged.
 
 ## 2026-12-12: Containment test
 

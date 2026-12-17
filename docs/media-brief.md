@@ -1,0 +1,79 @@
+# Transparency in Care Australia: a one-page brief for journalists
+
+Draft for the owner to send. Figures are from the site data built on 16 December 2026 and match the
+site's own method page on that day. The live figures are at transparencyincare.org/method.
+
+## What it is
+
+transparencyincare.org shows, in one place, what Australian regulators have officially published
+about approved childcare services and providers: quality ratings and enforcement actions. Every
+action links to the public register it came from. The site adds no judgement of its own: no scores,
+no rankings, no commentary. It is non-commercial. The code is public; the data is the regulators'
+own and stays under their terms (see the last limit below).
+
+## What is on it
+
+- 17,868 of the 18,221 services on the National Registers on 15 December 2026. The other 353 have a
+  suburb that could not be placed on the map and are not shown. The map also shows 26 services that
+  an enforcement register names but the current National Registers do not.
+- 16,820 of those 17,894 mapped services have a published quality rating.
+- 2,432 published enforcement actions, of any date, on 1,507 of the 17,894 mapped services.
+- By register, in alphabetical order: Commonwealth 32, New South Wales 1,279, Queensland 13, South
+  Australia 258, Tasmania 1, Victoria 122, Western Australia 727. These numbers reflect what each
+  register publishes and for how long. They are not comparable.
+- The project's table holds 3,604 published actions in all. The 1,172 not listed on a service are accounted
+  for on the method page. Most name a provider no longer on the register, or could not be tied to
+  one service or provider.
+- Each action shows a common type name (for example "compliance notice"), its date where the
+  register gives one, and a link to the regulator's own record, which holds the exact wording.
+
+## Where it comes from
+
+- Approvals and ratings: the National Registers, published by the Australian Children's Education
+  and Care Quality Authority (ACECQA). State and territory regulatory authorities approve and rate
+  services; the Excellent rating is the exception, awarded by ACECQA. ACECQA gave written
+  permission for this specific non-commercial use; that is not an endorsement of the site.
+- Enforcement actions: the registers published by the regulators of New South Wales, Victoria,
+  Queensland, South Australia, Western Australia and Tasmania, and the Australian Government
+  Department of Education's Child Care Subsidy enforcement register.
+- 2,363 of the 2,432 actions are matched to a service by its official approval number. The other 69
+  are matched by name only (all 32 Commonwealth actions, 23 South Australian, 13 Queensland and 1
+  Western Australian), and the site labels each of those as not confirmed.
+
+## Limits you should know before quoting it
+
+- **No action listed is not evidence that a service is safe.** It means only that none was found
+  in the registers this site collects.
+- **States cannot be compared.** Regulators publish different things for different periods. A
+  register with more actions listed may simply publish more, or for longer.
+- **An action may belong to an earlier provider.** 212 of the 2,432 actions are dated before the
+  service's approval was last transferred. The site marks each one. Check who held the service at
+  the time before naming a provider.
+- **The Northern Territory and the Australian Capital Territory are not collected yet.**
+- **Some registers are older copies, and the site shows each copy's date.** New South Wales,
+  Tasmania and the Commonwealth are copies of 29 October 2026. Western Australia is a copy of
+  10 December 2026 that cannot be refreshed automatically. An action a regulator has since added is
+  missing, and one it has removed could still be listed. Always check the linked source.
+- **A compliance notice, a prosecution and a conviction are different things.** The site gives each
+  action a common type name and does not rank the types by severity.
+- **No individuals are named.** Where a service or provider name may be a person's name, as with
+  many family day care educators, the site shows "Name withheld". That covers 2,177 of the 17,894
+  mapped services. Their ratings and actions are still listed.
+- **The site is a copy, not the record, and the data is not open data.** National Registers content
+  is not openly licensed and is used under the permission above. South Australia's register is all
+  rights reserved and Western Australia's is for non-commercial use only; New South Wales and
+  Victoria publish under CC BY 4.0. Anyone reusing the data needs to check each source's terms.
+
+## Corrections and right of reply
+
+hello@transparencyincare.org, with an answer aimed for within 48 hours. Corrections made are listed
+at transparencyincare.org/corrections. The first entries, on 15 December 2026, include five actions that
+had been shown on the wrong services. They came out of a check of every listed action against the
+saved registers.
+
+## How to check anything
+
+Open a service, follow the link beside the action to the regulator's page, and compare. The method
+is at transparencyincare.org/method. The saved copies the site was built from and the project's
+decisions are in the public repository:
+github.com/Jimmycarroll2021/Transparency-in-Care-Australia.

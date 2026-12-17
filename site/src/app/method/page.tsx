@@ -1,0 +1,153 @@
+import type { Metadata } from "next";
+import { Doc, Out, Section } from "../doc";
+import { fmtDate, registerStale } from "../../lib/data";
+import { mappedServicesWithActions, meta, namesWithheld, registerCount, type RegisterCount } from "../../lib/build-data";
+import { REGISTERS } from "../../lib/registers";
+
+export const metadata: Metadata = {
+  title: "Method | Transparency in Care Australia",
+  description: "Where every rating and enforcement action on this site comes from, how each is matched to a service, and what is missing.",
+  alternates: { canonical: "/method" },
+};
+
+const n = (x: number) => x.toLocaleString("en-AU");
+
+function matchedHow(c: RegisterCount) {
+  if (c.byName === 0) return "Matched by approval number.";
+  if (c.byName === c.actions) return "Matched by name only, so not confirmed.";
+  return `${n(c.actions - c.byName)} matched by approval number, ${n(c.byName)} by name only and not confirmed.`;
+}
+
+export default function Method() {
+  const acc = meta.actions_accounting;
+  const notDrawn = meta.services_in_register - meta.services_placed_in_register;
+  const former = meta.services_placed - meta.services_placed_in_register;
+  const rows: [number, string][] = [
+    [acc.on_mapped_services, `listed on ${n(mappedServicesWithActions)} services on the map`],
+    [acc.provider_only_mapped, "name a provider, and either no service or one this site could not match to the current National Registers; the provider's services on the map give the number"],
+    [acc.provider_only_not_mapped, "name a provider that has no service on the map, most of them no longer on the National Registers; not shown"],
+    [acc.not_tied, "could not be tied to one service or provider; not shown"],
+    [acc.on_services_not_drawn, "belong to services that are not on the map; not shown"],
+    [acc.withheld, "withheld while a correction is checked; not shown"],
+  ];
+  return (
+    <Doc
+      title="Method"
+      lead={
+        <p>
+          Every rating and action here is copied from a public register, with the date it was copied. Of the {n(meta.actions_read)} published actions in this site&apos;s
+          table, {n(acc.on_mapped_services)} are listed on a service. The rest are accounted for below.
+        </p>
+      }
+    >
+      <Section id="services" title="Services and ratings come from the National Registers">
+        <p>
+          State and territory regulatory authorities approve services and rate them. The exception is the Excellent rating, which the Australian
+          Children&apos;s Education and Care Quality Authority (ACECQA) awards. ACECQA publishes approvals and ratings in the <Out href="https://www.acecqa.gov.au/resources/national-registers">National Registers</Out>. ACECQA is not a
+          regulator, and its permission to use the data is not an endorsement. The copy used here was saved on {fmtDate(meta.captured.ratings)}.
+        </p>
+        <p>
+          {n(meta.services_placed_in_register)} of the {n(meta.services_in_register)} services on the register are on the map, each at the centre of its suburb.
+          The other {n(notDrawn)} have a suburb that does not match an Australian Bureau of Statistics suburb name, so they are not drawn and search does not find
+          them.
+          {former > 0 && ` The map also shows ${n(former)} services that a regulator's enforcement register names but the current National Registers do not.`}
+        </p>
+      </Section>
+
+      <Section id="registers" title="Actions come from seven enforcement registers">
+        <p>
+          Regulators publish different things for different lengths of time, so these numbers cannot be compared. Each is the number of actions listed on mapped
+          services, whatever their date.
+        </p>
+        <ul className="divide-y divide-edge border-y border-edge">
+          {REGISTERS.map((r) => {
+            const c = registerCount(r.code);
+            const day = meta.captured.registers[r.code] ?? null;
+            return (
+              <li key={r.code} data-register={r.code} className="py-4">
+                <h3 className="font-semibold">
+                  <Out href={r.url}>{r.name}</Out>
+                </h3>
+                <p className="mt-1">
+                  {n(c.actions)} action{c.actions === 1 ? "" : "s"} on {n(c.services)} service{c.services === 1 ? "" : "s"}
+                  {c.first && c.last && `, dated ${fmtDate(c.first)} to ${fmtDate(c.last)}`}
+                  {c.undated > 0 && ` (${n(c.undated)} with no date published)`}. {matchedHow(c)}
+                </p>
+                <p className="mt-1 text-[15px] text-mist">
+                  Copy saved {fmtDate(day)}
+                  {registerStale(meta, r.code) && <span className="text-ember">, not refreshed since</span>}. {r.how}
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+        <p>The Australian Capital Territory and the Northern Territory are not collected yet.</p>
+      </Section>
+
+      <Section id="matching" title="An action is matched by approval number where one is printed">
+        <p>
+          If the register prints a service approval number, that number decides the match. A number printed short is filled out with leading zeros. If it prints
+          no number, the action is matched by name only when exactly one service fits. Those matches are marked &quot;matched by name only&quot; and are not
+          confirmed.
+        </p>
+        <p>If no service fits, or more than one could, the action is not listed on any service.</p>
+        <p>
+          A number can point to the wrong service. On 15 December 2026 a check of every listed action found five that did. For two, this site had filled out a
+          number printed short. For three, the register printed another service&apos;s number. All five were withheld. The site can no longer be published with a
+          state&apos;s action on a service in another state, or with a number match where the name, provider and postcode printed beside it all disagree.
+        </p>
+        <p>
+          A service can change hands. Where an action is dated before the approval was last transferred, the record says that it may
+          have been issued to an earlier provider.
+        </p>
+      </Section>
+
+      <Section id="accounting" title={`Where the ${n(meta.actions_read)} actions went`}>
+        <p>
+          Each action in the table is counted once. A line printed twice, with the same service, date, type and reason, counts as one. Four older entries on the
+          Tasmanian page name a provider but print no service number. They are not in the table yet.
+        </p>
+        <dl className="divide-y divide-edge border-y border-edge">
+          {rows
+            .filter(([count]) => count > 0)
+            .map(([count, text]) => (
+              <div key={text} className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-3 py-2.5">
+                <dt className="text-right font-semibold tabular-nums">{n(count)}</dt>
+                <dd>{text}</dd>
+              </div>
+            ))}
+        </dl>
+      </Section>
+
+      <Section id="reading" title="What the counts and colours mean">
+        <p>
+          The map colours a service when an action was issued in the 24 months from {fmtDate(meta.window?.start ?? null)} to {fmtDate(meta.window?.end ?? null)}.
+          The date is the issue date, or the date of effect in the Australian Government register. Older and undated actions are listed on the service&apos;s record but not counted.
+        </p>
+        <p>
+          Each action carries a common type name, so that registers with different wording can be read together. The regulator&apos;s record, linked beside it, has
+          the exact wording. A compliance notice, a prosecution and a conviction are different things.
+        </p>
+        <p className="border-l-2 border-ember pl-4 text-chalk">
+          No action listed is not evidence that a service is safe. It means only that none was found in the registers collected here.
+        </p>
+      </Section>
+
+      <Section id="names" title="No individual is named">
+        <p>
+          Some services and providers trade under a person&apos;s own name. Where a name may be a person&apos;s, the site shows &quot;Name withheld&quot; and keeps the
+          approval number, rating and actions. That applies to {n(namesWithheld)} of the {n(meta.services_placed)} services on the map. Street addresses are never
+          shown.
+        </p>
+      </Section>
+
+      <Section id="check" title="Check it yourself">
+        <p>
+          Open a service, follow &quot;Primary record&quot; beside the action, and compare. The code, the saved register copies and the reasons for each decision are in
+          the <Out href="https://github.com/Jimmycarroll2021/Transparency-in-Care-Australia">public repository</Out>. The regulator&apos;s register is always the
+          record; this site is a copy. If the two differ, <Out href="/corrections">tell us</Out>.
+        </p>
+      </Section>
+    </Doc>
+  );
+}
