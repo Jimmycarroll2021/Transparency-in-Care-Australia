@@ -84,6 +84,7 @@ from __future__ import annotations
 import argparse
 import calendar
 import csv
+import difflib
 import json
 import re
 from collections import Counter, defaultdict
@@ -673,6 +674,43 @@ def pin_service(row: dict, spine: Spine, pr: str, state: str | None) -> tuple[di
     return None, "; service not pinned: no service of this provider has the printed name"
 
 
+def _names_alike(a: str, b: str) -> bool:
+    a, b = a.lower().strip(), b.lower().strip()
+    return a in b or b in a or difflib.SequenceMatcher(None, a, b).ratio() > 0.6
+
+
+def number_match_refusal(out: dict, service: dict, spine: Spine, jurisdiction: str) -> str | None:
+    """Why a printed service number is not accepted as a match, or None when it is.
+
+    Owner rule (2026-12-15). A register can print another service's number, and a number printed
+    one digit short is padded here to a number that belongs to someone else. So a number is
+    refused when a state's register prints it for a service in another state, or when the
+    postcode printed beside it differs from the service's and neither the service name nor the
+    provider number printed agrees either (at least one of the two must be printed).
+
+    A postcode must be printed for the second test. A service keeps its number and its address
+    when it changes hands, so an old action can rightly carry an earlier name and provider; with
+    no postcode there is nothing to tell that case from a wrong number, and the match stands.
+
+    A refused row is left unmatched: it is shown on no service and no provider."""
+    state = (service.get("State") or "").strip().upper()
+    if jurisdiction in STATES and state and state != jurisdiction:
+        return (
+            f"the {jurisdiction} register printed it and the service is in another state ({state})"
+        )
+    printed, held = (out.get("postcode") or "").strip(), (service.get("Postcode") or "").strip()
+    if not printed or not held or printed.zfill(4) == held.zfill(4):
+        return None
+    others: list[bool] = []
+    if out.get("service_name") and (service.get("ServiceName") or "").strip():
+        others.append(_names_alike(out["service_name"], service["ServiceName"]))
+    if out.get("provider_approval_number") and spine.service_pr(service):
+        others.append(out["provider_approval_number"] == spine.service_pr(service))
+    if others and not any(others):
+        return "nothing else printed beside it (name, provider, postcode) agrees with the service"
+    return None
+
+
 def attach_service(out: dict, service: dict, spine: Spine) -> None:
     pr = spine.service_pr(service)
     profile = spine.profile_for(pr)
@@ -743,7 +781,11 @@ def join_actions(
         if se:
             service = spine.services.get(se)
             profile = spine.profile_for(pr)
-            if service is not None:
+            refusal = number_match_refusal(out, service, spine, jurisdiction) if service else None
+            if refusal:
+                out["join_note"] = f"service key {se} not accepted: {refusal}"
+                out["_number_refused"] = True
+            elif service is not None:
                 out.update(join_key_kind="service", match_confidence=CONFIDENCE_EXACT)
                 attach_service(out, service, spine)
                 spine_pr = out["acecqa_provider_approval_number"]
@@ -956,6 +998,8 @@ def add_unlisted_stage(joined: list[dict], spine: Spine, snapshot: date | None) 
         if row["match_confidence"] != CONFIDENCE_NONE:
             row["spine_status"] = SPINE_CURRENT
             continue
+        if row.get("_number_refused"):
+            continue  # shown on no service and no provider, so no stub either
         se, pr = row["service_approval_number"], row["provider_approval_number"]
         if se and se not in spine.services:
             kind, key, label = KIND_SERVICE_UNLISTED, se, "service"
