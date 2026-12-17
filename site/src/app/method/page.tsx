@@ -86,15 +86,20 @@ export default function Method() {
 
       <Section id="matching" title="An action is matched by approval number where one is printed">
         <p>
-          If the register prints a service approval number, that number decides the match. A number printed short is filled out with leading zeros. If it prints
-          no number, the action is matched by name only when exactly one service fits. Those matches are marked &quot;matched by name only&quot; and are not
-          confirmed.
+          If the register prints a service approval number, the action is matched by that number. A number printed short is filled out with leading zeros. If it
+          prints no number, the action is matched by name only when exactly one service fits. Those matches are marked &quot;matched by name only&quot; and are
+          not confirmed.
+        </p>
+        <p>
+          A printed number is not accepted in two cases: when a state&apos;s register prints it for a service in another state, and when the postcode printed
+          beside it differs from the service&apos;s and nothing else printed agrees: at least one of the service name and the provider number must be printed,
+          and neither matches (a name counts as matching when it is the same or closely alike). Those actions are not listed on any service or provider.
         </p>
         <p>If no service fits, or more than one could, the action is not listed on any service.</p>
         <p>
           A number can point to the wrong service. On 15 December 2026 a check of every listed action found five that did. For two, this site had filled out a
-          number printed short. For three, the register printed another service&apos;s number. All five were withheld. The site can no longer be published with a
-          state&apos;s action on a service in another state, or with a number match where the name, provider and postcode printed beside it all disagree.
+          number printed short. For three, the register printed another service&apos;s number. All five were taken off the site. The two cases above were added
+          because of them.
         </p>
         <p>
           A service can change hands. Where an action is dated before the approval was last transferred, the record says that it may
