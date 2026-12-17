@@ -1,7 +1,7 @@
 {
   "output": "data/processed/enforcement-actions-all.csv",
-  "written_at": "2026-12-17T06:57:37.061843+00:00",
-  "rows": 3616,
+  "written_at": "2026-12-17T07:11:39.625170+00:00",
+  "rows": 3619,
   "schema": "data/schemas/enforcement-action.schema.json",
   "raw_inputs": [
     "data/processed/acecqa-services-latest.csv",
@@ -57,7 +57,7 @@
     "data/raw/sa-enforcement/2026-12-15T1509Z-historical-compliance-action-2022-23.html",
     "data/raw/sa-enforcement/2026-12-10T2244Z-copyright-disclaimer.html",
     "data/raw/sa-enforcement/2026-12-10T2244Z-historical-index.html",
-    "data/raw/tas-enforcement/2026-10-29T0819Z.html",
+    "data/raw/tas-enforcement/2026-12-17T0710Z.html",
     "data/raw/vecra-enforcement/2026-12-09T1809Z-january-march-2026.html",
     "data/raw/vecra-enforcement/2026-12-09T1809Z-april-may-2026.html",
     "data/raw/vecra-enforcement/2026-12-09T1809Z-june-2026.html",
@@ -69,6 +69,7 @@
     "data/raw/vecra-enforcement/2026-12-15T1508Z-index.html",
     "data/raw/wa-enforcement/2026-12-10T0322Z.html",
     "data/processed/enforcement-actions-all.csv",
+    "data/raw/tas-enforcement/2026-10-29T0819Z.html",
     "data/raw/acecqa-services/2026-12-15T1439Z.csv.gz",
     "data/raw/acecqa-services/2026-12-15T1439Z.csv.gz.meta.json",
     "data/raw/acecqa-providers/2026-12-15T1439Z.csv.gz",

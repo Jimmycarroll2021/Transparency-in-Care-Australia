@@ -2,6 +2,18 @@
 
 Newest first. One entry per decision: what, why, and what it rests on.
 
+## 2026-12-17: Tasmanian register read again
+
+- The Tasmanian page answered 200 to the collector on 2026-12-17 (robots.txt read first, as
+  always). The copy of 2026-10-29 held one action; this one holds four, so three actions the
+  regulator has published since are added: two emergency action notices (2026-02-18 and
+  2026-03-30) and one compliance notice (2025-05-19), each on a Tasmanian service by its printed
+  approval number.
+- Run by hand from the owner's machine with the ordinary collector. No rule or parser changed.
+- The older entries on that page that name a provider and print no service number are still not
+  in the table; the method page says so.
+- `docs/media-brief.md` keeps its figures of 16 December and says they are of that date.
+
 ## 2026-12-15: Method and corrections pages; what the source audit changed
 
 - The site had no method page and no corrections page. Both now exist at `/method` and
