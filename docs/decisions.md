@@ -15,6 +15,36 @@ Newest first. One entry per decision: what, why, and what it rests on.
 - The owner's "yes to email in the repo" (2026-12-17) was not acted on: it can be read as
   "remove it" or "it can stay", removal means rewriting all public history, and the address is
   also the author of 172 commits. Put to the owner as one choice in `NEEDS_JIMMY.md`.
+## 2026-12-17: Tasmanian register read again
+
+- The Tasmanian page answered 200 to the collector on 2026-12-17 (robots.txt read first, as
+  always). The copy of 2026-10-29 held one action; this one holds four, so three actions the
+  regulator has published since are added: two emergency action notices (2026-02-18 and
+  2026-03-30) and one compliance notice (2025-05-19), each on a Tasmanian service by its printed
+  approval number.
+- Run by hand from the owner's machine with the ordinary collector. No rule or parser changed.
+- The older entries on that page that name a provider and print no service number are still not
+  in the table; the method page says so.
+- `docs/media-brief.md` keeps its figures of 16 December and says they are of that date.
+## 2026-12-17: A printed number is not enough on its own
+
+- What: `join_enforcement.number_match_refusal`. A printed service number is refused when a
+  state's register prints it for a service in another state, or when the postcode printed beside
+  it differs from the service's and neither the service name nor the provider number printed
+  agrees. A refused row is left unmatched: no service, no provider, no stub.
+- Why: five actions were on the wrong services (2026-12-15). Withholding them by hand fixed the
+  site; this fixes the cause, so the next one cannot be published.
+- A postcode must be printed for the second case. The first draft refused on any two printed
+  details that disagreed, and it caught a sixth record: a 2019 Western Australian action that
+  prints no postcode, an earlier service name and an earlier provider for a service that still
+  holds the number. That is a service that changed hands, not a wrong number, so the draft was
+  tightened. A service keeps its number and its address when it changes hands.
+- Measured on the registers of 2026-12-16: the rule changes exactly the five known records and
+  no other row of 3,616. `actions.json` is byte for byte the same. The five lines leave
+  `data/withheld-records.csv` in the same change; the five actions move from "withheld" to
+  "could not be tied" in the method page's accounting (withheld 6 to 1, not tied 335 to 340).
+- This changes what counts as a match. The owner approved it ("match rule ok") and merged it
+  (#41) on 2026-12-17.
 
 ## 2026-12-15: Method and corrections pages; what the source audit changed
 

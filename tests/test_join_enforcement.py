@@ -42,7 +42,7 @@ def prof(pr, legal, count, withheld="false", form="company", states="QLD"):
 
 def act(
     rid="r1",
-    jur="NSW",
+    jur="QLD",
     se="",
     pr="",
     name="",
@@ -290,18 +290,19 @@ def test_provider_rollup_keeps_types_apart_and_counts_levels(spine):
 def test_report_counts_and_excludes_withheld_from_top(spine):
     actions = [
         act(rid="a", se="SE-00000001"),
-        act(rid="b", se="SE-00000006"),  # provider PR-00000003 is name-withheld
-        act(rid="c", se="SE-00000006", when="2026-03-03"),
+        act(rid="b", jur="NSW", se="SE-00000006"),  # provider PR-00000003 is name-withheld
+        act(rid="c", jur="NSW", se="SE-00000006", when="2026-03-03"),
         act(rid="d", jur="QLD", name="Nope"),
-        act(rid="e", se="SE-09999999"),
+        act(rid="e", jur="NSW", se="SE-09999999"),
     ]
     joined = je.join_actions(actions, spine)
     service_rows, provider_rows = je.aggregate(joined, spine, TYPES, WINDOW, cth_present=False)
     report = je.build_report(joined, service_rows, provider_rows, TYPES, WINDOW, [], [])
     nsw = report["per_jurisdiction"]["NSW"]
-    assert (nsw["rows_in"], nsw["joined_exact_key"], nsw["unmatched"]) == (4, 3, 1)
+    assert (nsw["rows_in"], nsw["joined_exact_key"], nsw["unmatched"]) == (3, 2, 1)
     assert nsw["unmatched_examples"] == [{"record_id": "e", "action_type": "compliance_notice"}]
-    assert report["per_jurisdiction"]["QLD"]["unmatched"] == 1
+    qld = report["per_jurisdiction"]["QLD"]
+    assert (qld["rows_in"], qld["joined_exact_key"], qld["unmatched"]) == (2, 1, 1)
     assert report["overall"]["match_rate"] == 0.6
     top = report["top_20_providers_by_actions_last_24_months"]
     assert [t["provider_approval_number"] for t in top] == ["PR-00000001"]
@@ -582,6 +583,7 @@ def test_stub_from_service_key_uses_only_printed_values(spine):
     joined, stubs = stage(
         [
             act(
+                jur="NSW",
                 se="SE-09999999",
                 pr="PR-09999999",
                 name="Old Bluegum Kids",
@@ -759,8 +761,8 @@ def test_live_denominators_unchanged_and_stubs_reported_separately(spine):
 def test_report_residual_breakdown_sums_to_unmatched(spine):
     actions = [
         act(rid="a", se="SE-00000001"),
-        act(rid="b", se="SE-09999999"),
-        act(rid="c", pr="PR-09999998", pname="Gone Pty Ltd"),
+        act(rid="b", jur="NSW", se="SE-09999999"),
+        act(rid="c", jur="NSW", pr="PR-09999998", pname="Gone Pty Ltd"),
         act(rid="d", jur="NSW", name="No Key Here"),
         act(rid="e", jur="QLD", name="Nowhere Kids"),
         act(rid="f", jur="QLD", notes="subject is an individual; name withheld"),
@@ -1009,3 +1011,60 @@ def test_prose_rule_note_does_not_mark_the_provider_name_as_withheld():
     assert not je.name_withheld_row({"notes": f"location not printed; {PROSE_WITHHELD_NOTE}"})
     assert je.name_withheld_row({"notes": f"x | {PROSE_WITHHELD_NOTE} | provider name withheld"})
     assert je.name_withheld_row({"notes": FREE_TEXT_WITHHELD_NOTE})
+
+
+# A printed number is not enough on its own (owner rule, proposed 2026-12-15): five actions were
+# shown on the wrong services because a register printed, or this project padded, a number that
+# belongs to another service.
+
+
+def test_a_state_register_number_for_a_service_in_another_state_is_refused(spine):
+    (row,) = je.join_actions([act(jur="WA", se="SE-00000001")], spine)
+    assert row["match_confidence"] == "unmatched"
+    assert row["acecqa_service_approval_number"] is None
+    assert "another state" in row["join_note"]
+
+
+def test_a_number_is_refused_when_name_provider_and_postcode_all_disagree(spine):
+    (row,) = je.join_actions(
+        [act(jur="QLD", se="SE-00000001", pr="PR-00000002", name="Harbour Kindy", postcode="4870")],
+        spine,
+    )
+    assert row["match_confidence"] == "unmatched"
+    assert row["acecqa_service_approval_number"] is None
+    assert row["acecqa_provider_approval_number"] is None
+    assert "nothing else printed" in row["join_note"]
+
+
+def test_a_number_is_kept_when_one_printed_detail_agrees(spine):
+    (row,) = je.join_actions(
+        [act(jur="QLD", se="SE-00000001", pr="PR-00000002", name="Little Gems", postcode="4870")],
+        spine,
+    )
+    assert row["match_confidence"] == "exact_key"
+    assert row["acecqa_service_approval_number"] == "SE-00000001"
+
+
+def test_a_number_is_kept_when_only_one_detail_is_printed(spine):
+    (row,) = je.join_actions([act(jur="QLD", se="SE-00000001", postcode="4870")], spine)
+    assert row["match_confidence"] == "exact_key"
+
+
+def test_a_commonwealth_row_is_not_refused_for_its_state(spine):
+    (row,) = je.join_actions([act(jur="CTH", se="SE-00000001")], spine)
+    assert row["match_confidence"] == "exact_key"
+
+
+def test_a_number_is_kept_when_no_postcode_is_printed(spine):
+    # A service keeps its number when it changes hands, so an old action can carry an earlier
+    # name and provider. Without a postcode that cannot be told from a wrong number.
+    (row,) = je.join_actions(
+        [act(jur="QLD", se="SE-00000001", pr="PR-00000002", name="Harbour Kindy")], spine
+    )
+    assert row["match_confidence"] == "exact_key"
+
+
+def test_a_refused_number_gets_no_stub(spine):
+    rows = je.join_actions([act(jur="WA", se="SE-00000001", pr="PR-09999999")], spine)
+    assert je.add_unlisted_stage(rows, spine, END) == []
+    assert rows[0]["match_confidence"] == "unmatched"
