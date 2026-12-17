@@ -1,6 +1,6 @@
 {
   "output": "data/processed/enforcement-actions-all.csv",
-  "written_at": "2026-12-16T08:57:34.218815+00:00",
+  "written_at": "2026-12-17T06:35:13.921879+00:00",
   "rows": 3616,
   "schema": "data/schemas/enforcement-action.schema.json",
   "raw_inputs": [
