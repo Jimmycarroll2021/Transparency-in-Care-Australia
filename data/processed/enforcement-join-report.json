@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-17T06:57:41.910352+00:00",
+  "generated_at": "2026-12-17T07:11:41.522951+00:00",
   "window": {
     "months": 24,
     "start": "2024-12-16",
@@ -69,7 +69,7 @@
     "data/raw/sa-enforcement/2026-12-15T1509Z-historical-compliance-action-2022-23.html",
     "data/raw/sa-enforcement/2026-12-10T2244Z-copyright-disclaimer.html",
     "data/raw/sa-enforcement/2026-12-10T2244Z-historical-index.html",
-    "data/raw/tas-enforcement/2026-10-29T0819Z.html",
+    "data/raw/tas-enforcement/2026-12-17T0710Z.html",
     "data/raw/vecra-enforcement/2026-12-09T1809Z-january-march-2026.html",
     "data/raw/vecra-enforcement/2026-12-09T1809Z-april-may-2026.html",
     "data/raw/vecra-enforcement/2026-12-09T1809Z-june-2026.html",
@@ -81,6 +81,7 @@
     "data/raw/vecra-enforcement/2026-12-15T1508Z-index.html",
     "data/raw/wa-enforcement/2026-12-10T0322Z.html",
     "data/processed/enforcement-actions-all.csv",
+    "data/raw/tas-enforcement/2026-10-29T0819Z.html",
     "data/raw/acecqa-services/2026-12-15T1439Z.csv.gz",
     "data/raw/acecqa-services/2026-12-15T1439Z.csv.gz.meta.json",
     "data/raw/acecqa-providers/2026-12-15T1439Z.csv.gz",
@@ -171,9 +172,9 @@
     "others": "SA, WA, TAS, NT, ACT not yet collected"
   },
   "overall": {
-    "rows_in": 3616,
-    "joined": 3281,
-    "joined_live_spine": 2712,
+    "rows_in": 3619,
+    "joined": 3284,
+    "joined_live_spine": 2715,
     "joined_by_unlisted_key": 569,
     "unlisted_service_keys": 110,
     "unlisted_provider_keys": 414,
@@ -186,7 +187,7 @@
       "other": 1
     },
     "match_rate": 0.9074,
-    "match_rate_live_spine_only": 0.75,
+    "match_rate_live_spine_only": 0.7502,
     "match_rate_note": "match_rate counts a row as joined when it joins to the live ACECQA spine or to an unlisted stub by printed key; match_rate_live_spine_only counts the live spine alone. The aim is that every row is joined by key, joined by unique name, or explicitly explained in unmatched_residual, not a 100 per cent match rate."
   },
   "unlisted_spine": {
@@ -488,9 +489,9 @@
       "match_rate_live_spine_only": 0.8286
     },
     "TAS": {
-      "rows_in": 1,
-      "joined_exact_key": 1,
-      "joined_exact_key_service": 1,
+      "rows_in": 4,
+      "joined_exact_key": 4,
+      "joined_exact_key_service": 4,
       "joined_exact_key_provider": 0,
       "joined_by_name": 0,
       "joined_by_name_and_suburb": 0,
@@ -629,13 +630,13 @@
     }
   },
   "services_with_action_last_24_months": {
-    "count": 1304,
+    "count": 1306,
     "denominator_services": 18226,
     "note": "counts actions of any type that were joined to the service; only states whose registers are collected can contribute"
   },
   "providers_with_action_last_24_months": {
-    "count": 846,
-    "of_which_name_not_withheld": 715,
+    "count": 848,
+    "of_which_name_not_withheld": 716,
     "denominator_providers": 10032
   },
   "top_20_providers_by_actions_last_24_months": [
@@ -1349,7 +1350,7 @@
     "data/processed/enforcement-by-service.csv",
     "data/processed/enforcement-by-provider.csv"
   ],
-  "joined_before_unlisted_stage": 2712,
+  "joined_before_unlisted_stage": 2715,
   "unrestored_withheld_service_names": 0,
   "abn_entity_rows_not_matched_business_names_not_restorable": 10
 }
