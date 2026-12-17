@@ -25,6 +25,7 @@ from __future__ import annotations
 import csv
 import json
 import re
+import unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -688,6 +689,17 @@ class AcecqaNameContext:
         return names
 
 
+_SPELLING_APOSTROPHES = str.maketrans({"\u2018": "'", "\u2019": "'", "\u02bc": "'", "`": "'"})
+_SPELLING_DASHES = re.compile("[-\u2010\u2011\u2012\u2013\u2014\u2212]")
+
+
+def spelling_key(name: str) -> str:
+    """One key for every spelling of a printed name: Unicode form, apostrophe style, dashes
+    (joined or standing alone), spacing and case do not make it a different name."""
+    text = unicodedata.normalize("NFKC", name).translate(_SPELLING_APOSTROPHES)
+    return " ".join(_SPELLING_DASHES.sub(" ", text).split()).casefold()
+
+
 def acecqa_name_context(
     path: Path | None = None, abr_types: dict | None = None, services_path: Path | None = None
 ):
@@ -716,7 +728,7 @@ def acecqa_name_context(
             name = (svc.get("ServiceName") or "").strip()
             pr = svc.get("provider_approval_number") or ""
             if name and pr in ctx.withheld and ctx.own_names(pr).found_in(name):
-                flagged.add(" ".join(name.casefold().split()))
+                flagged.add(spelling_key(name))
     ctx.flagged = frozenset(flagged)
     return ctx
 

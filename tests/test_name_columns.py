@@ -845,3 +845,45 @@ def test_whole_word_and_hyphen_spacing_in_the_free_text_scan(ctx):
     assert out[0]["reason"] is None
     assert out[1]["reason"] == "Visit to Ann-Marie Sample Kindygarten."
     assert counts == {"reason": 1}
+
+
+@pytest.mark.parametrize(
+    "later",
+    [
+        "Sample - Kids Club",
+        "Sample – Kids Club",
+        "Sample-Kids Club",
+        "SAMPLE  KIDS CLUB",
+        "Sample Kid’s Club",
+    ],
+)
+def test_a_withheld_name_is_withheld_in_another_spelling(ctx, later):
+    # Found by the containment test: a service name was withheld, and the same name printed
+    # with a dash between its words was kept as its provider's trading name.
+    ctx.withheld["PR-00000009"] = "Jane Sample"
+    first_name = "Sample Kid's Club" if "’" in later else "Sample Kids Club"
+    first = [{"provider_approval_number": "PR-00000009", "service_name": first_name}]
+    common.withhold_person_named_names("a", first, ["provider_approval_number", "service_name"])
+    # No provider number on the later row, so only the remembered name can withhold it.
+    out, _, counts = common.withhold_person_named_names(
+        "b", [{"trading_name": later.replace("Sample", "SAMPLE")}], ["trading_name"]
+    )
+    assert out[0]["trading_name"] is None and counts == {"trading_name": 1}
+    kept, _, counts = common.withhold_person_named_names(
+        "c", [{"trading_name": "Riverside - Kids Club"}], ["trading_name"]
+    )
+    assert kept[0]["trading_name"] == "Riverside - Kids Club" and not counts
+
+
+def test_free_text_scan_finds_a_withheld_name_in_either_apostrophe_style(ctx):
+    # Review of the spelling key: the remembered name has a plain apostrophe, so free text
+    # printed with a curly one (or the other way round) must still match.
+    common.note_withheld_name("Sample Kid’s Club")
+    rows = [
+        {"reason": "Visit to Sample Kid’s Club.", "notes": None},
+        {"reason": "Visit to Sample Kid's Club.", "notes": None},
+        {"reason": "Visit to Riverside Kid’s Club.", "notes": None},
+    ]
+    out, _, counts = common.withhold_person_named_names("z", rows, ["reason", "notes"])
+    assert out[0]["reason"] is None and out[1]["reason"] is None
+    assert out[2]["reason"] is not None and counts == {"reason": 2}

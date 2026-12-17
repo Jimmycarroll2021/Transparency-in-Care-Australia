@@ -1,7 +1,7 @@
 {
   "output": "data/processed/vecra-enforcement-actions.csv",
-  "written_at": "2026-12-12T10:08:11.614816+00:00",
-  "rows": 142,
+  "written_at": "2026-12-16T08:56:56.103146+00:00",
+  "rows": 167,
   "schema": "data/schemas/enforcement-action.schema.json",
   "raw_inputs": [
     "data/raw/vecra-enforcement/2026-12-09T1809Z-january-march-2026.html",
@@ -10,14 +10,15 @@
     "data/raw/vecra-enforcement/2026-12-09T1809Z-july-2026.html",
     "data/raw/vecra-enforcement/2026-12-09T1809Z-august-2026.html",
     "data/raw/vecra-enforcement/2026-12-09T1809Z-september-2026.html",
+    "data/raw/vecra-enforcement/2026-12-15T1508Z-october-2026.html",
     "data/raw/vecra-enforcement/2026-12-09T1809Z-summary-table.html",
-    "data/raw/vecra-enforcement/2026-12-09T1809Z-index.html"
+    "data/raw/vecra-enforcement/2026-12-15T1508Z-index.html"
   ],
   "notes": "VECRA published enforcement actions under the National Law, parsed from monthly HTML pages. Latest snapshot of each page. CC BY 4.0, (c) State Government of Victoria. Historical years 2020 to 2025 are PDF/Word files disallowed by robots.txt and are not included. legal_references is a JSON array.",
   "names_withheld": {
     "rule": "trading, service and business names withheld when they may name an individual, and free text repeating a withheld name (scrapers.common.withhold_person_named_names)",
     "counts": {
-      "service_name": 19
+      "service_name": 22
     }
   }
 }

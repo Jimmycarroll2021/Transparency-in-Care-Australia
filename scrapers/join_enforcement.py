@@ -252,7 +252,7 @@ COVERAGE = {
     "VIC": "VIC register: Jan 2026 onward (HTML only, archive not collected)",
     "QLD": "QLD register: 2017 onward (register, discretionary removal, no keys)",
     "CTH": "CTH register: rolling 12 months plus past registers",
-    "SA": "SA register: current compliance action (HTML, per-service sections)",
+    "SA": "SA register: the current page and the pages for earlier years, from 2013",
     "TAS": "TAS register: published enforcement actions under National Law",
     "WA": "WA register: 2013 onward (live ECRU register, finalised actions)",
 }

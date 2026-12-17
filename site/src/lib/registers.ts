@@ -1,0 +1,45 @@
+/** The enforcement registers the site collects: where each one is, and how its copy is made. */
+export const REGISTERS: { code: string; name: string; url: string; how: string }[] = [
+  {
+    code: "CTH",
+    name: "Australian Government, Child Care Subsidy enforcement action register",
+    url: "https://www.education.gov.au/early-childhood/providers/compliance-and-enforcement/enforcement-action-register",
+    how: "Saved by hand from a browser, because the website refuses this project's reader. It prints no service approval number, so every match is by name.",
+  },
+  {
+    code: "NSW",
+    name: "New South Wales",
+    url: "https://www.nsw.gov.au/departments-and-agencies/early-learning-commission/how-we-monitor-sector/compliance-oversight/enforcement-actions-register",
+    how: "Published as quarterly PDF files. The website asks automated readers to stay out of the folder that holds them. This project honours that, so the copy is not refreshed automatically.",
+  },
+  {
+    code: "QLD",
+    name: "Queensland",
+    url: "https://earlychildhood.qld.gov.au/regulation/compliance-and-enforcement/register-published-enforcement-actions",
+    how: "Read every week. It prints no approval number, so every match is by name.",
+  },
+  {
+    code: "SA",
+    name: "South Australia",
+    url: "https://www.esb.sa.gov.au/early-childhood/compliance-and-enforcement/current-compliance-action",
+    how: "Read every week: the current page and the pages for earlier years.",
+  },
+  {
+    code: "TAS",
+    name: "Tasmania",
+    url: "https://educationandcare.tas.gov.au/families-and-communities/published-enforcement-actions-under-the-national-law/",
+    how: "The website has at times refused this project's reader, so this copy can fall behind.",
+  },
+  {
+    code: "VIC",
+    name: "Victoria",
+    url: "https://www.vecra.vic.gov.au/enforcement-action",
+    how: "Read every week, from January 2026 onward. Victoria's archive of earlier actions is not collected.",
+  },
+  {
+    code: "WA",
+    name: "Western Australia",
+    url: "https://www.wa.gov.au/government/document-collections/education-and-care-regulatory-unit-enforcement-actions",
+    how: "The register is a search form on an outside host that asks automated readers to stay out. This project honours that, so the copy is not refreshed automatically.",
+  },
+];
