@@ -1,6 +1,6 @@
 {
   "output": "data/processed/cth-ccs-enforcement-actions.csv",
-  "written_at": "2026-12-17T09:21:14.543588+00:00",
+  "written_at": "2026-12-17T18:51:07.674616+00:00",
   "rows": 236,
   "schema": "data/schemas/enforcement-action.schema.json",
   "raw_inputs": [
