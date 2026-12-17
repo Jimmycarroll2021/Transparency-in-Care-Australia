@@ -3,11 +3,11 @@
 The one status file. Updated with every change. Owner decisions live in `NEEDS_JIMMY.md`.
 
 ## Status (2026-12-17)
-- Live: transparencyincare.org, last release 2026-12-15 from `main` (#40); ratings 2026-12-16 (daily job); site, method and corrections pages answering.
-- Gates: tests, lint, ledger, hook tests, site type check, build and browser check pass on `main`. The checks are advisory until #36 is merged and the rule is switched on.
-- Merged: #40 method and corrections pages, audit fixes; #39 five wrong-service actions withheld; #38 one NSW action withheld; #35 journalist brief.
-- Waiting on Jim: see `NEEDS_JIMMY.md` (6 items; the rule for number matches is first; "merge 36" is fifth).
-- Next: #36, then the rule on `main`; the number-match rule (held for Jim); site gate in the scheduled jobs; Tasmania's newer actions.
+- Live: transparencyincare.org, last release 2026-12-17 from `main` (#43); ratings 2026-12-17 (daily job); site, method and corrections pages answering.
+- Gates: `main` refuses any change unless the `checks` and `site` jobs pass (ruleset on 2026-12-17). The scheduled jobs publish with their own key and now build and browser-check the site first (#42).
+- Merged: #41 number-match rule; #43 Tasmania, three newer actions; #42 site gate in the jobs; #36 jobs publish with their key.
+- Waiting on Jim: see `NEEDS_JIMMY.md` (5 items; the Gmail address in the public repo is first).
+- Next: the name rule withholds one organisation's text on a Tasmanian row; the Commonwealth 10-row proposal; refresh the journalist brief's figures on the day it is sent.
 
 ## Register freshness (from `site/public/data/meta.json`, ratings captured 2026-12-16)
 | Register | Last captured | State |
@@ -18,14 +18,16 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 | SA | 2026-12-15 | Refreshes weekly |
 | WA | 2026-12-10 | Frozen: data host disallows automated reading |
 | NSW | 2026-10-29 | Frozen: robots.txt disallows the PDFs; the one action NSW removed is withheld |
-| TAS | 2026-10-29 | Frozen: site answered 403 to the collector; the live page lists newer actions |
+| TAS | 2026-12-17 | Read by hand 2026-12-17; the weekly job shows whether it can read it |
 | CTH | 2026-10-29 | Manual browser save, about monthly; overdue |
 | ACT | not collected | Regulator publishes a register |
 | NT | not collected | NT points readers to Starting Blocks |
 
 ## Track 1: Trust and site (now). Gate: zero harm
 - [ ] Rehearse the rollback once (Jim, on a harmless deployment).
-- [ ] Site gate in the two scheduled jobs; pin the browser tool version.
+- [x] Site gate in the two scheduled jobs; browser tool pinned (#42).
+- [x] A printed number is not enough on its own: the cause of the five wrong-service actions (#41).
+- [ ] Name rule: one Tasmanian row's provider text is withheld although the provider is an organisation (over-cautious; the site shows the action correctly).
 - [x] Containment test: withheld person names never appear in committed tables or published site data (#33).
 - [x] Name rule: a withheld name is withheld in every spelling (#34).
 - [ ] Preview audit on every site PR: phone and desktop screenshots, 5-line summary for Jim.
@@ -48,9 +50,10 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - [ ] "Why the regulator acted" text and section of law, where a register prints them.
 
 ## Blocked
-- NSW, WA, TAS refresh: owner decision (`NEEDS_JIMMY.md` item 2).
+- NSW and WA refresh: owner decision (`NEEDS_JIMMY.md` item 2).
 
 ## Log
+- 2026-12-17: #36 merged. Daily job run by hand: it published with its key and the checks started on its commit. Ruleset switched on; job run again and it published through the rule. #41, #42, #43 opened, each passed by an independent reviewer, then merged on Jim's word and confirmed live.
 - 2026-12-17: #39 and #40 merged 2026-12-15 and confirmed live; daily job green on the 16th and 17th. #36 brought up to date with `main`.
 - 2026-12-15: Method and corrections pages built; register total, Tasmanian date, earlier-provider note and the journalist brief corrected after the source audit. Corrections target 48 hours.
 - 2026-12-15: Source audit: five actions (four WA, one SA) were on the wrong services; withheld, with tests for a wrong state and for a number that nothing else printed supports. #35 merged.

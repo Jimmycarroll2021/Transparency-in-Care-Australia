@@ -2,6 +2,19 @@
 
 Newest first. One entry per decision: what, why, and what it rests on.
 
+## 2026-12-17: Checks required on `main`
+
+- #36 merged on the owner's word. The daily job was run by hand with a rebuild: it pushed with
+  the deploy key, shown by the checks workflow starting on its commit (a push with the Actions
+  token starts no workflow). Only then was the ruleset "main: checks and site required" created
+  (id 29780399): the `checks` and `site` jobs are required, deploy keys bypass. The job was run
+  again and pushed through the rule.
+- Effect: nobody, the agent included, can merge to `main` on red checks. The scheduled jobs
+  still run their own tests before they push.
+- Reversible: delete the ruleset in the repository settings.
+- The owner's "yes to email in the repo" (2026-12-17) was not acted on: it can be read as
+  "remove it" or "it can stay", removal means rewriting all public history, and the address is
+  also the author of 172 commits. Put to the owner as one choice in `NEEDS_JIMMY.md`.
 ## 2026-12-17: Tasmanian register read again
 
 - The Tasmanian page answered 200 to the collector on 2026-12-17 (robots.txt read first, as
@@ -13,7 +26,7 @@ Newest first. One entry per decision: what, why, and what it rests on.
 - The older entries on that page that name a provider and print no service number are still not
   in the table; the method page says so.
 - `docs/media-brief.md` keeps its figures of 16 December and says they are of that date.
-## 2026-12-17: A printed number is not enough on its own (held for the owner)
+## 2026-12-17: A printed number is not enough on its own
 
 - What: `join_enforcement.number_match_refusal`. A printed service number is refused when a
   state's register prints it for a service in another state, or when the postcode printed beside
@@ -30,7 +43,8 @@ Newest first. One entry per decision: what, why, and what it rests on.
   no other row of 3,616. `actions.json` is byte for byte the same. The five lines leave
   `data/withheld-records.csv` in the same change; the five actions move from "withheld" to
   "could not be tied" in the method page's accounting (withheld 6 to 1, not tied 335 to 340).
-- This changes what counts as a match, so it waits for the owner's "match rule ok".
+- This changes what counts as a match. The owner approved it ("match rule ok") and merged it
+  (#41) on 2026-12-17.
 
 ## 2026-12-15: Method and corrections pages; what the source audit changed
 
