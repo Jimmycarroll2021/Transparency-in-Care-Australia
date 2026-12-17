@@ -1,6 +1,6 @@
 {
   "output": "data/processed/vecra-enforcement-actions.csv",
-  "written_at": "2026-12-16T08:56:56.103146+00:00",
+  "written_at": "2026-12-17T06:19:03.920306+00:00",
   "rows": 167,
   "schema": "data/schemas/enforcement-action.schema.json",
   "raw_inputs": [

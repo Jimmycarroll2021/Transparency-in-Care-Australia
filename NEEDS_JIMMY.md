@@ -2,11 +2,12 @@
 
 One list, ordered by risk reduced. Nothing here blocks other work. Max 7 items.
 
-1. **Approve one matching rule (1 min).** A printed approval number is accepted today even when
-   nothing else fits. That put five actions on the wrong services. Proposed rule: do not match by
-   number if the service is in another state, or if the name, provider and postcode printed beside
-   the number all disagree. It affects only those five records, which are withheld meanwhile. Reply
-   "match rule ok".
+1. **Approve one matching rule (1 min).** A printed approval number was accepted even when
+   nothing else fitted. That put five actions on the wrong services. The rule is written and
+   tested (pull request "A printed number is not enough on its own"): do not match by number if
+   the service is in another state, or if the postcode printed differs and neither the name nor
+   the provider printed agrees. It changes only those five records, which stay withheld
+   meanwhile. Reply "match rule ok" and the merge word for that pull request.
 2. **Refresh path for NSW, WA and TAS (10 min).** Their sites refuse automated reading. For each:
    (a) you email the regulator for permission or a feed, or (b) you save the files from a browser
    on a set cadence and I add a manual import. WA also has (c) remove WA until permission is
