@@ -1,6 +1,6 @@
 {
   "output": "site/public/data/",
-  "written_at": "2026-12-17T06:19:51.985895+00:00",
+  "written_at": "2026-12-17T07:24:46.910704+00:00",
   "inputs": [
     {
       "path": "data/raw/abs-boundaries/STE_GEN/2026-12-08T0633Z.geojson",

@@ -84,6 +84,10 @@ after the owner confirmed the legal review. Corrections and right of reply: hell
 Cloudflare Pages publishes `main` automatically.
 
 Scheduled jobs. Both commit to `main`, so both publish:
+- Both push with the `scheduled-jobs` deploy key (secret `JOBS_DEPLOY_KEY`) and stop at once
+  if it is not in use. Deploy keys are the bypass of the ruleset that requires the `checks` and
+  `site` jobs on `main`. The ruleset is switched on only after a job has pushed with the key;
+  `BOARD.md` says whether it is on.
 - `.github/workflows/snapshot-acecqa.yml`, daily: snapshots the National Registers. When they
   changed, it rebuilds the join and site data (ratings at most a day old). On a day with no change
   it commits nothing. A download with under 95% of the rows of the last snapshot is refused and

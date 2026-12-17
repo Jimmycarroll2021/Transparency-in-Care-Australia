@@ -2,23 +2,23 @@
 
 The one status file. Updated with every change. Owner decisions live in `NEEDS_JIMMY.md`.
 
-## Status (2026-12-15)
-- Live: transparencyincare.org, last deploy 2026-12-15 from `main` (#34); ratings 2026-12-14; site answering.
-- Gates: tests, lint, ledger, hook tests, site type check, build and browser check pass on `main`. The checks are advisory until `main` is protected (owner setting).
-- Merged: #34 name rule in every spelling; #33 containment test; #32 withhold a single record.
-- Waiting on Jim: see `NEEDS_JIMMY.md` (6 items; the rule for number matches is first).
-- Next: #36 (jobs push with their key), then the rule on `main`; site gate in the scheduled jobs; preview audit; Commonwealth 10-row proposal.
+## Status (2026-12-17)
+- Live: transparencyincare.org, last release 2026-12-15 from `main` (#40); ratings 2026-12-16 (daily job); site, method and corrections pages answering.
+- Gates: tests, lint, ledger, hook tests, site type check, build and browser check pass on `main`. The checks are advisory until #36 is merged and the rule is switched on.
+- Merged: #40 method and corrections pages, audit fixes; #39 five wrong-service actions withheld; #38 one NSW action withheld; #35 journalist brief.
+- Waiting on Jim: see `NEEDS_JIMMY.md` (6 items; the rule for number matches is first; "merge 36" is fifth).
+- Next: #36, then the rule on `main`; the number-match rule (held for Jim); site gate in the scheduled jobs; Tasmania's newer actions.
 
-## Register freshness (from `site/public/data/meta.json`, ratings captured 2026-12-10)
+## Register freshness (from `site/public/data/meta.json`, ratings captured 2026-12-16)
 | Register | Last captured | State |
 |---|---|---|
-| National Registers (ratings) | 2026-12-10 | Refreshes daily |
-| VIC | 2026-12-09 | Refreshes weekly |
-| QLD | 2026-12-10 | Refreshes weekly |
-| SA | 2026-12-10 | Refreshes weekly |
+| National Registers (ratings) | 2026-12-16 | Refreshes daily |
+| VIC | 2026-12-15 | Refreshes weekly |
+| QLD | 2026-12-15 | Refreshes weekly |
+| SA | 2026-12-15 | Refreshes weekly |
 | WA | 2026-12-10 | Frozen: data host disallows automated reading |
-| NSW | 2026-10-29 | Frozen: robots.txt disallows the PDFs; one action may since be removed |
-| TAS | 2026-10-29 | Frozen: site answers 403 |
+| NSW | 2026-10-29 | Frozen: robots.txt disallows the PDFs; the one action NSW removed is withheld |
+| TAS | 2026-10-29 | Frozen: site answered 403 to the collector; the live page lists newer actions |
 | CTH | 2026-10-29 | Manual browser save, about monthly; overdue |
 | ACT | not collected | Regulator publishes a register |
 | NT | not collected | NT points readers to Starting Blocks |
@@ -27,7 +27,7 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - [ ] Rehearse the rollback once (Jim, on a harmless deployment).
 - [ ] Site gate in the two scheduled jobs; pin the browser tool version.
 - [x] Containment test: withheld person names never appear in committed tables or published site data (#33).
-- [ ] Name rule: one centre's name is withheld as a service name but kept as its provider's trading name in two committed tables (found by the containment test; not on the site). Fixed by remembering a withheld name under one key for every spelling (pull request open).
+- [x] Name rule: a withheld name is withheld in every spelling (#34).
 - [ ] Preview audit on every site PR: phone and desktop screenshots, 5-line summary for Jim.
 - [ ] Commonwealth: the 10 rows that lose their join on automated rebuilds (proposal, held for Jim's match-rule approval).
 - [x] Withhold a single record: `data/withheld-records.csv` (#32).
@@ -37,7 +37,7 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - [x] Collectors fail closed (#26). Action labels corrected (#24).
 
 ## Track 2: Media launch (next). Gate: Track 1 green, registers fresh or labelled, corrections target set
-- [ ] One-page methodology and limitations brief for journalists.
+- [x] Method page, corrections page and the journalist brief (`docs/media-brief.md`), checked claim by claim against the registers (#35, #40).
 - [ ] Jim sends: Four Corners, then The Parenthood, then wider media (hard stop: only Jim contacts anyone).
 
 ## Track 3: Graph and gaps (later). Gate: Jim approves the match rule
@@ -51,6 +51,7 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - NSW, WA, TAS refresh: owner decision (`NEEDS_JIMMY.md` item 2).
 
 ## Log
+- 2026-12-17: #39 and #40 merged 2026-12-15 and confirmed live; daily job green on the 16th and 17th. #36 brought up to date with `main`.
 - 2026-12-15: Method and corrections pages built; register total, Tasmanian date, earlier-provider note and the journalist brief corrected after the source audit. Corrections target 48 hours.
 - 2026-12-15: Source audit: five actions (four WA, one SA) were on the wrong services; withheld, with tests for a wrong state and for a number that nothing else printed supports. #35 merged.
 - 2026-12-15: One NSW action withheld: NSW's current Q3 2024-25 file no longer lists it (Jim's browser copy, 165 rows against 166).
