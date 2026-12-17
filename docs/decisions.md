@@ -2,6 +2,20 @@
 
 Newest first. One entry per decision: what, why, and what it rests on.
 
+## 2026-12-17: Checks required on `main`
+
+- #36 merged on the owner's word. The daily job was run by hand with a rebuild: it pushed with
+  the deploy key, shown by the checks workflow starting on its commit (a push with the Actions
+  token starts no workflow). Only then was the ruleset "main: checks and site required" created
+  (id 29780399): the `checks` and `site` jobs are required, deploy keys bypass. The job was run
+  again and pushed through the rule.
+- Effect: nobody, the agent included, can merge to `main` on red checks. The scheduled jobs
+  still run their own tests before they push.
+- Reversible: delete the ruleset in the repository settings.
+- The owner's "yes to email in the repo" (2026-12-17) was not acted on: it can be read as
+  "remove it" or "it can stay", removal means rewriting all public history, and the address is
+  also the author of 172 commits. Put to the owner as one choice in `NEEDS_JIMMY.md`.
+
 ## 2026-12-15: Method and corrections pages; what the source audit changed
 
 - The site had no method page and no corrections page. Both now exist at `/method` and
