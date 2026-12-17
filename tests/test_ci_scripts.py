@@ -440,3 +440,34 @@ def test_with_no_commit_of_its_own_a_conflicting_uncommitted_change_is_refused(r
     assert done.returncode == 1
     assert git(origin, "rev-parse", "main") == moved
     assert "tuesday" in (runner / "data/processed/table.json").read_text()  # nothing lost
+
+
+# The site gate in the scheduled jobs: both publish by pushing to main, so both build the site and
+# run the browser check on the rebuilt data before the step that commits it.
+
+WORKFLOWS = Path(__file__).resolve().parent.parent / ".github" / "workflows"
+
+
+@pytest.mark.parametrize("name", ["snapshot-acecqa.yml", "refresh-site.yml"])
+def test_a_scheduled_job_builds_and_checks_the_site_before_it_commits(name):
+    text = (WORKFLOWS / name).read_text()
+    build = text.index("npm run build")
+    tests = text.index("\n      - name: Tests\n")
+    commit = text.index("git commit -m", tests)
+    assert text.index("npm run typecheck") < build < tests < commit
+    assert 'SITE_SMOKE_REQUIRED: "1"' in text[tests:commit]
+    assert "pytest -q\n" in text[tests:commit]
+
+
+def test_the_browser_tool_version_is_pinned_in_one_place():
+    root = WORKFLOWS.parent.parent
+    pin = [
+        ln
+        for ln in (root / "requirements-browser.txt").read_text().splitlines()
+        if ln and not ln.startswith("#")
+    ]
+    assert len(pin) == 1 and pin[0].startswith("playwright==")
+    for wf in WORKFLOWS.glob("*.yml"):
+        for line in wf.read_text().splitlines():
+            if "pip install" in line and "playwright" in line:
+                raise AssertionError(f"{wf.name} installs an unpinned browser tool: {line.strip()}")
