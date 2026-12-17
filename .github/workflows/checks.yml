@@ -52,7 +52,7 @@ jobs:
           python-version: "3.12"
       - name: Browser
         run: |
-          pip install -r requirements.txt playwright
+          pip install -r requirements.txt -r requirements-browser.txt
           playwright install --with-deps chromium
       - name: Browser check of the built site
         env:

@@ -1,0 +1,3 @@
+# The browser tool, for the site's browser check and the WA collector. Exact, so that a new release
+# cannot change what the check sees between a pull request and a scheduled job; upgrade deliberately.
+playwright==1.66.0
