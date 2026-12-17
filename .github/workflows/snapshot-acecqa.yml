@@ -75,7 +75,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -r requirements.txt
+      - run: pip install -r requirements.txt -r requirements-browser.txt
       - name: Set the commit author
         run: |
           git config user.name "github-actions[bot]"
@@ -130,8 +130,30 @@ jobs:
           python3 scrapers/profile_providers.py
           python3 scrapers/reparse_offline.py --allow-unrestored
           python3 scrapers/build_site_data.py
+      # The site gate: the same type check, build and browser check that a pull request gets, run
+      # on the rebuilt data before it is published. The tests step below then includes the
+      # browser check (SITE_SMOKE_REQUIRED makes a missing build or browser a failure, not a skip).
+      - uses: actions/setup-node@v4
+        if: steps.plan.outputs.rebuild == 'true'
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - name: Build the site from the rebuilt data
+        if: steps.plan.outputs.rebuild == 'true'
+        run: |
+          cd site
+          npm ci
+          npm run typecheck
+          npm run build
+      - name: Install the browser for the site check
+        if: steps.plan.outputs.rebuild == 'true'
+        timeout-minutes: 10
+        run: python -m playwright install --with-deps chromium
       - name: Tests
         if: steps.plan.outputs.rebuild == 'true'
+        env:
+          SITE_SMOKE_REQUIRED: "1"
         run: |
           python3 .claude/hooks/validate_ledger.py data/gap-ledger.json
           pytest -q
