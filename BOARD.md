@@ -3,11 +3,11 @@
 The one status file. Updated with every change. Owner decisions live in `NEEDS_JIMMY.md`.
 
 ## Status (2026-12-17)
-- Live: transparencyincare.org, last release 2026-12-15 from `main` (#40); ratings 2026-12-16 (daily job); site, method and corrections pages answering.
-- Gates: tests, lint, ledger, hook tests, site type check, build and browser check pass on `main`. The checks are advisory until #36 is merged and the rule is switched on.
-- Merged: #40 method and corrections pages, audit fixes; #39 five wrong-service actions withheld; #38 one NSW action withheld; #35 journalist brief.
-- Waiting on Jim: see `NEEDS_JIMMY.md` (6 items; the rule for number matches is first; "merge 36" is fifth).
-- Next: #36, then the rule on `main`; the number-match rule (held for Jim); site gate in the scheduled jobs; Tasmania's newer actions.
+- Live: transparencyincare.org, last release 2026-12-17 from `main` (#36); ratings 2026-12-17 (daily job); site, method and corrections pages answering.
+- Gates: `main` now refuses any change unless the `checks` and `site` jobs pass (ruleset on 2026-12-17). The scheduled jobs publish with their own key and were proved through the rule.
+- Merged: #36 jobs publish with their key; #40 method and corrections pages; #39 five wrong-service actions withheld.
+- Waiting on Jim: merge words for #41 (number-match rule, approved), #42 (site gate in the jobs), #43 (Tasmania, three newer actions); see `NEEDS_JIMMY.md` (7 items).
+- Next: after those merges, run the daily job once to prove the gate inside it; then the Commonwealth 10-row proposal.
 
 ## Register freshness (from `site/public/data/meta.json`, ratings captured 2026-12-16)
 | Register | Last captured | State |
@@ -25,7 +25,7 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 
 ## Track 1: Trust and site (now). Gate: zero harm
 - [ ] Rehearse the rollback once (Jim, on a harmless deployment).
-- [ ] Site gate in the two scheduled jobs; pin the browser tool version.
+- [ ] Site gate in the two scheduled jobs; browser tool pinned (#42, open).
 - [x] Containment test: withheld person names never appear in committed tables or published site data (#33).
 - [x] Name rule: a withheld name is withheld in every spelling (#34).
 - [ ] Preview audit on every site PR: phone and desktop screenshots, 5-line summary for Jim.
@@ -48,9 +48,10 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - [ ] "Why the regulator acted" text and section of law, where a register prints them.
 
 ## Blocked
-- NSW, WA, TAS refresh: owner decision (`NEEDS_JIMMY.md` item 2).
+- NSW and WA refresh: owner decision (`NEEDS_JIMMY.md` item 5).
 
 ## Log
+- 2026-12-17: #36 merged. Daily job run by hand: it published with its key and the checks started on its commit. Ruleset switched on; job run again and it published through the rule. #41, #42, #43 opened.
 - 2026-12-17: #39 and #40 merged 2026-12-15 and confirmed live; daily job green on the 16th and 17th. #36 brought up to date with `main`.
 - 2026-12-15: Method and corrections pages built; register total, Tasmanian date, earlier-provider note and the journalist brief corrected after the source audit. Corrections target 48 hours.
 - 2026-12-15: Source audit: five actions (four WA, one SA) were on the wrong services; withheld, with tests for a wrong state and for a number that nothing else printed supports. #35 merged.
