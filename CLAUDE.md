@@ -136,7 +136,9 @@ Known gaps (2026-12-10). Only VIC, QLD and SA refresh on their own:
   listed every week. All four WA snapshots (two complete reads) were read through that host before the check existed.
 - NSW and WA need an owner decision: ask each regulator for permission or a feed (save the reply
   with `save_consent_evidence.py`), or add a manual import of browser-saved files.
-- TAS answers 403 to the collector, so it keeps its 2026-10-29 copy.
+- TAS answered 403 to the collector in the weekly job until at least 2026-12-10. It answered 200
+  from the owner's machine on 2026-12-17 and that copy is held. Whether the weekly job can read
+  it is shown by the weekly issue.
 - CTH needs a manual browser save about monthly.
 - 10 CTH rows need the local ABN Lookup cache. A join restored on the owner's machine lasts only
   until the next rebuild by either job.
