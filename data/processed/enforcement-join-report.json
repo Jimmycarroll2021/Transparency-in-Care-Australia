@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-17T07:11:41.522951+00:00",
+  "generated_at": "2026-12-17T09:21:43.936301+00:00",
   "window": {
     "months": 24,
     "start": "2024-12-16",
@@ -173,21 +173,21 @@
   },
   "overall": {
     "rows_in": 3619,
-    "joined": 3284,
-    "joined_live_spine": 2715,
+    "joined": 3279,
+    "joined_live_spine": 2710,
     "joined_by_unlisted_key": 569,
     "unlisted_service_keys": 110,
     "unlisted_provider_keys": 414,
-    "unmatched": 335,
+    "unmatched": 340,
     "unmatched_residual": {
       "no_key_and_name_withheld": 151,
       "no_key_no_name_match": 172,
       "ambiguous_name": 1,
       "abn_business_names_not_restorable": 10,
-      "other": 1
+      "other": 6
     },
-    "match_rate": 0.9074,
-    "match_rate_live_spine_only": 0.7502,
+    "match_rate": 0.9061,
+    "match_rate_live_spine_only": 0.7488,
     "match_rate_note": "match_rate counts a row as joined when it joins to the live ACECQA spine or to an unlisted stub by printed key; match_rate_live_spine_only counts the live spine alone. The aim is that every row is joined by key, joined by unique name, or explicitly explained in unmatched_residual, not a 100 per cent match rate."
   },
   "unlisted_spine": {
@@ -414,8 +414,8 @@
     },
     "SA": {
       "rows_in": 455,
-      "joined_exact_key": 338,
-      "joined_exact_key_service": 235,
+      "joined_exact_key": 337,
+      "joined_exact_key_service": 234,
       "joined_exact_key_provider": 103,
       "joined_by_name": 0,
       "joined_by_name_and_suburb": 0,
@@ -428,20 +428,21 @@
       "joined_by_unlisted_key": 9,
       "joined_by_unlisted_key_service": 2,
       "joined_by_unlisted_key_provider": 7,
-      "unmatched": 69,
+      "unmatched": 70,
       "unmatched_residual": {
         "no_key_and_name_withheld": 21,
         "no_key_no_name_match": 48,
         "ambiguous_name": 0,
         "abn_business_names_not_restorable": 0,
-        "other": 0
+        "other": 1
       },
       "unmatched_ambiguous_name": 0,
       "unmatched_ambiguous_provider_name": 0,
       "duplicate_rows_not_counted": 0,
       "unmatched_reasons": {
         "no service or provider key printed; provider name: no provider in SA with this normalised name": 47,
-        "no service or provider key printed": 22
+        "no service or provider key printed": 22,
+        "service key <key> not accepted: nothing else printed beside it (name, provider, postcode) agrees with the service": 1
       },
       "unmatched_examples": [
         {
@@ -485,8 +486,8 @@
           "action_type": "approval_suspended"
         }
       ],
-      "match_rate": 0.8484,
-      "match_rate_live_spine_only": 0.8286
+      "match_rate": 0.8462,
+      "match_rate_live_spine_only": 0.8264
     },
     "TAS": {
       "rows_in": 4,
@@ -554,8 +555,8 @@
     },
     "WA": {
       "rows_in": 946,
-      "joined_exact_key": 856,
-      "joined_exact_key_service": 730,
+      "joined_exact_key": 852,
+      "joined_exact_key_service": 726,
       "joined_exact_key_provider": 126,
       "joined_by_name": 0,
       "joined_by_name_and_suburb": 0,
@@ -568,25 +569,31 @@
       "joined_by_unlisted_key": 57,
       "joined_by_unlisted_key_service": 55,
       "joined_by_unlisted_key_provider": 2,
-      "unmatched": 32,
+      "unmatched": 36,
       "unmatched_residual": {
         "no_key_and_name_withheld": 27,
         "no_key_no_name_match": 5,
         "ambiguous_name": 0,
         "abn_business_names_not_restorable": 0,
-        "other": 0
+        "other": 4
       },
       "unmatched_ambiguous_name": 0,
       "unmatched_ambiguous_provider_name": 0,
       "duplicate_rows_not_counted": 0,
       "unmatched_reasons": {
         "no service or provider key printed": 27,
-        "no service or provider key printed; provider name: no provider in WA with this normalised name": 5
+        "service key <key> not accepted: the WA register printed it and the service is in another state (QLD)": 3,
+        "no service or provider key printed; provider name: no provider in WA with this normalised name": 5,
+        "service key <key> not accepted: nothing else printed beside it (name, provider, postcode) agrees with the service": 1
       },
       "unmatched_examples": [
         {
           "record_id": "22231ebee9e50624",
           "action_type": "other"
+        },
+        {
+          "record_id": "2a06ea77b74388d1",
+          "action_type": "prosecution"
         },
         {
           "record_id": "79584ef7ebbcbabd",
@@ -619,23 +626,19 @@
         {
           "record_id": "1c807cc58dcc610f",
           "action_type": "compliance_notice"
-        },
-        {
-          "record_id": "43315ec0e284e024",
-          "action_type": "compliance_notice"
         }
       ],
-      "match_rate": 0.9662,
-      "match_rate_live_spine_only": 0.9059
+      "match_rate": 0.9619,
+      "match_rate_live_spine_only": 0.9017
     }
   },
   "services_with_action_last_24_months": {
-    "count": 1306,
+    "count": 1304,
     "denominator_services": 18226,
     "note": "counts actions of any type that were joined to the service; only states whose registers are collected can contribute"
   },
   "providers_with_action_last_24_months": {
-    "count": 848,
+    "count": 846,
     "of_which_name_not_withheld": 716,
     "denominator_providers": 10032
   },
@@ -1350,7 +1353,7 @@
     "data/processed/enforcement-by-service.csv",
     "data/processed/enforcement-by-provider.csv"
   ],
-  "joined_before_unlisted_stage": 2715,
+  "joined_before_unlisted_stage": 2710,
   "unrestored_withheld_service_names": 0,
   "abn_entity_rows_not_matched_business_names_not_restorable": 10
 }
