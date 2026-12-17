@@ -1,6 +1,6 @@
 {
   "output": "data/processed/wa-enforcement-actions.csv",
-  "written_at": "2026-12-17T06:19:04.323676+00:00",
+  "written_at": "2026-12-17T07:24:01.843878+00:00",
   "rows": 946,
   "schema": null,
   "raw_inputs": [

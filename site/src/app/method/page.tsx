@@ -92,8 +92,8 @@ export default function Method() {
         </p>
         <p>
           A printed number is not accepted in two cases: when a state&apos;s register prints it for a service in another state, and when the postcode printed
-          beside it differs from the service&apos;s and neither the name nor the provider number printed agrees either. Those actions are not listed on any
-          service or provider.
+          beside it differs from the service&apos;s and nothing else printed agrees: at least one of the service name and the provider number must be printed,
+          and neither matches (a name counts as matching when it is the same or closely alike). Those actions are not listed on any service or provider.
         </p>
         <p>If no service fits, or more than one could, the action is not listed on any service.</p>
         <p>
