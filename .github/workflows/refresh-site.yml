@@ -76,7 +76,8 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt -r requirements-browser.txt
       - name: Install the browser for the WA register
-        continue-on-error: true # only the WA step needs it; without it WA alone is not refreshed
+        continue-on-error: true # the collectors run without it (WA alone is not read); the site check
+        # before the commit then fails, so the snapshots are kept and the site data is not published
         timeout-minutes: 10
         run: python -m playwright install --with-deps chromium
 
