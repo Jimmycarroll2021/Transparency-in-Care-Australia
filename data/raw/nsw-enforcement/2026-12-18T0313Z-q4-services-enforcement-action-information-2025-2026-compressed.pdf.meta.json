@@ -1,0 +1,17 @@
+{
+  "source": "nsw-enforcement",
+  "url": "https://www.nsw.gov.au/sites/default/files/noindex/2026-11/Q4_Services_Enforcement_Action_Information_2025_2026-compressed.pdf",
+  "final_url": "https://www.nsw.gov.au/sites/default/files/noindex/2026-11/Q4_Services_Enforcement_Action_Information_2025_2026-compressed.pdf",
+  "status": 0,
+  "fetched_at": "2026-12-18T03:13:48Z",
+  "content_type": "application/pdf",
+  "last_modified": null,
+  "etag": null,
+  "bytes": 258962,
+  "sha256": "c23cf8eca852e386856d4e94d1f93150aef1e43df7d0650881d57fcbc032b84a",
+  "user_agent": "none: a file saved from the register's website, imported from a folder",
+  "role": "pdf",
+  "slug": "q4-services-enforcement-action-information-2025-2026-compressed",
+  "imported": true,
+  "import_folder": "2026-12-18"
+}

@@ -8,13 +8,13 @@ One list, ordered by risk reduced. Nothing here blocks other work. Max 7 items.
    agent gives you after checking it. (c) In GitHub, Settings, Emails: tick "Keep my email
    addresses private" and "Block command line pushes that expose my email". (d) Ask GitHub
    Support to purge the old commits, which stay reachable through old pull requests until then.
-2. **Set up the monthly Gemini task (10 min).** You chose a scheduled Gemini task that saves the
-   Commonwealth, NSW and WA registers into your Drive folder "Transparency in Care". The prompt
-   is in the chat of 2026-12-18. When the first files land, say "import". WA will probably come
-   back partial and is then not used; the fallback is asking the WA regulator for permission.
-3. **Merge the method-page wording before the first NSW or WA import goes live (1 min).** The
-   page says those two are held back because their sites refuse automated readers. The agent
-   puts up the new wording with the first import.
+2. **Keep the monthly Gemini task running; fix its two gaps (10 min).** NSW arrived on
+   2026-12-18 and is imported. The Commonwealth and WA folders were empty and no log was
+   written: ask Gemini why. Each later NSW save: say "import NSW" and the agent imports it as a
+   pull request. WA is used only if its rows add up to the register's own total.
+3. **Send the three access requests (5 min).** Short versions are in the chat of 2026-12-18
+   (WA, NSW, Commonwealth). Check the Commonwealth address on the register page first. Delete the
+   three long drafts in Gmail. Save any reply with `scrapers/save_consent_evidence.py`.
 4. **Back up the local-only files (10 min).** Git does not hold `data/evidence/private/` (the
    ACECQA letter), `.env` (ABN Lookup GUID) or `data/raw/abr-lookup/`. Copy them somewhere of
    your choosing. Also save the written legal advice:

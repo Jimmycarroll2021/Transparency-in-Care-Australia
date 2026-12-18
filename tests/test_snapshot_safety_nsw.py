@@ -1071,3 +1071,114 @@ def test_notes_and_logs_withhold_a_document_url_that_may_name_a_person(env, capl
         f"skipped as unusable: {common.SNAPSHOT_TEXT_WITHHELD} ({nsw.NOT_REGISTER_PDF}), "
         f"{common.SNAPSHOT_TEXT_WITHHELD} ({nsw.NOT_A_PDF})." in notes
     )
+
+
+# ---- import from a folder of saved files, and the documents the register page links -----------
+
+OLD = "https://education.nsw.gov.au/content/dam/register/"
+OLD_PROVIDERS = OLD + "Q1_Cancellations_Providers_2025_2026.pdf"
+OLD_SERVICES = OLD + "Q1_Cancellations_Services_2025_2026.pdf"
+OLD_GONE = OLD + "Q4_Cancellations_Services_2025_2026.pdf"
+OLD_NAMES = [
+    "2026-10-29T0718Z-q1-cancellations-providers-2025-2026.pdf",
+    "2026-10-29T0718Z-q1-cancellations-services-2025-2026.pdf",
+    "2026-10-29T0718Z-q4-cancellations-services-2025-2026.pdf",
+]
+
+
+def hold_old_address(env) -> None:
+    """Copies taken at the register's old address (13, 9 and 1 rows); no page held links them."""
+    for name, rows, url in zip(
+        OLD_NAMES,
+        (THIRTEEN_ROWS, NINE_ROWS, ONE_ROW),
+        (OLD_PROVIDERS, OLD_SERVICES, OLD_GONE),
+        strict=True,
+    ):
+        put(env.src, name, genuine(rows), url, role="pdf")
+
+
+def saved_folder(tmp_path, files: dict[str, bytes]) -> Path:
+    """A folder as saved from the website: the register page linking PROVIDERS_URL and
+    SERVICES_URL, and `files` by name."""
+    folder = tmp_path / "2026-12-18"
+    folder.mkdir()
+    (folder / "register.html").write_bytes(index_page(PROVIDERS_URL, SERVICES_URL).encode())
+    for name, content in files.items():
+        (folder / name).write_bytes(content)
+    return folder
+
+
+def test_an_import_archives_the_saved_files_and_reads_only_what_the_page_links(env, tmp_path):
+    hold_old_address(env)
+    folder = saved_folder(
+        tmp_path,
+        {
+            "Q1_Cancellations_Providers_2025_2026.pdf": genuine(
+                THIRTEEN_ROWS
+            ),  # bytes held, old URL
+            "q1_cancellations_services_2025_2026.pdf": genuine(
+                SIX_ROWS
+            ),  # reissued; name in lower case
+        },
+    )
+
+    assert nsw.main(["--import-dir", str(folder)]) == 0  # env fails the test on any fetch
+    new = [
+        f"{STAMP}-q1-cancellations-providers-2025-2026.pdf",
+        f"{STAMP}-q1-cancellations-services-2025-2026.pdf",
+    ]
+    assert data_files(env.src) == sorted([*OLD_NAMES, f"{STAMP}.html", *new])
+    for name, url in zip(new, (PROVIDERS_URL, SERVICES_URL), strict=True):
+        sidecar = json.loads((env.src / f"{name}.meta.json").read_text())
+        assert sidecar["url"] == url and sidecar["imported"] is True
+        assert sidecar["import_folder"] == "2026-12-18" and sidecar["status"] == 0
+        assert sidecar["user_agent"] == nsw.IMPORT_READER
+    page_sidecar = json.loads((env.src / f"{STAMP}.html.meta.json").read_text())
+    assert page_sidecar["final_url"] == INDEX_FINAL and page_sidecar["imported"] is True
+    rows = csv_rows(env)
+    assert len(rows) == 13 + 6  # the three documents at the old address are not read
+    assert {r["source_document"] for r in rows} == {PROVIDERS_URL, SERVICES_URL}
+    assert raw_input_names(env) == sorted(new)
+    assert "3 held document(s) it does not link were not parsed" in provenance(env)["notes"]
+    assert sorted(p.name for p in folder.iterdir()) == sorted(
+        [
+            "register.html",
+            "Q1_Cancellations_Providers_2025_2026.pdf",
+            "q1_cancellations_services_2025_2026.pdf",
+        ]
+    )
+
+
+def test_an_import_folder_missing_a_linked_file_archives_nothing(env, tmp_path, caplog):
+    hold_old_address(env)
+    out, prov = seed_outputs(env)
+    before = (out.read_bytes(), prov.read_bytes())
+    folder = saved_folder(
+        tmp_path, {"Q1_Cancellations_Providers_2025_2026.pdf": genuine(THIRTEEN_ROWS)}
+    )
+
+    with caplog.at_level(logging.ERROR):
+        assert nsw.main(["--import-dir", str(folder)]) == 1
+    assert data_files(env.src) == sorted(OLD_NAMES)
+    assert (out.read_bytes(), prov.read_bytes()) == before
+    assert "Q1_Cancellations_Services_2025_2026.pdf" in caplog.text
+
+
+def test_a_newer_page_with_a_link_not_held_does_not_change_what_is_read(env):
+    hold_register(env)  # a complete capture: the page of 2 November and both files it links
+    put(env.src, OLD_NAMES[2], genuine(ONE_ROW), OLD_GONE, role="pdf")  # linked by no page
+    newer = index_page(PROVIDERS_URL, SERVICES_URL, NEW_URL).encode()  # NEW_URL is not held
+    put(env.src, f"{LATER}.html", newer, nsw.INDEX_URL, final_url=INDEX_FINAL, role="index")
+
+    assert nsw.main(["--skip-fetch"]) == 0
+    assert len(csv_rows(env)) == 13 + 9
+    assert raw_input_names(env) == sorted([HELD_PROVIDERS, HELD_SERVICES])
+    assert "1 held document(s) it does not link were not parsed" in provenance(env)["notes"]
+
+
+def test_with_no_complete_capture_every_held_document_is_read(env):
+    hold_old_address(env)  # no register page is held at all
+
+    assert nsw.main(["--skip-fetch"]) == 0
+    assert len(csv_rows(env)) == 13 + 9 + 1
+    assert "held document(s) it does not link" not in provenance(env)["notes"]
