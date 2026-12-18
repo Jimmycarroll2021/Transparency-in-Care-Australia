@@ -1,5 +1,7 @@
 # Transparency in Care Australia
 
+@AUTONOMY.md
+
 ## Mission
 
 Build a non-commercial, public-interest record of what Australian childcare regulators have officially published. Show verified ratings and enforcement actions for approved services and providers, with source links. Do not score safety, rank services or make findings of our own.
