@@ -2,6 +2,23 @@
 
 Newest first. One entry per decision: what, why, and what it rests on.
 
+## 2026-12-18: Owner decisions: remove the address, and a scheduled Drive intake
+
+- "rewrite history" (owner, 2026-12-18): the personal address is to come out of the public
+  repository. A script builds the rewritten copy and pushes nothing; the owner runs it and the
+  later push himself, because the agent's guard refuses history rewrites. The 192 saved request
+  records get "[address removed 2026-12-18]" where the address was, so they stop being
+  byte-for-byte what was written at fetch time; nothing else in a snapshot changes. GitHub keeps
+  the old commits until its support purges them, which only the owner can ask for.
+- Scheduled intake (owner, 2026-12-18): a monthly Gemini task is to save the Commonwealth, NSW
+  and WA registers into a Drive folder, and the agent imports from there. The agent advised that
+  the NSW file folder and the WA register host refuse automated readers in robots.txt and that a
+  scheduled task is one; the owner decided to include both. The agent's own collectors still
+  honour robots.txt and do not fetch those addresses.
+- Consequences: nothing is imported yet. Each import is a pull request with row counts against
+  the held copy. A WA copy is used only if its rows add up to the register's own total. Before
+  the first NSW or WA import goes live, the method page and the known-gaps text must say how
+  those two registers are now collected.
 ## 2026-12-17: Checks required on `main`
 
 - #36 merged on the owner's word. The daily job was run by hand with a rebuild: it pushed with
