@@ -8,10 +8,11 @@ Status of this runbook (2026-12-12): written, not yet rehearsed. The remaining g
 
 ## Who does what
 
-- **Jim only:** reads and replies to mail at hello@transparencyincare.org, contacts a regulator,
-  provider, journalist or lawyer, and merges to `main`. (CLAUDE.md, hard stops.)
+- **Jim only:** reads and replies to mail at hello@transparencyincare.org, and contacts a regulator,
+  provider, journalist or lawyer. (CLAUDE.md, hard stops.)
 - **Agent:** checks the claim against the official record, saves evidence, prepares the change as
-  a pull request with a preview link, and drafts a reply for Jim to send.
+  a pull request with a preview link, merges it once the checks have passed, and drafts a reply
+  for Jim to send.
 
 ## Response target
 
@@ -42,7 +43,7 @@ Answer within 48 hours of the email arriving (Jim, 2026-12-15). The site says so
    The full copy stays in gitignored `data/evidence/private/`; the committed record carries no
    personal details.
 
-## 3. Fix (agent prepares, Jim merges)
+## 3. Fix (agent prepares and merges)
 
 - **A, matching error:** fix the join so the action no longer attaches, with a failing-first test
   naming the approval numbers. A change to what counts as a match needs Jim's approval before
@@ -61,7 +62,7 @@ If the record is wrong and cannot be fixed the same day, take it off the site fi
 below) and fix the cause afterwards.
 
 Every fix goes through the normal release: pull request, CI green including the site gate,
-independent review, preview link and a 5-line summary to Jim, Jim merges. After the deploy, open
+independent review, preview link and a 5-line summary, then the agent merges once the checks have passed. After the deploy, open
 the live record and confirm the change. Add a line to the log in `BOARD.md`, and an entry to
 `site/src/lib/corrections.ts`, which is the public list on `/corrections`. The entry never names
 the service, the provider or a person.
