@@ -1167,7 +1167,9 @@ def _row_counts(html: str) -> collections.Counter:
     return collections.Counter(_row_key(str(tr)) for tr in trs if tr.find_all("td"))
 
 
-def rows_lost(read: RegisterRead, last_good: Path | None) -> str | None:
+def rows_lost(
+    read: RegisterRead, last_good: Path | None, *, accept_shrink: bool = False
+) -> str | None:
     """Why saved pages are refused although their rows add up, or None. The register's paging has
     repeated some rows and left out others, and repeated rows still add up to the total. So the
     rows of the last good snapshot are looked for in the pages: when any row is printed more
@@ -1186,7 +1188,7 @@ def rows_lost(read: RegisterRead, last_good: Path | None) -> str | None:
     if repeated:
         return f"saved pages print {repeated} row(s) more often than the last good snapshot does"
     lost = sum((held - saved).values())
-    if lost * 50 > sum(held.values()):
+    if not accept_shrink and lost * 50 > sum(held.values()):
         return f"saved pages lack {lost} of the {sum(held.values())} rows of the last good snapshot"
     return None
 
@@ -1329,8 +1331,8 @@ def main(argv: list[str] | None = None) -> int:
                 reason, rows_read, shrink_accepted = _judge_read(
                     read, snapshots, last_good, accept_shrink=args.accept_shrink
                 )
-                if reason is None and not args.accept_shrink:
-                    reason = rows_lost(read, last_good)
+                if reason is None:  # repeated rows are refused even with --accept-shrink
+                    reason = rows_lost(read, last_good, accept_shrink=args.accept_shrink)
         elif not common.robots_allows(CASPIO_DIRECT_URL):
             # No browser is started and nothing is requested from the data host. The register is
             # treated like one that could not be read: the last good snapshot is kept.

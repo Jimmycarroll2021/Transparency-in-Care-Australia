@@ -139,7 +139,7 @@ Known gaps (2026-12-10). Only VIC, QLD and SA refresh on their own:
   its pages run from record 1 to the reported total with no gap or overlap, its rows equal that
   total, no row is printed more often than in the last good copy, and no more than one in fifty
   rows of that copy is absent. The capture date
-  shown is the day of the import, so import a save on the day it is made. The four snapshots of October and 10 December 2026 (two complete reads)
+  shown is the day of the import, so import a save on the day it is made. The four snapshots of 29 October, 9 December and 10 December 2026 (two complete reads)
   were read through that host before the check existed.
 - NSW, WA and the Commonwealth: the owner is asking each regulator for permission or a data
   file (drafted 2026-12-18; save any reply with `save_consent_evidence.py`).

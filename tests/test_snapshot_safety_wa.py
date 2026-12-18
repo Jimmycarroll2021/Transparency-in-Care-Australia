@@ -1183,6 +1183,9 @@ def test_a_page_printing_another_pages_rows_under_its_own_numbers_is_refused(env
     assert wa.main(["--import-dir", str(folder)]) == wa.EXIT_KEPT_LAST_GOOD
     assert listing(env.src) == before
     assert any("print 15 row(s) more often" in line for line in errors_logged(caplog))
+    # The manual override is for rows the register removed, never for repeats.
+    assert wa.main(["--import-dir", str(folder), "--accept-shrink"]) == wa.EXIT_KEPT_LAST_GOOD
+    assert listing(env.src) == before
 
 
 def test_a_row_the_register_prints_twice_and_one_new_row_are_accepted(env, tmp_path):
