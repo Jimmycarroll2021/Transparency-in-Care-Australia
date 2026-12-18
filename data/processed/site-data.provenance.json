@@ -1,6 +1,6 @@
 {
   "output": "site/public/data/",
-  "written_at": "2026-12-17T18:52:21.802446+00:00",
+  "written_at": "2026-12-18T03:16:34.039104+00:00",
   "inputs": [
     {
       "path": "data/raw/abs-boundaries/STE_GEN/2026-12-08T0633Z.geojson",
@@ -72,7 +72,7 @@
     },
     {
       "path": "data/processed/enforcement-by-service.csv",
-      "sha256": "37ce20626fca8af4309d24da0f0cc9f373a53cefa8254b5379807ebeef1d275a"
+      "sha256": "c1d8b552ec1587d13531b772725a64eecd5b001eeab4d150e06af2ae5abfe59d"
     },
     {
       "path": "data/processed/provider-profile.csv",
@@ -96,11 +96,11 @@
     },
     {
       "path": "data/processed/enforcement-actions-all.csv",
-      "sha256": "6c5ba7b8a53903f55e632ac7156ed29410d07a67c865782c7f58c0523fc5f130"
+      "sha256": "092c8a4402a68a932a8d35341a34f421d30195d41f84e704a25cff6952690e5e"
     },
     {
       "path": "data/withheld-records.csv",
-      "sha256": "33847e8d1cf87413cc573a1d5bcded3540e6429c1fa5b94f86ffed886d6e3197"
+      "sha256": "9136150ddbb91163118e7b99575aeb82f559f990218cdf262451c5b8870c0f32"
     }
   ],
   "services_placed": 17900,
@@ -113,13 +113,13 @@
     "TAS": 3,
     "SA": 11,
     "WA": 37,
-    "(none)": 46
+    "(none)": 45
   },
   "duplicate_suburb_names_in_state": 142,
   "startingblocks_linked": 14302,
   "startingblocks_links_from": "carried forward",
   "services_with_actions_not_placed": 93,
   "actions_on_services_not_placed": 160,
-  "actions_withheld": 1,
+  "actions_withheld": 0,
   "withheld_ids_not_in_the_data": []
 }

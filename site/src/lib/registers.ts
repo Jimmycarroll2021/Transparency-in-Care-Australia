@@ -10,7 +10,7 @@ export const REGISTERS: { code: string; name: string; url: string; how: string }
     code: "NSW",
     name: "New South Wales",
     url: "https://www.nsw.gov.au/departments-and-agencies/early-learning-commission/how-we-monitor-sector/compliance-oversight/enforcement-actions-register",
-    how: "Published as quarterly PDF files. The website asks automated readers to stay out of the folder that holds them. This project honours that, so the copy is not refreshed automatically.",
+    how: "Published as quarterly PDF files. This project's own reader does not fetch them, because the website asks automated readers to stay out of the folder that holds them. The files are saved from the website by a separate scheduled task, then checked and imported. A file the register page no longer links is no longer read.",
   },
   {
     code: "QLD",
