@@ -27,7 +27,7 @@ NEEDS_JIMMY.md: one list, exact steps and minutes for each, ordered by risk redu
 
 STATUS BLOCK at the top of BOARD.md, 5 lines, always current: what's live and the last deploy, gates passing, what's merged, what's waiting on me, the one next thing. BOARD.md is the only status file: below the block it holds the register freshness table, the three tracks and a short log. Update it in the same change as the work.
 
-RELEASE (every PR to main): CI green with no unexplained skips; one independent reviewer agent passes it with the checklist for the paths touched (below); for a site or site-data change, a preview audit (phone 390x844 and desktop, a service with actions and one without) with the preview link and a 5-line summary; then Jim merges. A failing-first test is the acceptance criterion.
+RELEASE (every PR to main): CI green with no unexplained skips; one independent reviewer agent passes it with the checklist for the paths touched (below); for a site or site-data change, a preview audit (phone 390x844 and desktop, a service with actions and one without) with the preview link and a 5-line summary; then the agent merges once the checks have passed. A failing-first test is the acceptance criterion.
 
 REVIEW CHECKLISTS, by path touched:
 - `scrapers/join_enforcement.py`, `scrapers/common.py`: no person's name leaks; no change to what counts as a match without Jim (NEEDS_JIMMY.md); check for false joins to named providers.
@@ -174,7 +174,7 @@ datasets, long transcripts or large web pages itself.
 | What a public register publishes, its format, licence, update cadence | `register-auditor` |
 | Testing a gap against evidence, updating the ledger | `gap-analyzer` |
 | Parsers, snapshot jobs, data joins (Phase 2 onward only) | `data-engineer` |
-| Independent review of a PR before the owner merges it | `release-reviewer` |
+| Independent review of a PR before it is merged | `release-reviewer` |
 
 Delegation rules:
 - Pass each spoke the exact URLs, IDs, file paths and question. Spokes start with no memory of this
@@ -203,6 +203,12 @@ Delegation rules:
 8. **Respect licences.** ACECQA content is not openly licensed. No public republication of ACECQA
    ratings beyond the uses ACECQA permitted on 2026-12-08. Check each source's terms before ingesting it.
 9. **Mark uncertainty.** Use `[Verify This]` and High / Medium / Low confidence in research notes.
+
+## Code changes
+
+- Change only what the task needs. Don't reformat, rename or tidy nearby code, data files or wording, and match the style already there. Note anything else in BOARD.md.
+- Keep scripts as simple as the test allows: no options, layers or helpers with a single caller, and no handling for cases that can't happen.
+- Remove only what your own change left unused. Every changed line should trace to the task.
 
 ## Layout
 

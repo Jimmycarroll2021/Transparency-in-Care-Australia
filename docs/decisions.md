@@ -2,6 +2,17 @@
 
 Newest first. One entry per decision: what, why, and what it rests on.
 
+## 2026-12-18: The agent merges once checks pass
+
+Owner instruction of 2026-12-18. This replaces the "Merges" line of the 2026-12-12 entry "One
+board; release definition and review checklists", which said the owner merges every PR to `main`.
+From now the agent merges a PR itself once its checks have passed. Why: the operating mode says
+the owner is out of the loop, and the old line contradicted it. The release gates in `CLAUDE.md`
+are unchanged (CI green, independent review, a preview audit for a site or site-data change), and
+so are the hard stops. `CLAUDE.md`, `docs/ops/CORRECTIONS-RUNBOOK.md` and the release-reviewer
+agent now say the same. The same change adds a "Code changes" section to `CLAUDE.md`: change only
+what the task needs, keep scripts simple, remove only what your own change left unused.
+
 ## 2026-12-18: WA imported from saved result pages
 
 - First import from the owner's Drive folder: 64 result pages saved by the scheduled Gemini task
