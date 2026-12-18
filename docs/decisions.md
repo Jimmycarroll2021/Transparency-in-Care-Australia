@@ -42,7 +42,8 @@ Newest first. One entry per decision: what, why, and what it rests on.
   the NSW file folder and the WA register host refuse automated readers in robots.txt and that a
   scheduled task is one; the owner decided to include both. The agent's own collectors still
   honour robots.txt and do not fetch those addresses.
-- Consequences: nothing is imported yet. Each import is a pull request with row counts against
+- Consequences: nothing was imported when this was decided (NSW was imported later the same
+  day, entry above). Each import is a pull request with row counts against
   the held copy. A WA copy is used only if its rows add up to the register's own total. Before
   the first NSW or WA import goes live, the method page and the known-gaps text must say how
   those two registers are now collected.

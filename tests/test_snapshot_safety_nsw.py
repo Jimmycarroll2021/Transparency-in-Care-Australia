@@ -1182,3 +1182,14 @@ def test_with_no_complete_capture_every_held_document_is_read(env):
     assert nsw.main(["--skip-fetch"]) == 0
     assert len(csv_rows(env)) == 13 + 9 + 1
     assert "held document(s) it does not link" not in provenance(env)["notes"]
+
+
+def test_the_newest_complete_page_decides_what_is_read(env):
+    hold_register(env)  # the page of 2 November links two files, both held
+    put(env.src, OLD_NAMES[2], genuine(ONE_ROW), NEW_URL, role="pdf")
+    newer = index_page(PROVIDERS_URL, NEW_URL).encode()  # complete too, and no longer links one
+    put(env.src, f"{LATER}.html", newer, nsw.INDEX_URL, final_url=INDEX_FINAL, role="index")
+
+    assert nsw.main(["--skip-fetch"]) == 0
+    assert len(csv_rows(env)) == 13 + 1
+    assert raw_input_names(env) == sorted([HELD_PROVIDERS, OLD_NAMES[2]])
