@@ -132,10 +132,17 @@ Known gaps (2026-12-10). Only VIC, QLD and SA refresh on their own:
   links, so the copies of 2026-10-29 taken at the old education.nsw.gov.au address are kept but
   no longer read, and NSW source links point at www.nsw.gov.au.
 - WA: the register's rows are served by a Caspio host whose robots.txt disallows every address.
-  The collector honours that from 2026-12-10, so WA keeps its 2026-12-10 copy (946 actions) and is
-  listed every week. All four WA snapshots (two complete reads) were read through that host before the check existed.
-- NSW and WA need an owner decision: ask each regulator for permission or a feed (save the reply
-  with `save_consent_evidence.py`), or add a manual import of browser-saved files.
+  The collector honours that from 2026-12-10 and reads nothing, so the weekly job still lists WA.
+  From 2026-12-18 (owner decision, `docs/decisions.md`) the scheduled Gemini task saves the
+  register's result pages to the owner's Drive folder and they are imported with `--import-dir`
+  (first import 2026-12-18: 64 pages, 948 actions against 946 held). An import is refused unless
+  its pages run from record 1 to the reported total with no gap or overlap, its rows equal that
+  total, no row is printed more often than in the last good copy, and no more than one in fifty
+  rows of that copy is absent. The capture date
+  shown is the day of the import, so import a save on the day it is made. The four snapshots of 29 October, 9 December and 10 December 2026 (two complete reads)
+  were read through that host before the check existed.
+- NSW, WA and the Commonwealth: the owner is asking each regulator for permission or a data
+  file (drafted 2026-12-18; save any reply with `save_consent_evidence.py`).
 - TAS answered 403 to the collector in the weekly job until at least 2026-12-10. It answered 200
   from the owner's machine on 2026-12-17 and that copy is held. Whether the weekly job can read
   it is shown by the weekly issue.
@@ -224,7 +231,7 @@ scrapers/             Collection scripts (Phase 2 onward)
 - Parse NSW enforcement register: `python3 scrapers/parse_nsw_enforcement.py` (`--import-dir DIR` reads the register page and its PDFs from a folder of files saved from the website, with every check a fetched page gets; a folder missing a linked file archives nothing)
 - Join enforcement onto the National Registers spine: `python3 scrapers/reparse_offline.py` (re-parses every register offline and joins in one process, so that service names withheld by the name rule can be matched in memory). `python3 scrapers/join_enforcement.py` alone stops before writing when such names cannot be restored, or when withheld ABR business names cannot be restored from the local cache `data/raw/abr-lookup/` for the ABN entity stage; `--allow-unrestored` (on either script) writes anyway with fewer joins and records the counts in the join report
 - Parse SA enforcement register: `python3 scrapers/parse_sa_enforcement.py`
-- Parse WA enforcement register: `python3 scrapers/parse_wa_enforcement.py` (needs `pip install playwright && playwright install chromium`, or `CHROMIUM_EXECUTABLE` pointing at an installed browser; the ECRU register is a Caspio search form with no static page; takes about 17 minutes; it first asks the Caspio host's robots.txt, which disallowed every address on 2026-12-10, and then reads nothing; if the register is not read in full, nothing is written to `data/raw/` and the outputs are rebuilt from the last good snapshot with exit 4, or nothing is written and it exits 1 when no usable snapshot exists)
+- Parse WA enforcement register: `python3 scrapers/parse_wa_enforcement.py` (`--import-dir DIR` reads a folder of result pages saved from the website in place of the search form, with the same checks; needs `pip install playwright && playwright install chromium`, or `CHROMIUM_EXECUTABLE` pointing at an installed browser; the ECRU register is a Caspio search form with no static page; takes about 17 minutes; it first asks the Caspio host's robots.txt, which disallowed every address on 2026-12-10, and then reads nothing; if the register is not read in full, nothing is written to `data/raw/` and the outputs are rebuilt from the last good snapshot with exit 4, or nothing is written and it exits 1 when no usable snapshot exists)
 - Resolve ABNs (needs ABN_LOOKUP_GUID in .env): `python3 scrapers/abn_lookup.py` (stage A: Commonwealth ABNs to `abn-details.csv`; `abn <ABN>` or `name "<name>" --state NSW` for single lookups; `--offline` uses the local cache)
 - Build provider groups: `python3 scrapers/build_provider_groups.py` (stage B providers to ABN, capped by `--max-calls`, default 1500; `--skip-lookup` rebuilds groups from `provider-abn.csv`)
 - Build group edges from the Modern Slavery Register: `python3 scrapers/build_msr_group_edges.py` (statement pages at least 2 s apart; raw MSR files stay in gitignored `data/raw/msr/`; `--no-fetch` rebuilds from local snapshots; `--refresh` re-snapshots pages; exit 2 leaves outputs unchanged when a page is missing)
