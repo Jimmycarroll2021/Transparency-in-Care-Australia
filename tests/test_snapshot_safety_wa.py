@@ -1171,3 +1171,24 @@ def test_saved_pages_that_stop_early_or_miscount_their_rows_are_refused(env, tmp
     logged = " ".join(errors_logged(caplog))
     assert "stop before the register's last record" in logged
     assert "rows differ from the records it reports" in logged
+
+
+def test_a_page_printing_another_pages_rows_under_its_own_numbers_is_refused(env, tmp_path, caplog):
+    put_snapshot(env.src, "2026-12-09T1809Z", register(200))
+    before = listing(env.src)
+    pages = [list(range(i, i + 15)) for i in range(0, 195, 15)] + [list(range(195, 200))]
+    pages[3] = pages[2]  # the fourth page reports records 46 to 60 and prints the third's rows
+    folder = saved_pages(tmp_path, pages, 200)
+
+    assert wa.main(["--import-dir", str(folder)]) == wa.EXIT_KEPT_LAST_GOOD
+    assert listing(env.src) == before
+    assert any("print 15 row(s) more often" in line for line in errors_logged(caplog))
+
+
+def test_a_row_the_register_prints_twice_and_one_new_row_are_accepted(env, tmp_path):
+    twice = wa.assemble_register_html([row(i) for i in [*range(20), 7]])  # row 7 printed twice
+    put_snapshot(env.src, "2026-12-09T1809Z", twice)
+    folder = saved_pages(tmp_path, [list(range(15)), [*range(15, 20), 7, 20]], 22)
+
+    assert wa.main(["--import-dir", str(folder)]) == 0
+    assert len(csv_rows(env.csv)) == 22

@@ -13,8 +13,9 @@ Newest first. One entry per decision: what, why, and what it rests on.
   are added for imports, because a page left out or saved twice, or paging that repeats some rows
   and leaves out others, can still add up. Each page prints the records it shows, and the pages
   must run from record 1 to the total with no gap or overlap (the reviewer of #47 showed that
-  one page saved over another passed without this). And when more than one in fifty rows of the
-  last good copy is absent, the import is refused (`--accept-shrink` after checking the
+  one page saved over another passed without this). And when any row is printed more often than in the last good copy (a page printing another
+  page's rows under its own numbers, found in the second review), or more than one in fifty rows
+  of that copy is absent, the import is refused (`--accept-shrink` after checking the
   register). The capture date recorded is the day of the import, here also the day of the save.
 - Effect on the site: WA capture date 2026-12-10 to 2026-12-18; 946 WA rows become 948; two WA
   services gain one action each, one of them its first. No row is removed and no existing record

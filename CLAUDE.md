@@ -137,7 +137,8 @@ Known gaps (2026-12-10). Only VIC, QLD and SA refresh on their own:
   register's result pages to the owner's Drive folder and they are imported with `--import-dir`
   (first import 2026-12-18: 64 pages, 948 actions against 946 held). An import is refused unless
   its pages run from record 1 to the reported total with no gap or overlap, its rows equal that
-  total, and no more than one in fifty rows of the last good copy is absent. The capture date
+  total, no row is printed more often than in the last good copy, and no more than one in fifty
+  rows of that copy is absent. The capture date
   shown is the day of the import, so import a save on the day it is made. The four snapshots of October and 10 December 2026 (two complete reads)
   were read through that host before the check existed.
 - NSW, WA and the Commonwealth: the owner is asking each regulator for permission or a data
