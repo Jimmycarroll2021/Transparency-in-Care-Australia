@@ -3,11 +3,11 @@
 The one status file. Updated with every change. Owner decisions live in `NEEDS_JIMMY.md`.
 
 ## Status (2026-12-18)
-- Live: transparencyincare.org, last release 2026-12-17 from `main` (#43); ratings 2026-12-17 (daily job); site, method and corrections pages answering.
+- Live: transparencyincare.org, last release 2026-12-18 from `main` (#47); ratings 2026-12-16 (daily job); NSW and WA captured 2026-12-18; site, method and corrections pages answering.
 - Gates: `main` refuses any change unless the `checks` and `site` jobs pass (ruleset on 2026-12-17). The scheduled jobs publish with their own key and now build and browser-check the site first (#42).
-- Merged: #41 number-match rule; #43 Tasmania, three newer actions; #42 site gate in the jobs; #36 jobs publish with their key.
-- Waiting on Jim: see `NEEDS_JIMMY.md` (5 items; first: run the script that removes the address from the repo's history). Open for merge: #46 NSW import, then #47 WA import (two new named actions).
-- Next: the name rule withholds one organisation's text on a Tasmanian row; the Commonwealth 10-row proposal; refresh the journalist brief's figures on the day it is sent.
+- Merged: #47 WA import (948 actions, two newer ones added); #46 NSW import (1,736 rows, two no longer published removed, links to www.nsw.gov.au); #41 number-match rule; #43 Tasmania; #42 site gate in the jobs.
+- Waiting on Jim: see `NEEDS_JIMMY.md` (first: run the script that removes the address from the repo's history; then send the three access requests). No pull request is open.
+- Next: Commonwealth register is still the copy of 2026-10-29 (Gemini is refused too: hand save or the department's reply); import NSW and WA after each monthly save; the name rule on one Tasmanian row; refresh the journalist brief's figures on the day it is sent.
 
 ## Register freshness (from `site/public/data/meta.json`, ratings captured 2026-12-16)
 | Register | Last captured | State |
