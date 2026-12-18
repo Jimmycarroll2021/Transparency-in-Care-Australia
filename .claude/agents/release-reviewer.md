@@ -1,6 +1,6 @@
 ---
 name: release-reviewer
-description: Independent review of one pull request before the owner merges it. Use on every PR to main, after CI is green. Read-only. Returns pass or fail with the checklist for the paths the change touches. Never fixes anything.
+description: Independent review of one pull request before it is merged. Use on every PR to main, after CI is green. Read-only. Returns pass or fail with the checklist for the paths the change touches. Never fixes anything.
 tools: Read, Glob, Grep, Bash
 model: opus
 color: red
