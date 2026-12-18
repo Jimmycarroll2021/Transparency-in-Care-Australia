@@ -1,7 +1,7 @@
 {
   "output": "data/processed/enforcement-actions-all.csv",
-  "written_at": "2026-12-18T03:16:16.812227+00:00",
-  "rows": 3617,
+  "written_at": "2026-12-18T03:56:42.040480+00:00",
+  "rows": 3619,
   "schema": "data/schemas/enforcement-action.schema.json",
   "raw_inputs": [
     "data/processed/acecqa-services-latest.csv",
@@ -66,8 +66,9 @@
     "data/raw/vecra-enforcement/2026-12-15T1508Z-october-2026.html",
     "data/raw/vecra-enforcement/2026-12-09T1809Z-summary-table.html",
     "data/raw/vecra-enforcement/2026-12-15T1508Z-index.html",
-    "data/raw/wa-enforcement/2026-12-10T0322Z.html",
+    "data/raw/wa-enforcement/2026-12-18T0355Z.html",
     "data/processed/enforcement-actions-all.csv",
+    "data/raw/wa-enforcement/2026-12-10T0322Z.html",
     "data/raw/nsw-enforcement/2026-10-29T0718Z-q1-cancellations-providers-2025-2026.pdf",
     "data/raw/nsw-enforcement/2026-10-29T0718Z-q1-cancellations-services-2025-2026.pdf",
     "data/raw/nsw-enforcement/2026-10-29T0718Z-q1-service-enforcement-action-information-2025-2026.pdf",

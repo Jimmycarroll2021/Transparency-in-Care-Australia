@@ -2,6 +2,23 @@
 
 Newest first. One entry per decision: what, why, and what it rests on.
 
+## 2026-12-18: WA imported from saved result pages
+
+- First import from the owner's Drive folder: 64 result pages saved by the scheduled Gemini task
+  on 2026-12-18, each reporting a total of 948. They hold 948 rows: every one of the 946 rows of
+  the copy of 2026-12-10, and two newer actions (a compliance notice of 2026-10-30 and a
+  condition imposed on 2026-11-12, each on a WA service by its printed approval number).
+- `parse_wa_enforcement.py --import-dir DIR` assembles the saved pages as a read of the register
+  and applies the checks a fetched read gets: the rows must equal the reported total. One check is
+  added for imports, because the register's paging has repeated some rows and left out others,
+  and repeated rows still add up: when more than one in fifty rows of the last good copy is
+  absent from the pages, the import is refused (`--accept-shrink` after checking the register).
+- Effect on the site: WA capture date 2026-12-10 to 2026-12-18; 946 WA rows become 948; two WA
+  services gain one action each, one of them its first. No row is removed and no existing record
+  id changes. One service's two same-day actions swap order.
+- The collector's own reader still honours the data host's robots.txt and reads nothing; the
+  weekly job still lists WA as not refreshed by it. The method page says how WA is collected.
+- WA's terms allow non-commercial use only; nothing here changes that use.
 ## 2026-12-18: NSW imported from saved files; the register is what its page links
 
 - First import from the owner's Drive folder (saved by the scheduled Gemini task on 2026-12-18):
