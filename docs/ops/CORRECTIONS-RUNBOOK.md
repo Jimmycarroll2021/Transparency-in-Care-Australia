@@ -8,10 +8,11 @@ Status of this runbook (2026-12-12): written, not yet rehearsed. The remaining g
 
 ## Who does what
 
-- **Jim only:** reads and replies to mail at hello@transparencyincare.org, contacts a regulator,
-  provider, journalist or lawyer, and merges to `main`. (CLAUDE.md, hard stops.)
+- **Jim only:** reads and replies to mail at hello@transparencyincare.org, and contacts a regulator,
+  provider, journalist or lawyer. (CLAUDE.md, hard stops.)
 - **Agent:** checks the claim against the official record, saves evidence, prepares the change as
-  a pull request with a preview link, and drafts a reply for Jim to send.
+  a pull request with a preview link, merges it once the checks have passed, and drafts a reply
+  for Jim to send.
 
 ## Response target
 
