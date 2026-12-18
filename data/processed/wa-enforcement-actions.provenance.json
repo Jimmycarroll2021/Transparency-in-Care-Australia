@@ -1,10 +1,10 @@
 {
   "output": "data/processed/wa-enforcement-actions.csv",
-  "written_at": "2026-12-18T03:15:48.870096+00:00",
-  "rows": 946,
+  "written_at": "2026-12-18T03:56:14.236955+00:00",
+  "rows": 948,
   "schema": null,
   "raw_inputs": [
-    "data/raw/wa-enforcement/2026-12-10T0322Z.html"
+    "data/raw/wa-enforcement/2026-12-18T0355Z.html"
   ],
   "notes": null,
   "names_withheld": {

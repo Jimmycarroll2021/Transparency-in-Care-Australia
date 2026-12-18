@@ -49,6 +49,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import collections
 import hashlib
 import json
 import os
@@ -486,6 +487,7 @@ PAGE_SIZE = 15  # rows the register returns per search
 RETRY_PAUSES_MS = (0, 10_000, 30_000, 60_000)  # extra wait before each attempt at one search
 FIRST_YEAR = 2010  # earlier than the register's first action (2013)
 _RECORDS = re.compile(r"Records\s+[\d,]+\s*-\s*[\d,]+\s+of\s+([\d,]+)")
+_RECORD_RANGE = re.compile(r"Records\s+([\d,]+)\s*-\s*([\d,]+)\s+of\s+([\d,]+)")
 _POSTCODE = re.compile(r"Post code:\s*(\d{4})")
 _FORM_FIELD = re.compile(r'name="([^"]+)"\r\n\r\n(.*?)\r\n------', re.S)
 # Search fields a visitor can fill in on the form.
@@ -1109,7 +1111,91 @@ def _judge_read(
     return None, rows, True
 
 
-def _archive(read: RegisterRead, rows: int, shrink_accepted: bool) -> Path:
+IMPORT_READER = "none: pages saved from the register's website, imported from a folder"
+
+
+def read_saved_pages(folder: Path) -> RegisterRead:
+    """One read of the register from a folder of saved result pages (--import-dir).
+
+    Each .html file in the folder is one page of the register's unfiltered results, saved from
+    the website. Every page must hold the results table and report which records it shows and
+    the register's total ("Records 16 - 30 of 948"); it must hold as many rows as it reports;
+    all pages must report the same total; and together they must run from record 1 to the total
+    with no gap and no overlap. Otherwise IncompleteRegister is raised with a fixed phrase
+    (never page text). The rows of every page, in record order, are assembled as a fetched
+    read is, so the same checks apply: the rows must equal the reported total (_judge_read).
+    Nothing is fetched and nothing in the folder is changed."""
+    pages = sorted(p for p in folder.iterdir() if p.suffix.lower() in (".html", ".htm"))
+    if not pages:
+        raise IncompleteRegister("no saved pages in the import folder")
+    read: list[tuple[int, int, list[str]]] = []  # first record, last record, the page's rows
+    totals: set[int] = set()
+    for page in pages:
+        soup = BeautifulSoup(page.read_text(encoding="utf-8", errors="replace"), "html.parser")
+        table = soup.find("table", class_="cbResultSetTable")
+        reported = _RECORD_RANGE.search(soup.get_text(" "))
+        if table is None or reported is None:
+            raise IncompleteRegister("a saved page is not a page of the register's results")
+        first, last, total = (int(g.replace(",", "")) for g in reported.groups())
+        page_rows = [str(tr) for tr in table.find_all("tr") if tr.find_all("td")]
+        if len(page_rows) != last - first + 1:
+            raise IncompleteRegister("a saved page's rows differ from the records it reports")
+        totals.add(total)
+        read.append((first, last, page_rows))
+    if len(totals) != 1:
+        raise IncompleteRegister("the saved pages report different totals")
+    total = totals.pop()
+    # A page left out, or one saved twice in place of another, still adds up when rows repeat:
+    # the pages must run from the first record to the last with no gap and no overlap.
+    read.sort(key=lambda page: page[0])
+    expected = 1
+    for first, last, _ in read:
+        if first != expected:
+            raise IncompleteRegister("the saved pages have a gap or an overlap in their records")
+        expected = last + 1
+    if expected != total + 1:
+        raise IncompleteRegister("the saved pages stop before the register's last record")
+    rows = [row for _, _, page_rows in read for row in page_rows]
+    return RegisterRead(
+        html=assemble_register_html(rows), total=total, status=0, final_url=INDEX_URL
+    )
+
+
+def _row_counts(html: str) -> collections.Counter:
+    table = BeautifulSoup(html, "html.parser").find("table", class_="cbResultSetTable")
+    trs = table.find_all("tr") if table is not None else []
+    return collections.Counter(_row_key(str(tr)) for tr in trs if tr.find_all("td"))
+
+
+def rows_lost(
+    read: RegisterRead, last_good: Path | None, *, accept_shrink: bool = False
+) -> str | None:
+    """Why saved pages are refused although their rows add up, or None. The register's paging has
+    repeated some rows and left out others, and repeated rows still add up to the total. So the
+    rows of the last good snapshot are looked for in the pages: when any row is printed more
+    often than that snapshot printed it, or more than one in fifty of its rows is absent, the
+    pages are refused (--accept-shrink archives them, after checking on the live
+    register that the actions were really removed)."""
+    if last_good is None:
+        return None
+    held = _row_counts(last_good.read_text(encoding="utf-8"))
+    saved = _row_counts(read.html)
+    # A page that prints another page's rows under its own record numbers adds up and keeps its
+    # place: the repeats show as rows printed more often than the last good copy printed them
+    # (a new row is expected once). The register does print some rows twice, and those are held
+    # twice, so they pass.
+    repeated = sum(n - max(held[key], 1) for key, n in saved.items() if n > max(held[key], 1))
+    if repeated:
+        return f"saved pages print {repeated} row(s) more often than the last good snapshot does"
+    lost = sum((held - saved).values())
+    if not accept_shrink and lost * 50 > sum(held.values()):
+        return f"saved pages lack {lost} of the {sum(held.values())} rows of the last good snapshot"
+    return None
+
+
+def _archive(
+    read: RegisterRead, rows: int, shrink_accepted: bool, import_folder: str | None = None
+) -> Path:
     """Write a checked read to data/raw/wa-enforcement/<stamp>.html with its sidecar."""
     html_content = read.html
     stamp = common.utc_stamp()
@@ -1135,6 +1221,15 @@ def _archive(read: RegisterRead, rows: int, shrink_accepted: bool) -> Path:
     }
     if shrink_accepted:
         meta["shrink_accepted"] = True
+    if import_folder is not None:
+        meta.update(
+            {
+                "status": 0,
+                "user_agent": IMPORT_READER,
+                "imported": True,
+                "import_folder": import_folder,
+            }
+        )
     Path(f"{out_path}.meta.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     log.info("snapshot %s (%d bytes)", out_path.relative_to(PROJECT_ROOT), len(html_content))
     return out_path
@@ -1190,7 +1285,15 @@ def main(argv: list[str] | None = None) -> int:
         help="archive a read with fewer than half the rows of the last good snapshot, after "
         "checking on the live register that the actions were really removed",
     )
+    ap.add_argument(
+        "--import-dir",
+        type=Path,
+        help="read the register from a folder of result pages saved from its website, in place "
+        "of reading it through the search form; every check still applies",
+    )
     args = ap.parse_args(argv)
+    if args.import_dir and args.skip_fetch:
+        ap.error("--import-dir and --skip-fetch cannot be used together")
 
     snapshots = _Snapshots(candidate_snapshots())
     notes: list[str] = []
@@ -1217,7 +1320,20 @@ def main(argv: list[str] | None = None) -> int:
         answers = SearchAnswers()
         failures = _read_failures()
         read: RegisterRead | None = None
-        if not common.robots_allows(CASPIO_DIRECT_URL):
+        if args.import_dir:
+            # Nothing is requested from any host: the pages were saved outside this collector.
+            try:
+                read = read_saved_pages(args.import_dir)
+            except (IncompleteRegister, OSError) as exc:
+                detail = str(exc) if isinstance(exc, IncompleteRegister) else type(exc).__name__
+                reason, rows_read, shrink_accepted = f"saved pages not usable: {detail}", 0, False
+            else:
+                reason, rows_read, shrink_accepted = _judge_read(
+                    read, snapshots, last_good, accept_shrink=args.accept_shrink
+                )
+                if reason is None:  # repeated rows are refused even with --accept-shrink
+                    reason = rows_lost(read, last_good, accept_shrink=args.accept_shrink)
+        elif not common.robots_allows(CASPIO_DIRECT_URL):
             # No browser is started and nothing is requested from the data host. The register is
             # treated like one that could not be read: the last good snapshot is kept.
             reason, rows_read, shrink_accepted = ROBOTS_DISALLOWS, 0, False
@@ -1245,7 +1361,12 @@ def main(argv: list[str] | None = None) -> int:
                     read, snapshots, last_good, accept_shrink=args.accept_shrink
                 )
         if reason is None:
-            snapshot_path = _archive(read, rows_read, shrink_accepted)
+            snapshot_path = _archive(
+                read,
+                rows_read,
+                shrink_accepted,
+                import_folder=args.import_dir.name if args.import_dir else None,
+            )
         else:
             status, size, final_url, digest = _refused_answer(read, answers)
             log.error(
