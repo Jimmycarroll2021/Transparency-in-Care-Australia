@@ -2,6 +2,14 @@
 
 Newest first. One entry per decision: what, why, and what it rests on.
 
+## 2026-12-18: CLAUDE.md rewritten by the owner; detail moved to the agent runbook
+
+The owner rewrote CLAUDE.md. The detail it no longer carries (review checklists, hook enforcement,
+current phase and licence position, layout, commands) moved word for word to
+`docs/ops/AGENT-RUNBOOK.md`. The "Code changes" section was kept. The rewrite said Jimmy owns
+merges; asked which rule stands, the owner answered on 2026-12-18 that the agent owns merges, so
+the two lines about merging follow the entry "The agent merges once checks pass" below.
+
 ## 2026-12-18: The agent merges once checks pass
 
 Owner instruction of 2026-12-18. This replaces the "Merges" line of the 2026-12-12 entry "One
