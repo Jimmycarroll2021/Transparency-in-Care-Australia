@@ -6,7 +6,7 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - Live: transparencyincare.org, last release 2026-12-17 from `main` (#43); ratings 2026-12-17 (daily job); site, method and corrections pages answering.
 - Gates: `main` refuses any change unless the `checks` and `site` jobs pass (ruleset on 2026-12-17). The scheduled jobs publish with their own key and now build and browser-check the site first (#42).
 - Merged: #41 number-match rule; #43 Tasmania, three newer actions; #42 site gate in the jobs; #36 jobs publish with their key.
-- Waiting on Jim: see `NEEDS_JIMMY.md` (5 items; first: run the script that removes the address from the repo's history; second: set up the monthly Gemini save to Drive).
+- Waiting on Jim: see `NEEDS_JIMMY.md` (5 items; first: run the script that removes the address from the repo's history). Open for merge: #46 NSW import, then #47 WA import (two new named actions).
 - Next: the name rule withholds one organisation's text on a Tasmanian row; the Commonwealth 10-row proposal; refresh the journalist brief's figures on the day it is sent.
 
 ## Register freshness (from `site/public/data/meta.json`, ratings captured 2026-12-16)

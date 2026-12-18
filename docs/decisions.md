@@ -9,10 +9,13 @@ Newest first. One entry per decision: what, why, and what it rests on.
   the copy of 2026-12-10, and two newer actions (a compliance notice of 2026-10-30 and a
   condition imposed on 2026-11-12, each on a WA service by its printed approval number).
 - `parse_wa_enforcement.py --import-dir DIR` assembles the saved pages as a read of the register
-  and applies the checks a fetched read gets: the rows must equal the reported total. One check is
-  added for imports, because the register's paging has repeated some rows and left out others,
-  and repeated rows still add up: when more than one in fifty rows of the last good copy is
-  absent from the pages, the import is refused (`--accept-shrink` after checking the register).
+  and applies the checks a fetched read gets: the rows must equal the reported total. Two checks
+  are added for imports, because a page left out or saved twice, or paging that repeats some rows
+  and leaves out others, can still add up. Each page prints the records it shows, and the pages
+  must run from record 1 to the total with no gap or overlap (the reviewer of #47 showed that
+  one page saved over another passed without this). And when more than one in fifty rows of the
+  last good copy is absent, the import is refused (`--accept-shrink` after checking the
+  register). The capture date recorded is the day of the import, here also the day of the save.
 - Effect on the site: WA capture date 2026-12-10 to 2026-12-18; 946 WA rows become 948; two WA
   services gain one action each, one of them its first. No row is removed and no existing record
   id changes. One service's two same-day actions swap order.

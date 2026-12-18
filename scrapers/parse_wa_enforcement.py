@@ -487,6 +487,7 @@ PAGE_SIZE = 15  # rows the register returns per search
 RETRY_PAUSES_MS = (0, 10_000, 30_000, 60_000)  # extra wait before each attempt at one search
 FIRST_YEAR = 2010  # earlier than the register's first action (2013)
 _RECORDS = re.compile(r"Records\s+[\d,]+\s*-\s*[\d,]+\s+of\s+([\d,]+)")
+_RECORD_RANGE = re.compile(r"Records\s+([\d,]+)\s*-\s*([\d,]+)\s+of\s+([\d,]+)")
 _POSTCODE = re.compile(r"Post code:\s*(\d{4})")
 _FORM_FIELD = re.compile(r'name="([^"]+)"\r\n\r\n(.*?)\r\n------', re.S)
 # Search fields a visitor can fill in on the form.
@@ -1117,28 +1118,46 @@ def read_saved_pages(folder: Path) -> RegisterRead:
     """One read of the register from a folder of saved result pages (--import-dir).
 
     Each .html file in the folder is one page of the register's unfiltered results, saved from
-    the website. Every page must hold the results table and report the register's total, and
-    all must report the same total; otherwise IncompleteRegister is raised with a fixed phrase
+    the website. Every page must hold the results table and report which records it shows and
+    the register's total ("Records 16 - 30 of 948"); it must hold as many rows as it reports;
+    all pages must report the same total; and together they must run from record 1 to the total
+    with no gap and no overlap. Otherwise IncompleteRegister is raised with a fixed phrase
     (never page text). The rows of every page, in file-name order, are assembled as a fetched
     read is, so the same checks apply: the rows must equal the reported total (_judge_read).
     Nothing is fetched and nothing in the folder is changed."""
     pages = sorted(p for p in folder.iterdir() if p.suffix.lower() in (".html", ".htm"))
     if not pages:
         raise IncompleteRegister("no saved pages in the import folder")
-    rows: list[str] = []
+    read: list[tuple[int, int, list[str]]] = []  # first record, last record, the page's rows
     totals: set[int] = set()
     for page in pages:
         soup = BeautifulSoup(page.read_text(encoding="utf-8", errors="replace"), "html.parser")
         table = soup.find("table", class_="cbResultSetTable")
-        reported = _RECORDS.search(soup.get_text(" "))
+        reported = _RECORD_RANGE.search(soup.get_text(" "))
         if table is None or reported is None:
             raise IncompleteRegister("a saved page is not a page of the register's results")
-        totals.add(int(reported.group(1).replace(",", "")))
-        rows += [str(tr) for tr in table.find_all("tr") if tr.find_all("td")]
+        first, last, total = (int(g.replace(",", "")) for g in reported.groups())
+        page_rows = [str(tr) for tr in table.find_all("tr") if tr.find_all("td")]
+        if len(page_rows) != last - first + 1:
+            raise IncompleteRegister("a saved page's rows differ from the records it reports")
+        totals.add(total)
+        read.append((first, last, page_rows))
     if len(totals) != 1:
         raise IncompleteRegister("the saved pages report different totals")
+    total = totals.pop()
+    # A page left out, or one saved twice in place of another, still adds up when rows repeat:
+    # the pages must run from the first record to the last with no gap and no overlap.
+    read.sort(key=lambda page: page[0])
+    expected = 1
+    for first, last, _ in read:
+        if first != expected:
+            raise IncompleteRegister("the saved pages have a gap or an overlap in their records")
+        expected = last + 1
+    if expected != total + 1:
+        raise IncompleteRegister("the saved pages stop before the register's last record")
+    rows = [row for _, _, page_rows in read for row in page_rows]
     return RegisterRead(
-        html=assemble_register_html(rows), total=totals.pop(), status=0, final_url=INDEX_URL
+        html=assemble_register_html(rows), total=total, status=0, final_url=INDEX_URL
     )
 
 

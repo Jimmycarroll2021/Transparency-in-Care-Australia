@@ -1083,12 +1083,15 @@ def test_fetching_the_newest_genuine_read_again_gives_the_same_csv(env, monkeypa
 
 def saved_pages(tmp_path, pages: list[list[int]], total: int, name: str = "2026-12-18") -> Path:
     """A folder of result pages as saved from the website: each holds the rows numbered in one
-    entry of `pages` and reports `total`."""
+    entry of `pages`, and reports `total` and the records it shows, counted from the pages
+    before it (as the register does, whatever rows it then prints)."""
     folder = tmp_path / name
     folder.mkdir()
+    shown = 0
     for n, numbers in enumerate(pages, 1):
         table = f'<table class="cbResultSetTable">{"".join(row(i) for i in numbers)}</table>'
-        footer = f"<span>Records {numbers[0] + 1}-{numbers[-1] + 1} of {total}</span>"
+        footer = f"<span>Records {shown + 1}-{shown + len(numbers)} of {total}</span>"
+        shown += len(numbers)
         html = (
             "<!DOCTYPE html><html><head><title>Search</title></head>"
             f"<body>{table}{footer}</body></html>"
@@ -1135,3 +1138,36 @@ def test_saved_pages_reporting_different_totals_are_refused(env, tmp_path, caplo
     assert wa.main(["--import-dir", str(folder)]) == wa.EXIT_KEPT_LAST_GOOD
     assert listing(env.src) == before
     assert any("report different totals" in line for line in errors_logged(caplog))
+
+
+def test_a_page_saved_twice_in_place_of_another_is_refused_although_it_adds_up(
+    env, tmp_path, caplog
+):
+    put_snapshot(env.src, "2026-12-09T1809Z", register(200))
+    before = listing(env.src)
+    pages = [list(range(i, i + 15)) for i in range(0, 195, 15)] + [list(range(195, 200))]
+    folder = saved_pages(tmp_path, pages, 200)
+    # Page 3 is saved over page 4: 200 rows of 200, and only 15 of the held rows are absent.
+    (folder / "wa-page-004.html").write_text(
+        (folder / "wa-page-003.html").read_text(encoding="utf-8"), encoding="utf-8"
+    )
+
+    assert wa.main(["--import-dir", str(folder)]) == wa.EXIT_KEPT_LAST_GOOD
+    assert listing(env.src) == before
+    assert any("a gap or an overlap" in line for line in errors_logged(caplog))
+
+
+def test_saved_pages_that_stop_early_or_miscount_their_rows_are_refused(env, tmp_path, caplog):
+    put_snapshot(env.src, "2026-12-09T1809Z", register(20))
+    before = listing(env.src)
+    short = saved_pages(tmp_path, [list(range(0, 15))], 20, name="short")
+    assert wa.main(["--import-dir", str(short)]) == wa.EXIT_KEPT_LAST_GOOD
+    miscounted = saved_pages(tmp_path, [list(range(0, 15)), list(range(15, 20))], 20, name="mis")
+    page = miscounted / "wa-page-002.html"
+    page.write_text(page.read_text().replace("Records 16-20", "Records 16-19"), encoding="utf-8")
+    assert wa.main(["--import-dir", str(miscounted)]) == wa.EXIT_KEPT_LAST_GOOD
+
+    assert listing(env.src) == before
+    logged = " ".join(errors_logged(caplog))
+    assert "stop before the register's last record" in logged
+    assert "rows differ from the records it reports" in logged
