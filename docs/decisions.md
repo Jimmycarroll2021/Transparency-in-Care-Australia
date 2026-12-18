@@ -23,6 +23,7 @@ Newest first. One entry per decision: what, why, and what it rests on.
 - The collector's own reader still honours the data host's robots.txt and reads nothing; the
   weekly job still lists WA as not refreshed by it. The method page says how WA is collected.
 - WA's terms allow non-commercial use only; nothing here changes that use.
+
 ## 2026-12-18: NSW imported from saved files; the register is what its page links
 
 - First import from the owner's Drive folder (saved by the scheduled Gemini task on 2026-12-18):
