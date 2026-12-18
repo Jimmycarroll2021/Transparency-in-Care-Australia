@@ -296,5 +296,14 @@ People: the site names no individuals. A provider or service name that may be a 
 withheld by the name rule, and the free text of that row is withheld with it. The rule is a
 heuristic (README, "How data is collected"), so the containment test in the gates matters.
 
-Known accuracy gaps are in CLAUDE.md under "Known gaps": NSW, WA, TAS and the Commonwealth
+Known accuracy gaps are in scrapers/CLAUDE.md under "Known gaps": NSW, WA, TAS and the Commonwealth
 register are frozen at older copies, shown on the site by their capture dates.
+
+## 2026-12-18: Collector notes moved out of the root CLAUDE.md
+
+The scheduled-job notes, collector rules, known gaps and collector commands moved, word for word,
+from `CLAUDE.md` to `scrapers/CLAUDE.md`, and the directory layout list was dropped (the folders
+show it). Why: the root file is read at the start of every session, and those sections were about
+half of it but matter only for collector work. The nested file loads when a file under `scrapers/`
+is opened; the root file says to read it before changing `scrapers/`, `data/` or `.github/`.
+No rule changed. Privacy, licence, raw-data, release and hard-stop rules stay in the root file.
