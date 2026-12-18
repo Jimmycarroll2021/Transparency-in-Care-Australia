@@ -1115,11 +1115,11 @@ def test_saved_pages_that_add_up_are_archived_as_an_import_without_any_request(e
     assert len(csv_rows(env.csv)) == 21 and snapshots_used(env) == {new.name}
 
 
-def test_saved_pages_that_repeat_rows_are_refused_although_they_add_up(env, tmp_path, caplog):
+def test_saved_pages_lacking_many_held_rows_are_refused_although_they_add_up(env, tmp_path, caplog):
     held = put_snapshot(env.src, "2026-12-09T1809Z", register(20))
     before = listing(env.src)
-    # The second page repeats the first five rows where rows 15 to 19 should be: 20 rows of 20.
-    folder = saved_pages(tmp_path, [list(range(0, 15)), list(range(0, 5))], 20)
+    # Five rows of the last good copy are absent and five others stand in their place: 20 of 20.
+    folder = saved_pages(tmp_path, [list(range(0, 15)), list(range(100, 105))], 20)
 
     assert wa.main(["--import-dir", str(folder)]) == wa.EXIT_KEPT_LAST_GOOD
     assert listing(env.src) == before
