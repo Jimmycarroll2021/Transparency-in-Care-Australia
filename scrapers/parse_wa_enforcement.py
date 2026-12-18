@@ -1122,7 +1122,7 @@ def read_saved_pages(folder: Path) -> RegisterRead:
     the register's total ("Records 16 - 30 of 948"); it must hold as many rows as it reports;
     all pages must report the same total; and together they must run from record 1 to the total
     with no gap and no overlap. Otherwise IncompleteRegister is raised with a fixed phrase
-    (never page text). The rows of every page, in file-name order, are assembled as a fetched
+    (never page text). The rows of every page, in record order, are assembled as a fetched
     read is, so the same checks apply: the rows must equal the reported total (_judge_read).
     Nothing is fetched and nothing in the folder is changed."""
     pages = sorted(p for p in folder.iterdir() if p.suffix.lower() in (".html", ".htm"))
@@ -1170,13 +1170,22 @@ def _row_counts(html: str) -> collections.Counter:
 def rows_lost(read: RegisterRead, last_good: Path | None) -> str | None:
     """Why saved pages are refused although their rows add up, or None. The register's paging has
     repeated some rows and left out others, and repeated rows still add up to the total. So the
-    rows of the last good snapshot are looked for in the pages: when more than one in fifty is
-    absent, the pages are refused (--accept-shrink archives them, after checking on the live
+    rows of the last good snapshot are looked for in the pages: when any row is printed more
+    often than that snapshot printed it, or more than one in fifty of its rows is absent, the
+    pages are refused (--accept-shrink archives them, after checking on the live
     register that the actions were really removed)."""
     if last_good is None:
         return None
     held = _row_counts(last_good.read_text(encoding="utf-8"))
-    lost = sum((held - _row_counts(read.html)).values())
+    saved = _row_counts(read.html)
+    # A page that prints another page's rows under its own record numbers adds up and keeps its
+    # place: the repeats show as rows printed more often than the last good copy printed them
+    # (a new row is expected once). The register does print some rows twice, and those are held
+    # twice, so they pass.
+    repeated = sum(n - max(held[key], 1) for key, n in saved.items() if n > max(held[key], 1))
+    if repeated:
+        return f"saved pages print {repeated} row(s) more often than the last good snapshot does"
+    lost = sum((held - saved).values())
     if lost * 50 > sum(held.values()):
         return f"saved pages lack {lost} of the {sum(held.values())} rows of the last good snapshot"
     return None
