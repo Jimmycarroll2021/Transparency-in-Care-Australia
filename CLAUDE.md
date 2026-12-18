@@ -13,7 +13,7 @@ Build a non-commercial, public-interest record of what Australian childcare regu
 ## Authority and stop rules
 
 - Work independently on authorised, reversible tasks: investigate, write tests, prepare patches and produce evidence. If a decision is needed, log it and continue independent work.
-- Jimmy owns merges, live releases, changes to matching rules and publication of new named findings or legal wording. Merging to main publishes. Scheduled jobs that write to main also publish: do not dispatch, bypass or change their release privileges without approval.
+- The agent merges a pull request once its release gates have passed. Jimmy owns changes to matching rules and publication of new named findings or legal wording. Merging to main publishes. Scheduled jobs that write to main also publish: do not dispatch, bypass or change their release privileges without approval.
 - Do not spend money, create accounts in Jimmy's name, contact anyone, reply from the corrections inbox, change DNS or email routing, change repository visibility, push to main, force-push, rewrite history or manually deploy production. An approval for a decision is not approval for a different action or release.
 - An owner-only step goes in NEEDS_JIMMY.md: request, why it matters, exact next step, estimated time and what remains safe to do. Keep at most seven active items, highest risk first. Do not repeat a declined request or end by asking Jimmy to approve routine work.
 - Permission mode changes how tools prompt. It does not change this authority. Hooks, protected branches and credentials are separate. If hooks are disabled, do not claim they passed or protected anything. Bypass-mode workers use disposable workspaces without publication credentials.
@@ -52,7 +52,7 @@ The hub owns scope, dependencies and final claims. Use the matching repo agent i
 3. Independently verify every changed public claim. Test withheld records and private-field containment against the same candidate: service and provider views, search/index JSON, downloadable and committed public CSVs, and unmatched or unlisted outputs. Withheld is not the same as unmatched. An empty hold list is not a pass.
 4. For changed import paths, test complete, truncated, duplicate-page and no-usable-snapshot inputs. Assert that failed or incomplete captures do not replace safe public outputs or revive excluded records. Do not rely on exit status alone.
 5. For site or site-data changes, test desktop and a 390 × 844 phone view, search, a service with actions and one without, regulator links, rating attribution, capture dates, absence-of-flag wording and corrections. Give a preview URL when authorised and a five-line result. If preview or independent review could not run, label the candidate not release-ready.
-6. Give Jimmy the exact commit, evidence, residual risk and rollback plan. After an authorised release, verify served pages and download bytes against the same build. If wrong, alert Jimmy and prepare the rollback from the corrections runbook; do not silently publish a fix.
+6. Record the exact commit, evidence, residual risk and rollback plan in the pull request, then merge. After the release, verify served pages and download bytes against the same build. If wrong, alert Jimmy and prepare the rollback from the corrections runbook; do not silently publish a fix.
 
 ## Code changes
 

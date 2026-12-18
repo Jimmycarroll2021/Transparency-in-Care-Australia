@@ -6,9 +6,9 @@ Newest first. One entry per decision: what, why, and what it rests on.
 
 The owner rewrote CLAUDE.md. The detail it no longer carries (review checklists, hook enforcement,
 current phase and licence position, layout, commands) moved word for word to
-`docs/ops/AGENT-RUNBOOK.md`. The "Code changes" section was kept. Open point: the rewrite says
-Jimmy owns merges, while the entry "The agent merges once checks pass" of the same day says the
-agent merges. The owner has been asked which stands.
+`docs/ops/AGENT-RUNBOOK.md`. The "Code changes" section was kept. The rewrite said Jimmy owns
+merges; asked which rule stands, the owner answered on 2026-12-18 that the agent owns merges, so
+the two lines about merging follow the entry "The agent merges once checks pass" below.
 
 ## 2026-12-18: The agent merges once checks pass
 
