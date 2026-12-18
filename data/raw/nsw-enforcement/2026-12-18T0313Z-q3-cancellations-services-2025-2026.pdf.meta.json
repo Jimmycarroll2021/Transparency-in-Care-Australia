@@ -1,0 +1,17 @@
+{
+  "source": "nsw-enforcement",
+  "url": "https://www.nsw.gov.au/sites/default/files/noindex/2026-11/Q3_Cancellations_Services_2025_2026.pdf",
+  "final_url": "https://www.nsw.gov.au/sites/default/files/noindex/2026-11/Q3_Cancellations_Services_2025_2026.pdf",
+  "status": 0,
+  "fetched_at": "2026-12-18T03:13:48Z",
+  "content_type": "application/pdf",
+  "last_modified": null,
+  "etag": null,
+  "bytes": 55113,
+  "sha256": "e7dce631d363ef9741d776806075b592709a18a009eb6724d9b8cc9e4e95d6c6",
+  "user_agent": "none: a file saved from the register's website, imported from a folder",
+  "role": "pdf",
+  "slug": "q3-cancellations-services-2025-2026",
+  "imported": true,
+  "import_folder": "2026-12-18"
+}

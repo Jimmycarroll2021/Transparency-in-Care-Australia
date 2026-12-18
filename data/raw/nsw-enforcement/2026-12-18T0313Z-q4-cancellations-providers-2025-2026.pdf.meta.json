@@ -1,0 +1,17 @@
+{
+  "source": "nsw-enforcement",
+  "url": "https://www.nsw.gov.au/sites/default/files/noindex/2026-11/Q4_Cancellations_Providers_2025_2026.pdf",
+  "final_url": "https://www.nsw.gov.au/sites/default/files/noindex/2026-11/Q4_Cancellations_Providers_2025_2026.pdf",
+  "status": 0,
+  "fetched_at": "2026-12-18T03:13:48Z",
+  "content_type": "application/pdf",
+  "last_modified": null,
+  "etag": null,
+  "bytes": 306901,
+  "sha256": "64932ee4107806a05c3f915f64f278040338d14bf9b9aa2c93a8343c3420d06c",
+  "user_agent": "none: a file saved from the register's website, imported from a folder",
+  "role": "pdf",
+  "slug": "q4-cancellations-providers-2025-2026",
+  "imported": true,
+  "import_folder": "2026-12-18"
+}

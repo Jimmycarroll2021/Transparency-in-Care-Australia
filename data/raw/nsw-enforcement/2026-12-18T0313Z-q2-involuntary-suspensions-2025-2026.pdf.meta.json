@@ -1,0 +1,17 @@
+{
+  "source": "nsw-enforcement",
+  "url": "https://www.nsw.gov.au/sites/default/files/noindex/2026-11/Q2_Involuntary_Suspensions_2025_2026.pdf",
+  "final_url": "https://www.nsw.gov.au/sites/default/files/noindex/2026-11/Q2_Involuntary_Suspensions_2025_2026.pdf",
+  "status": 0,
+  "fetched_at": "2026-12-18T03:13:48Z",
+  "content_type": "application/pdf",
+  "last_modified": null,
+  "etag": null,
+  "bytes": 68794,
+  "sha256": "db89d6b8624de0368cab758fe45051a57ddf66bda80f4f9e5e66e5d48ada8d01",
+  "user_agent": "none: a file saved from the register's website, imported from a folder",
+  "role": "pdf",
+  "slug": "q2-involuntary-suspensions-2025-2026",
+  "imported": true,
+  "import_folder": "2026-12-18"
+}

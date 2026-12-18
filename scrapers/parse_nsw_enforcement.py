@@ -151,7 +151,7 @@ def write_pdf_snapshot(fetched: common.Fetched, slug: str, extra_meta: dict | No
         "etag": fetched.etag,
         "bytes": len(fetched.content),
         "sha256": fetched.sha256,
-        "user_agent": common.USER_AGENT,
+        "user_agent": fetched.user_agent,
         "role": "pdf",
         "slug": slug,
     }
@@ -162,8 +162,80 @@ def write_pdf_snapshot(fetched: common.Fetched, slug: str, extra_meta: dict | No
     return path
 
 
+IMPORT_READER = "none: a file saved from the register's website, imported from a folder"
+_CANONICAL = re.compile(r"""<link\b[^>]*\brel\s*=\s*["']canonical["'][^>]*>""", re.IGNORECASE)
+_HREF_ATTR = re.compile(r"""\bhref\s*=\s*["']([^"']+)["']""", re.IGNORECASE)
+
+
+def folder_reader(folder: Path) -> Callable[[str], common.Fetched]:
+    """A stand-in for common.fetch that reads files saved from the register's website.
+
+    `folder` holds exactly one .html file, the saved register page, and the PDF files it links,
+    under the file names the website gives them. The page's own address is read from its
+    <link rel="canonical">, so the links in it resolve as they do on the website; a page without
+    one is not used. A linked PDF is the file in the folder with the same name as the last part
+    of the link (exactly, else ignoring case when that picks one file); a link with no such file
+    raises, which fetch_all reports as a document it could not fetch. Nothing is fetched and
+    nothing in the folder is changed. Every check a fetched page gets is applied to these files.
+    """
+    pages = sorted(p for p in folder.iterdir() if p.suffix.lower() in (".html", ".htm"))
+    if len(pages) != 1:
+        raise ValueError(f"the import folder must hold one saved register page; found {len(pages)}")
+    files = {p.name: p for p in folder.iterdir() if p.suffix.lower() == ".pdf"}
+    now = common.utc_now().strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    def fetched(url: str, final_url: str, path: Path, content_type: str) -> common.Fetched:
+        return common.Fetched(
+            url=url,
+            final_url=final_url,
+            status=0,  # no request was made
+            content=path.read_bytes(),
+            content_type=content_type,
+            last_modified=None,
+            etag=None,
+            fetched_at=now,
+            user_agent=IMPORT_READER,
+        )
+
+    def read(url: str) -> common.Fetched:
+        if url == INDEX_URL:
+            text = pages[0].read_bytes().decode("utf-8", errors="replace")
+            tag = _CANONICAL.search(text)
+            href = _HREF_ATTR.search(tag.group(0)) if tag else None
+            if href is None or not href.group(1).startswith("https://"):
+                raise ValueError("the saved register page does not give its own address")
+            return fetched(url, html.unescape(href.group(1)).strip(), pages[0], "text/html")
+        name = Path(unquote(urlsplit(url).path)).name
+        path = files.get(name)
+        if path is None:
+            alike = [p for n, p in files.items() if n.casefold() == name.casefold()]
+            path = alike[0] if len(alike) == 1 else None
+        if path is None:
+            raise FileNotFoundError(f"not in the import folder: {name}")
+        return fetched(url, url, path, "application/pdf")
+
+    def missing() -> list[str]:
+        """The quarterly PDFs the saved page links that are not in the folder."""
+        page = read(INDEX_URL)
+        gone = []
+        for url in quarterly_pdf_urls(page.text, page.final_url):
+            try:
+                read(url)
+            except FileNotFoundError:
+                gone.append(url)
+        return gone
+
+    read.missing = missing
+    return read
+
+
 def fetch_all(
-    force: bool = False, *, accept_shrink: bool = False, summary: dict | None = None
+    force: bool = False,
+    *,
+    accept_shrink: bool = False,
+    summary: dict | None = None,
+    read: Callable[[str], common.Fetched] | None = None,
+    extra_meta: dict | None = None,
 ) -> dict:
     """Snapshot the index page and every linked PDF not already held. Returns a summary.
 
@@ -178,7 +250,14 @@ def fetch_all(
     for the shrink floor is archived with "shrink_accepted": true in its sidecar, even when the same
     bytes are already held. `summary` is filled in place, so the caller keeps what was done and
     refused if a later fetch raises.
+
+    `read` replaces common.fetch (--import-dir reads saved files, folder_reader); `extra_meta` is
+    added to every sidecar written. A PDF is "already held" only when the same bytes are held for
+    the same document (its exact URL): a file the register now serves at another address is
+    archived under that address, because parse_all reads the documents the register page links.
     """
+    read = fetch if read is None else read
+    extra_meta = extra_meta or {}
     summary = {} if summary is None else summary
     summary.update(
         {
@@ -190,7 +269,7 @@ def fetch_all(
             "shrink_accepted": [],
         }
     )
-    index = fetch(INDEX_URL)
+    index = read(INDEX_URL)
     hashes = known_hashes(SOURCE, base_dir=RAW_DIR)
     held_index = [
         p for p in list_snapshots(SOURCE, base_dir=RAW_DIR) if p.suffix.lower() == ".html"
@@ -209,7 +288,7 @@ def fetch_all(
     if index.sha256 in hashes and not force and not accepted:
         log.info("index page unchanged (sha256 %s), not re-snapshotted", index.sha256[:12])
     else:
-        meta = {"role": "index", **({"shrink_accepted": True} if accepted else {})}
+        meta = {"role": "index", **extra_meta, **({"shrink_accepted": True} if accepted else {})}
         write_snapshot(SOURCE, index, "html", base_dir=RAW_DIR, extra_meta=meta)
         hashes.add(index.sha256)
     urls = discover_pdf_urls(index.text, index.final_url)
@@ -220,7 +299,7 @@ def fetch_all(
     archived = _archived_by_sha256()
     for url in urls:
         try:
-            doc = fetch(url)
+            doc = read(url)
         except Exception as exc:  # network and HTTP errors must not stop the run
             log.warning("could not fetch %s: %s", url, exc)
             summary["errors"].append(f"{url}: {exc}")
@@ -245,12 +324,15 @@ def fetch_all(
         if reason is not None:
             _refuse(summary, url, reason, doc, held=bool(copies))
             continue
-        if doc.sha256 in hashes and not force and not accepted:
+        held_here = any(read_meta(c).get("sha256") == doc.sha256 for c in copies)
+        if held_here and not force and not accepted:
             summary["pdfs_skipped"] += 1
             log.info("already held (sha256 %s): %s", doc.sha256[:12], url)
             continue
         path = write_pdf_snapshot(
-            doc, slug_from_url(url), extra_meta={"shrink_accepted": True} if accepted else None
+            doc,
+            slug_from_url(url),
+            extra_meta={**extra_meta, **({"shrink_accepted": True} if accepted else {})} or None,
         )
         hashes.add(doc.sha256)
         archived[doc.sha256] = path
@@ -812,6 +894,36 @@ def pdf_documents(base_dir: Path = RAW_DIR) -> tuple[dict[str, list[Path]], list
     return docs, unidentified
 
 
+def current_register(
+    docs: dict[str, list[Path]], base_dir: Path = RAW_DIR
+) -> tuple[Path | None, set[str]]:
+    """(the newest archived register page whose every quarterly PDF is held, the URLs it links).
+
+    The register is the list of files its page links: a file the page no longer links has been
+    taken out of the register, and its actions are no longer published. So once a complete capture
+    is held (a usable register page and a copy of every quarterly PDF it links, each under the
+    exact URL the page gives), parse_all reads those documents only. A newer page with a link
+    that is not held is passed over, so a partial capture changes nothing. (None, set()) when no
+    capture is complete: every held document is then parsed, as before the first complete capture.
+    """
+    judge = _index_judge()
+    pages = [p for p in list_snapshots(SOURCE, base_dir=base_dir) if p.suffix.lower() == ".html"]
+    for page in reversed(pages):  # newest first
+        try:
+            if _copy_problem(page, pages, judge) is not None:
+                continue
+            base = read_meta(page).get("final_url")
+            urls = quarterly_pdf_urls(
+                page.read_bytes().decode("utf-8", errors="replace"),
+                base if isinstance(base, str) and base.strip() else INDEX_URL,
+            )
+        except Exception:  # a page that cannot be judged is not a capture
+            continue
+        if urls and all(u in docs for u in urls):
+            return page, set(urls)
+    return None, set()
+
+
 def pdf_snapshots(base_dir: Path = RAW_DIR) -> tuple[list[Path], list[Path]]:
     """(kept, superseded) PDF snapshots. Only the newest snapshot of each document is kept.
 
@@ -1204,6 +1316,8 @@ def parse_all(
         "unusable_snapshots": [],
         "failed_documents": [],
         "unidentified_snapshots": [],
+        "register_page": None,
+        "not_in_register": [],
         "complete": True,
         "by_file": {},
     }
@@ -1214,6 +1328,13 @@ def parse_all(
         log.error("no source URL in the meta sidecar of %s; not parsed", path.name)
         summary["unidentified_snapshots"].append(path.name)
         summary["complete"] = False
+    page, linked = current_register(docs, base_dir)
+    if page is not None:
+        summary["register_page"] = page.name
+        for doc in sorted(set(docs) - linked):
+            log.info("no longer linked from the register page %s, not parsed: %s", page.name, doc)
+            summary["not_in_register"].append(doc)
+        docs = {doc: versions for doc, versions in docs.items() if doc in linked}
     held = _HeldPdfs()
     for doc, versions in docs.items():  # versions newest first
         before = len(skipped_snapshots())
@@ -1283,6 +1404,12 @@ def provenance_notes(summary: dict) -> str:
         notes += f" Not parsed: {fd['document']}; no snapshot could be read ({', '.join(fd['snapshots'])})."
     for name in summary["unidentified_snapshots"]:
         notes += f" Not parsed: {name}; no source URL in its meta sidecar, document not identified."
+    gone = len(summary.get("not_in_register") or [])
+    if gone:
+        notes += (
+            f" Documents read: those linked from the register page saved as"
+            f" {summary['register_page']}; {gone} held document(s) it does not link were not parsed."
+        )
     return notes
 
 
@@ -1328,12 +1455,46 @@ def main(argv: list[str] | None = None) -> int:
         "same document (or an index page linking fewer than half the quarterly PDFs), after "
         "checking on the live register that the actions were really removed",
     )
+    ap.add_argument(
+        "--import-dir",
+        type=Path,
+        help="read the register page and its PDFs from a folder of files saved from the "
+        "register's website, in place of fetching them; every check still applies",
+    )
     args = ap.parse_args(argv)
+    if args.import_dir and args.skip_fetch:
+        ap.error("--import-dir and --skip-fetch cannot be used together")
 
     fetch_summary: dict = {}
+    imported: dict = {}
+    if args.import_dir:
+        # A folder that lacks a linked file is not a capture of the register: nothing is archived.
+        try:
+            reader = folder_reader(args.import_dir)
+            absent = reader.missing()
+        except (OSError, ValueError) as exc:
+            log.error("import folder not usable (%s); nothing archived", exc)
+            return 1
+        if absent:
+            log.error(
+                "import folder is missing %d file(s) the saved register page links; nothing "
+                "archived: %s",
+                len(absent),
+                ", ".join(Path(urlsplit(u).path).name for u in absent),
+            )
+            return 1
+        imported = {
+            "read": reader,
+            "extra_meta": {"imported": True, "import_folder": args.import_dir.name},
+        }
     if not args.skip_fetch:
         try:
-            fetch_all(force=args.force, accept_shrink=args.accept_shrink, summary=fetch_summary)
+            fetch_all(
+                force=args.force,
+                accept_shrink=args.accept_shrink,
+                summary=fetch_summary,
+                **imported,
+            )
         except Exception as exc:
             # fetch_summary keeps what was fetched and refused before the error.
             log.error("fetch failed (%s); parsing snapshots already held", exc)

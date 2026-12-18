@@ -1,0 +1,16 @@
+{
+  "source": "nsw-enforcement",
+  "url": "https://education.nsw.gov.au/early-childhood-education/regulation-and-compliance/compliance-and-enforcement-actions/register-of-published-enforcement-actions",
+  "final_url": "https://www.nsw.gov.au/departments-and-agencies/early-learning-commission/how-we-monitor-sector/compliance-oversight/enforcement-actions-register",
+  "status": 0,
+  "fetched_at": "2026-12-18T03:13:48Z",
+  "content_type": "text/html",
+  "last_modified": null,
+  "etag": null,
+  "bytes": 149395,
+  "sha256": "e06997100ba04bb0f25b98bda6a995bb47303b43bca2628e9471de256c05678f",
+  "user_agent": "none: a file saved from the register's website, imported from a folder",
+  "role": "index",
+  "imported": true,
+  "import_folder": "2026-12-18"
+}

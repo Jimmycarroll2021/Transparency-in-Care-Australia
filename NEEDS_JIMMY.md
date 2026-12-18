@@ -2,22 +2,19 @@
 
 One list, ordered by risk reduced. Nothing here blocks other work. Max 7 items.
 
-1. **Your Gmail address in the public repo (2 min to decide).** It is the author address on 172
-   commits and sits in 192 saved register files (the old contact line). New commits and new
-   files no longer carry it. Taking it out means rewriting the whole history of the public repo
-   and force-pushing `main`: every commit id changes, open pull requests must be rebuilt, the
-   saved register files stop being byte-for-byte what was fetched (their contact line changes),
-   and GitHub keeps old copies until its support purges them. Anyone who already copied the repo
-   keeps it. Reply "rewrite history" to go ahead (the agent then needs the force-push guard
-   lifted for that one job), or "leave it".
-2. **Refresh path for NSW and WA (10 min).** Their sites refuse automated reading. For each:
-   (a) you email the regulator for permission or a feed, or (b) you save the files from a browser
-   on a set cadence and I add a manual import. WA also has (c) remove WA until permission is
-   held. Reply for example "NSW b, WA a".
-3. **Commonwealth register, monthly (5 min).** In a browser, save the current and past
-   enforcement register pages from education.gov.au, then run
-   `python3 scrapers/parse_cth_ccs_enforcement.py --current-file F --past-file G`. Held copy:
-   2026-10-29.
+1. **Finish removing your address from the public repo (10 min).** You said "rewrite history"
+   on 2026-12-18. (a) Run `bash /mnt/ai/tica-rewrite/prepare.sh` in a terminal and paste the
+   output to the agent; it builds a cleaned copy and pushes nothing. (b) Run the push command the
+   agent gives you after checking it. (c) In GitHub, Settings, Emails: tick "Keep my email
+   addresses private" and "Block command line pushes that expose my email". (d) Ask GitHub
+   Support to purge the old commits, which stay reachable through old pull requests until then.
+2. **Keep the monthly Gemini task running; fix its two gaps (10 min).** NSW arrived on
+   2026-12-18 and is imported. The Commonwealth and WA folders were empty and no log was
+   written: ask Gemini why. Each later NSW save: say "import NSW" and the agent imports it as a
+   pull request. WA is used only if its rows add up to the register's own total.
+3. **Send the three access requests (5 min).** Short versions are in the chat of 2026-12-18
+   (WA, NSW, Commonwealth). Check the Commonwealth address on the register page first. Delete the
+   three long drafts in Gmail. Save any reply with `scrapers/save_consent_evidence.py`.
 4. **Back up the local-only files (10 min).** Git does not hold `data/evidence/private/` (the
    ACECQA letter), `.env` (ABN Lookup GUID) or `data/raw/abr-lookup/`. Copy them somewhere of
    your choosing. Also save the written legal advice:

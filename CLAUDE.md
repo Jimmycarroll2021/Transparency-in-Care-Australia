@@ -125,12 +125,12 @@ Collector rules, for the state and Commonwealth enforcement collectors:
 
 Known gaps (2026-12-10). Only VIC, QLD and SA refresh on their own:
 - NSW moved to www.nsw.gov.au, whose robots.txt disallows the folder holding the register's PDFs,
-  so NSW keeps its 2026-10-29 copies and is listed every week. Python 3.12 misread that file, and
-  the two weekly runs of 2026-12-10 fetched the PDFs; nothing was committed, and the reading is
-  now fixed. Two files at the new address differ from the held copies: one is a smaller
-  file with the same 189 rows, and the 2024-25 Q3 file has 165 rows against the 166 held, so the
-  site may show an action NSW has since removed. The source links shown for NSW actions point at the
-  old education.nsw.gov.au address; one file checked on 2026-12-10 was still served there.
+  so the collector does not fetch NSW and the weekly job still lists it. From 2026-12-18 (owner
+  decision, `docs/decisions.md`) a scheduled Gemini task saves the register page and its PDFs to
+  the owner's Drive folder and they are imported with `--import-dir` (first import 2026-12-18:
+  20 files, 1,736 rows). The parser reads only the documents the newest complete register page
+  links, so the copies of 2026-10-29 taken at the old education.nsw.gov.au address are kept but
+  no longer read, and NSW source links point at www.nsw.gov.au.
 - WA: the register's rows are served by a Caspio host whose robots.txt disallows every address.
   The collector honours that from 2026-12-10, so WA keeps its 2026-12-10 copy (946 actions) and is
   listed every week. All four WA snapshots (two complete reads) were read through that host before the check existed.
@@ -221,7 +221,7 @@ scrapers/             Collection scripts (Phase 2 onward)
 - Profile providers: `python3 scrapers/profile_providers.py`
 - Parse Queensland enforcement register: `python3 scrapers/parse_qld_enforcement.py`
 - Parse Commonwealth CCS enforcement register: `python3 scrapers/parse_cth_ccs_enforcement.py --current-file F --past-file G` (education.gov.au drops non-browser clients: save both pages from a browser; `--skip-fetch` re-parses the newest snapshots)
-- Parse NSW enforcement register: `python3 scrapers/parse_nsw_enforcement.py`
+- Parse NSW enforcement register: `python3 scrapers/parse_nsw_enforcement.py` (`--import-dir DIR` reads the register page and its PDFs from a folder of files saved from the website, with every check a fetched page gets; a folder missing a linked file archives nothing)
 - Join enforcement onto the National Registers spine: `python3 scrapers/reparse_offline.py` (re-parses every register offline and joins in one process, so that service names withheld by the name rule can be matched in memory). `python3 scrapers/join_enforcement.py` alone stops before writing when such names cannot be restored, or when withheld ABR business names cannot be restored from the local cache `data/raw/abr-lookup/` for the ABN entity stage; `--allow-unrestored` (on either script) writes anyway with fewer joins and records the counts in the join report
 - Parse SA enforcement register: `python3 scrapers/parse_sa_enforcement.py`
 - Parse WA enforcement register: `python3 scrapers/parse_wa_enforcement.py` (needs `pip install playwright && playwright install chromium`, or `CHROMIUM_EXECUTABLE` pointing at an installed browser; the ECRU register is a Caspio search form with no static page; takes about 17 minutes; it first asks the Caspio host's robots.txt, which disallowed every address on 2026-12-10, and then reads nothing; if the register is not read in full, nothing is written to `data/raw/` and the outputs are rebuilt from the last good snapshot with exit 4, or nothing is written and it exits 1 when no usable snapshot exists)
