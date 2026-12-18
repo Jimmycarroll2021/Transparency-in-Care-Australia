@@ -16,7 +16,7 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 | VIC | 2026-12-15 | Refreshes weekly |
 | QLD | 2026-12-15 | Refreshes weekly |
 | SA | 2026-12-15 | Refreshes weekly |
-| WA | 2026-12-10 | Frozen: data host disallows automated reading |
+| WA | 2026-12-18 | Imported from pages a scheduled Gemini task saves to Drive (owner decision 2026-12-18); the collector itself still does not read WA |
 | NSW | 2026-12-18 | Imported from files a scheduled Gemini task saves to Drive (owner decision 2026-12-18); the collector itself still does not fetch NSW |
 | TAS | 2026-12-17 | Read by hand 2026-12-17; the weekly job shows whether it can read it |
 | CTH | 2026-10-29 | Manual browser save, about monthly; overdue |
@@ -57,6 +57,7 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - 2026-12-17: #39 and #40 merged 2026-12-15 and confirmed live; daily job green on the 16th and 17th. #36 brought up to date with `main`.
 - 2026-12-15: Method and corrections pages built; register total, Tasmanian date, earlier-provider note and the journalist brief corrected after the source audit. Corrections target 48 hours.
 - 2026-12-15: Source audit: five actions (four WA, one SA) were on the wrong services; withheld, with tests for a wrong state and for a number that nothing else printed supports. #35 merged.
+- 2026-12-18: WA imported from the Drive folder: 64 pages, 948 actions (946 before); two newer actions added, none lost.
 - 2026-12-18: NSW imported from the Drive folder: 20 files, 1,736 rows (1,738 before). Two actions NSW no longer publishes are gone, the hand-withheld list is empty, and NSW source links point at www.nsw.gov.au.
 - 2026-12-15: One NSW action withheld: NSW's current Q3 2024-25 file no longer lists it (Jim's browser copy, 165 rows against 166).
 - 2026-12-15: #34 merged and live (one withheld trading name removed from two public tables). NSW Q3 old-address copy still matches ours; the 165-row copy needs a browser save. Corrections address confirmed reaching Jim.

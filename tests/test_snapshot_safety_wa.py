@@ -1076,3 +1076,62 @@ def test_fetching_the_newest_genuine_read_again_gives_the_same_csv(env, monkeypa
         prov["raw_inputs"] == reference.prov["raw_inputs"] == [f"data/raw/{wa.SOURCE}/{DEC10_946}"]
     )
     assert prov["notes"] is None
+
+
+# ---- import from a folder of saved result pages -----------------------------------------------
+
+
+def saved_pages(tmp_path, pages: list[list[int]], total: int, name: str = "2026-12-18") -> Path:
+    """A folder of result pages as saved from the website: each holds the rows numbered in one
+    entry of `pages` and reports `total`."""
+    folder = tmp_path / name
+    folder.mkdir()
+    for n, numbers in enumerate(pages, 1):
+        table = f'<table class="cbResultSetTable">{"".join(row(i) for i in numbers)}</table>'
+        footer = f"<span>Records {numbers[0] + 1}-{numbers[-1] + 1} of {total}</span>"
+        html = (
+            "<!DOCTYPE html><html><head><title>Search</title></head>"
+            f"<body>{table}{footer}</body></html>"
+        )
+        (folder / f"wa-page-{n:03d}.html").write_text(html, encoding="utf-8")
+    return folder
+
+
+def test_saved_pages_that_add_up_are_archived_as_an_import_without_any_request(env, tmp_path):
+    put_snapshot(env.src, "2026-12-09T1809Z", register(20))
+    folder = saved_pages(tmp_path, [list(range(0, 15)), list(range(15, 21))], 21)
+
+    assert wa.main(["--import-dir", str(folder)]) == 0  # env fails the test on any read
+    assert env.robots_asked == []
+    new = env.src / f"{NEW_STAMP}.html"
+    meta = json.loads(Path(f"{new}.meta.json").read_text())
+    assert (meta["register_total"], meta["rows_parsed"]) == (21, 21)
+    assert (meta["imported"], meta["import_folder"], meta["status"]) == (True, "2026-12-18", 0)
+    assert meta["user_agent"] == wa.IMPORT_READER
+    assert wa.page_problem(new.read_text(encoding="utf-8")) is None
+    assert len(csv_rows(env.csv)) == 21 and snapshots_used(env) == {new.name}
+
+
+def test_saved_pages_that_repeat_rows_are_refused_although_they_add_up(env, tmp_path, caplog):
+    held = put_snapshot(env.src, "2026-12-09T1809Z", register(20))
+    before = listing(env.src)
+    # The second page repeats the first five rows where rows 15 to 19 should be: 20 rows of 20.
+    folder = saved_pages(tmp_path, [list(range(0, 15)), list(range(0, 5))], 20)
+
+    assert wa.main(["--import-dir", str(folder)]) == wa.EXIT_KEPT_LAST_GOOD
+    assert listing(env.src) == before
+    assert snapshots_used(env) == {held.name}
+    assert any("saved pages lack 5 of the 20 rows" in line for line in errors_logged(caplog))
+
+
+def test_saved_pages_reporting_different_totals_are_refused(env, tmp_path, caplog):
+    put_snapshot(env.src, "2026-12-09T1809Z", register(20))
+    before = listing(env.src)
+    folder = saved_pages(tmp_path, [list(range(0, 15))], 21)
+    (folder / "wa-page-002.html").write_text(
+        (folder / "wa-page-001.html").read_text().replace("of 21", "of 22"), encoding="utf-8"
+    )
+
+    assert wa.main(["--import-dir", str(folder)]) == wa.EXIT_KEPT_LAST_GOOD
+    assert listing(env.src) == before
+    assert any("report different totals" in line for line in errors_logged(caplog))

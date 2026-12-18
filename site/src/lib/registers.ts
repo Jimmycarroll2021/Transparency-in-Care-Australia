@@ -40,6 +40,6 @@ export const REGISTERS: { code: string; name: string; url: string; how: string }
     code: "WA",
     name: "Western Australia",
     url: "https://www.wa.gov.au/government/document-collections/education-and-care-regulatory-unit-enforcement-actions",
-    how: "The register is a search form on an outside host that asks automated readers to stay out. This project honours that, so the copy is not refreshed automatically.",
+    how: "The register is a search form on an outside host that asks automated readers to stay out, so this project's own reader does not read it. The result pages are saved from the website by a separate scheduled task, then checked and imported. A save is used only when its rows add up to the total the register reports and it still holds the rows of the last copy.",
   },
 ];
