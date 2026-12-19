@@ -50,10 +50,11 @@ own and stays under their terms (see the last limit below).
   service's approval was last transferred. The site marks each one. Check who held the service at
   the time before naming a provider.
 - **The Northern Territory and the Australian Capital Territory are not collected yet.**
-- **Some registers are older copies, and the site shows each copy's date.** The Commonwealth
-  register is a copy of 29 October 2026. New South Wales and Western Australia are copies of
-  18 December 2026 and Tasmania is a copy of 17 December 2026; the New South Wales and Western
-  Australia copies are saved separately and imported, not refreshed automatically. An action a regulator has since added is
+- **Registers are saved copies, and the site shows each copy's date.** The Commonwealth register
+  is a copy of 29 October 2026 and is overdue for a refresh. Queensland, South Australia and
+  Victoria are copies of 15 December 2026, Tasmania of 17 December 2026, and New South Wales and
+  Western Australia of 18 December 2026. The New South Wales and Western Australia copies are
+  saved separately and imported, not refreshed automatically. An action a regulator has since added is
   missing, and one it has removed could still be listed. Always check the linked source.
 - **A compliance notice, a prosecution and a conviction are different things.** The site gives each
   action a common type name and does not rank the types by severity.
