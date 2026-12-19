@@ -2,6 +2,35 @@
 
 Newest first. One entry per decision: what, why, and what it rests on.
 
+## 2026-12-20: Owner's standing order: long-horizon autonomous work
+
+On 2026-12-20 the owner told the agent to own the outcome (an accurate, current site), plan the
+whole backlog, take each milestone to verified done and start the next without asking, pick
+sensible defaults and log them, and report once per finished milestone. Only these wait for the
+owner: a production release go, spending money, deleting data, sending messages, or something only
+he can physically do. Defaults the agent chose in applying it:
+
+- **File names.** The order named `PROGRESS.md` and `DECISIONS.md`. This repo retired
+  `PROGRESS.md` in favour of one board, so the plan is in `BOARD.md` and decisions stay in this
+  file. Authority: the owner's instruction of 2026-12-18 to use this repo's own names.
+- **Merges.** In this repo a merge to `main` publishes. The agent keeps merging changes that pass
+  the release gates (owner's word of 2026-12-18). "A production release go" is read as: a manual
+  production deployment, a rollback, and anything `CLAUDE.md` lists as the owner's (new named
+  findings, matching rules, legal wording). A new register is new named findings, so the ACT
+  register is built to release-ready and then waits for the owner.
+- **History rewrite.** The agent ran the script that builds the rewritten copy. The push stays
+  the owner's: it is a force push that rewrites public history, a hard stop in `CLAUDE.md`, and it
+  needs the ruleset on `main` switched off, which only the owner manages.
+- **"Try another route" for a register that will not fetch.** Read as another route the publisher
+  itself offers (a download, dataset, feed or other official page). It is not read as a way round
+  a refusal: `CLAUDE.md` says switching tools does not change permission. For the Commonwealth
+  register no such route was found on 2026-12-20, so it stays a hand save and an access request.
+- **The two open quick replies.** "defaults ok" is taken as confirmed (no commercial features, no
+  risk scores or rankings, no naming of individuals, accessibility target WCAG 2.1 AA): each is
+  already a rule in `CLAUDE.md`. "VIC quiet" is taken: a page Victoria removes is not raised in
+  the weekly issue, which changes nothing that runs today. Either can be reversed by the owner.
+- **Outreach drafts** are kept outside the public repository until sent.
+
 ## 2026-12-18: CLAUDE.md rewritten by the owner; detail moved to the agent runbook
 
 The owner rewrote CLAUDE.md. The detail it no longer carries (review checklists, hook enforcement,

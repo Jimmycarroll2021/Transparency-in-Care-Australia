@@ -2,24 +2,31 @@
 
 One list, ordered by risk reduced. Nothing here blocks other work. Max 7 items.
 
-1. **Finish removing your address from the public repo (10 min).** You said "rewrite history"
-   on 2026-12-18. (a) Run `bash /mnt/ai/tica-rewrite/prepare.sh` in a terminal and paste the
-   output to the agent; it builds a cleaned copy and pushes nothing. (b) Run the push command the
-   agent gives you after checking it. (c) In GitHub, Settings, Emails: tick "Keep my email
-   addresses private" and "Block command line pushes that expose my email". (d) Ask GitHub
-   Support to purge the old commits, which stay reachable through old pull requests until then.
-2. **Keep the monthly Gemini task running; fix its two gaps (10 min).** NSW arrived on
-   2026-12-18 and is imported, and so did WA (64 pages, 948 actions). The Commonwealth pages
-   refuse Gemini too (403), so that register stays a hand save. After each monthly run, say
-   "import" on the same day and the agent imports NSW and WA as a pull request.
-3. **Send the three access requests (5 min).** Short versions are in the chat of 2026-12-18
-   (WA, NSW, Commonwealth). Check the Commonwealth address on the register page first. Delete the
-   three long drafts in Gmail. Save any reply with `scrapers/save_consent_evidence.py`.
-4. **Back up the local-only files (10 min).** Git does not hold `data/evidence/private/` (the
+1. **Push the rewritten history (10 min).** The cleaned copy is built and checked: 351 commits
+   before and after, none carry the address, only the 192 saved request records changed.
+   (a) GitHub, Settings, Rules: switch the ruleset on `main` to Disabled. (b) Run
+   `bash /mnt/ai/tica-rewrite/push.sh` and type REWRITE when asked; it stops by itself if `main`
+   has moved or a pull request is open. (c) Switch the ruleset back to Active and tell the agent
+   "history pushed". (d) Settings, Emails: tick "Keep my email addresses private" and "Block
+   command line pushes that expose my email". (e) Ask GitHub Support to purge the old commits,
+   which stay reachable through old pull requests until then.
+2. **Send the emails (15 min).** Drafts are in Gmail with no recipient, and in
+   `/mnt/ai/tica-intake/outreach/READY-TO-SEND.md`: the three access requests (WA, NSW,
+   Commonwealth), then Four Corners, The Parenthood and the wider list. Attach
+   `docs/media-brief.md` to Four Corners. Delete the three long drafts of 2026-12-18. Send the
+   OpenAustralia one only after item 1. Save any regulator reply with
+   `scrapers/save_consent_evidence.py`.
+3. **Save the Commonwealth register by hand (5 min).** It is the copy of 2026-10-29. The
+   department's site refuses every automated reader and publishes no download or feed, so this
+   one needs your browser. Save the page as before and say "import Commonwealth".
+4. **Keep the monthly Gemini task running.** After each run say "import" the same day and the
+   agent imports NSW and WA.
+5. **Back up the local-only files (10 min).** Git does not hold `data/evidence/private/` (the
    ACECQA letter), `.env` (ABN Lookup GUID) or `data/raw/abr-lookup/`. Copy them somewhere of
    your choosing. Also save the written legal advice:
    `python3 scrapers/save_consent_evidence.py --source legal-review --input FILE --sender-role "ROLE"`.
-
-5. **Two quick replies (5 min).** "defaults ok" confirms: no commercial features, no risk scores
-   or rankings, no naming of individuals, accessibility target WCAG 2.1 AA. "VIC flag" raises a
-   page Victoria removes in the weekly issue as South Australia does; "VIC quiet" leaves it.
+6. **Say "publish ACT" when the agent reports the ACT register ready.** A new register puts new
+   named findings on the site, which is yours to release.
+7. **Rehearse the rollback once (15 min)** on a harmless deployment; it is a manual production
+   deployment, so it is yours. Also yours when you have time: the Commonwealth 10-row
+   matching-rule proposal.
