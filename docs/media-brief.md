@@ -1,6 +1,6 @@
 # Transparency in Care Australia: a one-page brief for journalists
 
-Draft for the owner to send. Figures are from the site data built on 16 December 2026 and match the
+Draft for the owner to send. Figures are from the site data built on 18 December 2026 and match the
 site's own method page on that day. The live figures are at transparencyincare.org/method.
 
 ## What it is
@@ -13,15 +13,15 @@ own and stays under their terms (see the last limit below).
 
 ## What is on it
 
-- 17,868 of the 18,221 services on the National Registers on 15 December 2026. The other 353 have a
+- 17,874 of the 18,226 services on the National Registers on 16 December 2026. The other 352 have a
   suburb that could not be placed on the map and are not shown. The map also shows 26 services that
   an enforcement register names but the current National Registers do not.
-- 16,820 of those 17,894 mapped services have a published quality rating.
-- 2,432 published enforcement actions, of any date, on 1,507 of the 17,894 mapped services.
-- By register, in alphabetical order: Commonwealth 32, New South Wales 1,279, Queensland 13, South
-  Australia 258, Tasmania 1, Victoria 122, Western Australia 727. These numbers reflect what each
+- 16,824 of those 17,900 mapped services have a published quality rating.
+- 2,429 published enforcement actions, of any date, on 1,507 of the 17,900 mapped services.
+- By register, in alphabetical order: Commonwealth 31, New South Wales 1,274, Queensland 13, South
+  Australia 256, Tasmania 4, Victoria 122, Western Australia 729. These numbers reflect what each
   register publishes and for how long. They are not comparable.
-- The project's table holds 3,604 published actions in all. The 1,172 not listed on a service are accounted
+- The project's table holds 3,607 published actions in all. The 1,178 not listed on a service are accounted
   for on the method page. Most name a provider no longer on the register, or could not be tied to
   one service or provider.
 - Each action shows a common type name (for example "compliance notice"), its date where the
@@ -36,8 +36,8 @@ own and stays under their terms (see the last limit below).
 - Enforcement actions: the registers published by the regulators of New South Wales, Victoria,
   Queensland, South Australia, Western Australia and Tasmania, and the Australian Government
   Department of Education's Child Care Subsidy enforcement register.
-- 2,363 of the 2,432 actions are matched to a service by its official approval number. The other 69
-  are matched by name only (all 32 Commonwealth actions, 23 South Australian, 13 Queensland and 1
+- 2,363 of the 2,429 actions are matched to a service by its official approval number. The other 66
+  are matched by name only (all 31 Commonwealth actions, 21 South Australian, 13 Queensland and 1
   Western Australian), and the site labels each of those as not confirmed.
 
 ## Limits you should know before quoting it
@@ -46,18 +46,19 @@ own and stays under their terms (see the last limit below).
   in the registers this site collects.
 - **States cannot be compared.** Regulators publish different things for different periods. A
   register with more actions listed may simply publish more, or for longer.
-- **An action may belong to an earlier provider.** 212 of the 2,432 actions are dated before the
+- **An action may belong to an earlier provider.** 216 of the 2,429 actions are dated before the
   service's approval was last transferred. The site marks each one. Check who held the service at
   the time before naming a provider.
 - **The Northern Territory and the Australian Capital Territory are not collected yet.**
-- **Some registers are older copies, and the site shows each copy's date.** New South Wales,
-  Tasmania and the Commonwealth are copies of 29 October 2026. Western Australia is a copy of
-  10 December 2026 that cannot be refreshed automatically. An action a regulator has since added is
+- **Some registers are older copies, and the site shows each copy's date.** The Commonwealth
+  register is a copy of 29 October 2026. New South Wales and Western Australia are copies of
+  18 December 2026 and Tasmania is a copy of 17 December 2026; the New South Wales and Western
+  Australia copies are saved separately and imported, not refreshed automatically. An action a regulator has since added is
   missing, and one it has removed could still be listed. Always check the linked source.
 - **A compliance notice, a prosecution and a conviction are different things.** The site gives each
   action a common type name and does not rank the types by severity.
 - **No individuals are named.** Where a service or provider name may be a person's name, as with
-  many family day care educators, the site shows "Name withheld". That covers 2,177 of the 17,894
+  many family day care educators, the site shows "Name withheld". That covers 2,177 of the 17,900
   mapped services. Their ratings and actions are still listed.
 - **The site is a copy, not the record, and the data is not open data.** National Registers content
   is not openly licensed and is used under the permission above. South Australia's register is all

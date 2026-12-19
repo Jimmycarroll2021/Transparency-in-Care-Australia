@@ -7,7 +7,7 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - Gates: `main` refuses any change unless the `checks` and `site` jobs pass (ruleset on 2026-12-17). The scheduled jobs publish with their own key and now build and browser-check the site first (#42).
 - Merged: #52 `AUTONOMY.md`, loaded from `CLAUDE.md`; #51 `CLAUDE.md` rewritten by the owner, detail moved to `docs/ops/AGENT-RUNBOOK.md`; #50 the agent merges once the release gates pass; #47 WA import (948 actions, two newer ones added); #46 NSW import (1,736 rows, two no longer published removed, links to www.nsw.gov.au); #41 number-match rule; #43 Tasmania; #42 site gate in the jobs.
 - Waiting on Jim: see `NEEDS_JIMMY.md` (first: run the script that removes the address from the repo's history; then send the three access requests). No pull request is open.
-- Next: Commonwealth register is still the copy of 2026-10-29 (Gemini is refused too: hand save or the department's reply); import NSW and WA after each monthly save; refresh the journalist brief's figures on the day it is sent.
+- Next: Commonwealth register is still the copy of 2026-10-29 (Gemini is refused too: hand save or the department's reply); import NSW and WA after each monthly save.
 
 ## Register freshness (from `site/public/data/meta.json`, ratings captured 2026-12-16)
 | Register | Last captured | State |
@@ -69,3 +69,4 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - 2026-12-10: #24 merged and rebuilt; corrected labels confirmed live. Weekly job ran end to end; issue #25 lists registers not refreshed.
 - 2026-12-19: Tasmanian name-rule item: tried to narrow the rule for the one row; discarded, because nothing in the registers shows the provider is an organisation. Rule and data unchanged.
 - 2026-12-19: Ratings date check: the daily job read the National Registers on 2026-12-18 and the files were byte-identical to the 2026-12-16 snapshot, so the capture date of 2026-12-16 is correct; the job is healthy.
+- 2026-12-19: Journalist brief figures refreshed to the 2026-12-18 build and the NSW, TAS and WA copies; recomputed by script from the committed site data.
