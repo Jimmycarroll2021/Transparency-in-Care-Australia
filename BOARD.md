@@ -2,12 +2,12 @@
 
 The one status file. Updated with every change. Owner decisions live in `NEEDS_JIMMY.md`.
 
-## Status (2026-12-18)
+## Status (2026-12-19)
 - Live: transparencyincare.org, last release 2026-12-18 from `main` (#47); ratings 2026-12-16 (daily job); NSW and WA captured 2026-12-18; site, method and corrections pages answering.
 - Gates: `main` refuses any change unless the `checks` and `site` jobs pass (ruleset on 2026-12-17). The scheduled jobs publish with their own key and now build and browser-check the site first (#42).
-- Merged: #47 WA import (948 actions, two newer ones added); #46 NSW import (1,736 rows, two no longer published removed, links to www.nsw.gov.au); #41 number-match rule; #43 Tasmania; #42 site gate in the jobs.
+- Merged: #52 `AUTONOMY.md`, loaded from `CLAUDE.md`; #51 `CLAUDE.md` rewritten by the owner, detail moved to `docs/ops/AGENT-RUNBOOK.md`; #50 the agent merges once the release gates pass; #47 WA import (948 actions, two newer ones added); #46 NSW import (1,736 rows, two no longer published removed, links to www.nsw.gov.au); #41 number-match rule; #43 Tasmania; #42 site gate in the jobs.
 - Waiting on Jim: see `NEEDS_JIMMY.md` (first: run the script that removes the address from the repo's history; then send the three access requests). No pull request is open.
-- Next: Commonwealth register is still the copy of 2026-10-29 (Gemini is refused too: hand save or the department's reply); import NSW and WA after each monthly save; the name rule on one Tasmanian row; refresh the journalist brief's figures on the day it is sent.
+- Next: Commonwealth register is still the copy of 2026-10-29 (Gemini is refused too: hand save or the department's reply); import NSW and WA after each monthly save; refresh the journalist brief's figures on the day it is sent.
 
 ## Register freshness (from `site/public/data/meta.json`, ratings captured 2026-12-16)
 | Register | Last captured | State |
@@ -27,7 +27,7 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - [ ] Rehearse the rollback once (Jim, on a harmless deployment).
 - [x] Site gate in the two scheduled jobs; browser tool pinned (#42).
 - [x] A printed number is not enough on its own: the cause of the five wrong-service actions (#41).
-- [ ] Name rule: one Tasmanian row's provider text is withheld although the provider is an organisation (over-cautious; the site shows the action correctly).
+- [x] Name rule, one Tasmanian row: checked 2026-12-19, no change. The provider's legal name on the National Registers has no legal form or business word and the provider tables mark it a likely individual, so withholding is correct. The earlier note calling it an organisation had no evidence behind it.
 - [x] Containment test: withheld person names never appear in committed tables or published site data (#33).
 - [x] Name rule: a withheld name is withheld in every spelling (#34).
 - [ ] Preview audit on every site PR: phone and desktop screenshots, 5-line summary for Jim.
@@ -67,3 +67,5 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - 2026-12-12: #28 merged and live. Board consolidated.
 - 2026-12-11: Repo checked for secrets and private files; public. #26 merged after independent review. Operating mode and hard-stops hook installed (#27).
 - 2026-12-10: #24 merged and rebuilt; corrected labels confirmed live. Weekly job ran end to end; issue #25 lists registers not refreshed.
+- 2026-12-19: Tasmanian name-rule item: tried to narrow the rule for the one row; discarded, because nothing in the registers shows the provider is an organisation. Rule and data unchanged.
+- 2026-12-19: Ratings date check: the daily job read the National Registers on 2026-12-18 and the files were byte-identical to the 2026-12-16 snapshot, so the capture date of 2026-12-16 is correct; the job is healthy.
