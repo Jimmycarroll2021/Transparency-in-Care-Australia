@@ -70,3 +70,4 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - 2026-12-19: Tasmanian name-rule item: tried to narrow the rule for the one row; discarded, because nothing in the registers shows the provider is an organisation. Rule and data unchanged.
 - 2026-12-19: Ratings date check: the daily job read the National Registers on 2026-12-18 and the files were byte-identical to the 2026-12-16 snapshot, so the capture date of 2026-12-16 is correct; the job is healthy.
 - 2026-12-19: Journalist brief figures refreshed to the 2026-12-18 build and the NSW, TAS and WA copies; recomputed by script from the committed site data.
+- 2026-12-22: Unattended Karpathy loop and harness updated in `AUTONOMY.md` and `.claude/settings.json` (PR #56); owner decision recorded in `docs/decisions.md` and `CLAUDE.md`.
