@@ -5,6 +5,9 @@ ratings and approvals. ACECQA asked this project not to write "ACECQA rating", "
 "ACECQA service" or "ACECQA provider" (docs/03-handover.md). The rule covers the site, its data
 files, the committed tables and the notes the scripts write into them.
 
+In the committed CSV tables only the columns this project writes are read. A regulator's own
+words are copied as printed, and must never stop a scheduled refresh.
+
 The dash rule covers the words this project writes. Names and text copied from a register are
 left as the regulator printed them.
 """
@@ -12,6 +15,7 @@ left as the regulator printed them.
 from __future__ import annotations
 
 import ast
+import csv
 import json
 import re
 from pathlib import Path
@@ -26,9 +30,21 @@ DASH = re.compile("[\u2012-\u2015]")
 SITE_SOURCE = sorted((ROOT / "site" / "src").rglob("*.ts*"))
 PUBLIC_TEXT = sorted(p for p in (ROOT / "site" / "public").iterdir() if p.is_file())
 WRITTEN = [ROOT / "docs" / "media-brief.md", ROOT / "README.md"]
-TABLES = sorted(
-    p for p in (ROOT / "data" / "processed").iterdir() if p.suffix in {".csv", ".json"}
-) + sorted((ROOT / "site" / "public" / "data").glob("*.json"))
+SUMMARIES = sorted((ROOT / "data" / "processed").glob("*.json")) + sorted(
+    (ROOT / "site" / "public" / "data").glob("*.json")
+)
+TABLES = sorted((ROOT / "data" / "processed").glob("*.csv"))
+OUR_COLUMNS = {
+    "note",
+    "join_note",
+    "trading_name_note",
+    "service_name_note",
+    "coverage_note",
+    "service_count_basis",
+    "priority_reasons",
+    "caveat",
+    "link_reason",
+}
 
 
 def _rel(path: Path) -> str:
@@ -55,10 +71,22 @@ def _written_strings(path: Path) -> list[str]:
     ]
 
 
-@pytest.mark.parametrize("path", SITE_SOURCE + PUBLIC_TEXT + WRITTEN + TABLES, ids=_rel)
+@pytest.mark.parametrize("path", SITE_SOURCE + PUBLIC_TEXT + WRITTEN + SUMMARIES, ids=_rel)
 def test_no_public_file_calls_a_rating_approval_service_or_provider_acecqas(path):
     found = SLIP.findall(path.read_text(encoding="utf-8"))
     assert not found, f"{_rel(path)}: {sorted(set(found))}"
+
+
+@pytest.mark.parametrize("path", TABLES, ids=_rel)
+def test_no_note_this_project_writes_into_a_table_uses_that_wording(path):
+    with path.open(encoding="utf-8", newline="") as handle:
+        found = {
+            (column, match)
+            for row in csv.DictReader(handle)
+            for column in OUR_COLUMNS & row.keys()
+            for match in SLIP.findall(row[column] or "")
+        }
+    assert not found, f"{_rel(path)}: {sorted(found)}"
 
 
 @pytest.mark.parametrize("path", sorted((ROOT / "scrapers").glob("*.py")), ids=_rel)
