@@ -7,14 +7,14 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - Gates: `main` refuses any change unless the `checks` and `site` jobs pass (ruleset on 2026-12-17). The scheduled jobs publish with their own key and build and browser-check the site first (#42). The unattended loop and its limits are in `AUTONOMY.md` (#56).
 - Merged: #56 unattended loop and project permission settings; #54 journalist brief refreshed to the 2026-12-18 build; #53 Tasmanian name-rule item closed with no change; #52 `AUTONOMY.md`; #51 `CLAUDE.md` rewritten by the owner; #50 the agent merges once the release gates pass; #47 WA import; #46 NSW import. #55 (backlog plan of 2026-12-20) closed unmerged: superseded by #56 and by this change.
 - Waiting on Jim: see `NEEDS_JIMMY.md` (first: push the rewritten history that removes the address; then the Commonwealth hand save). No pull request is open.
-- Next: the ordered list under "Now" below, top to bottom.
+- Next: confirm the daily and weekly runs due 2026-12-21 UTC (item 1 under "Now"; the rest of that list follows in order).
 
 ## Now (ordered, 2026-12-22)
 1. Confirm the daily and weekly runs due 2026-12-21 UTC. If the site data changes, re-check `docs/media-brief.md` and the drafted emails against it.
 2. Audit the public outputs (site data, committed tables, brief, site source) for leaked names, stale dates, broken regulator links and wording slips; every real defect becomes a test.
 3. Launch basics: the site has no favicon and no social preview image (both checked 2026-12-21). Site change, so the phone and desktop preview audit applies.
 4. Accessibility: check the site against the WCAG 2.1 AA target; no test covers it yet.
-5. Join forensics: the 6 "other" and 1 ambiguous rows in `data/processed/enforcement-join-report.json`. Parser or fixture bugs only; no match-rule change.
+5. Join forensics: the rows marked `other` and `ambiguous_name` in `data/processed/enforcement-join-report.json`. Parser or fixture bugs only; no match-rule change.
 6. ACT register: collector, parser, fixtures and tests to an open pull request. No ACT finding is published without the owner's go.
 7. NT register and NSW Early Learning Commission: dated research notes. Then test GAP-004 and GAP-006.
 8. Rebuild the address-removal copy against the final `main`, so the owner's push script accepts it.
@@ -84,6 +84,6 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - 2026-12-19: Journalist brief figures refreshed to the 2026-12-18 build and the NSW, TAS and WA copies; recomputed by script from the committed site data.
 - 2026-12-22: Unattended Karpathy loop and harness updated in `AUTONOMY.md` and `.claude/settings.json` (PR #56); owner decision recorded in `docs/decisions.md` and `CLAUDE.md`.
 - 2026-12-20: Address-removal script: one line could stop it silently; fixed and run. All six checks as wanted (351 commits before and after, none carry the address, only the 192 saved request records changed). Nothing pushed. The copy is stale again after later merges; rebuilt on request.
-- 2026-12-20: Official routes researched for the registers not collected by the jobs: the ACT publishes an enforcement actions register on act.gov.au (site content CC BY 4.0, robots.txt sets a 20 second delay and does not block the path); no second route found for the Commonwealth. NT reported only from search results, not read: [Verify This].
+- 2026-12-20: Official routes researched for the registers not collected by the jobs: the ACT publishes an enforcement actions register on act.gov.au (site content CC BY 4.0, robots.txt sets a 20 second delay and does not block the path); no second route found for the Commonwealth. For the NT, search results suggest the regulator links a register document from its own site; the page was not read, so [Verify This].
 - 2026-12-22: #55 closed unmerged, discarded: its plan and decisions entry predate #56. Its still-valid owner items are carried into `NEEDS_JIMMY.md` here. The partial ACT collector of 2026-12-20 was lost with a temporary folder before any commit; worktrees now live under `/mnt/ai/worktrees/`.
-- 2026-12-22: "Two quick replies" retired from the owner list by default: the four defaults are already rules in `CLAUDE.md`, and a page Victoria removes stays out of the weekly issue, which changes nothing that runs today. The owner can reverse either by saying so.
+- 2026-12-22: "Two quick replies" retired from the owner list by default; the reasons and how to reverse it are in `docs/decisions.md`.
