@@ -17,10 +17,15 @@ One list, highest risk first. Nothing here blocks other work. Max 7 items.
    2026-10-29, the oldest register on it. The department's site refuses every automated reader
    and publishes no download or feed. Next step: save both register pages from your browser as
    before and say "import Commonwealth". Safe meanwhile: the site labels the copy's date.
-3. **Back up the local-only files (10 min).** Why: git does not hold `data/evidence/private/`
-   (the ACECQA letter), `.env` (ABN Lookup GUID) or `data/raw/abr-lookup/`; a disk failure loses
-   them. Next step: copy them somewhere of your choosing, and save the written legal advice with
+3. **Find and back up the local-only files (15 min).** Why: git does not hold
+   `data/evidence/private/` (the ACECQA letter), `.env` (ABN Lookup GUID) or
+   `data/raw/abr-lookup/`, and none of the three is in the project folder on gpu-box (checked
+   2026-12-22). The handover says the ABR cache was not carried over and the GUID is in the ABR
+   email to you. Next step: find the ACECQA letter (your email, or the machine the project
+   started on) and keep copies in two places of your choosing; do the same for the written legal
+   advice, then record it with
    `python3 scrapers/save_consent_evidence.py --source legal-review --input FILE --sender-role "ROLE"`.
+   Safe meanwhile: the committed record of the permission in `data/evidence/` is unaffected.
 4. **Rehearse the rollback once (15 min).** Why: it is an open Track 1 gate before the media
    launch and is a manual production deployment, so it is yours. Next step: follow
    `docs/ops/CORRECTIONS-RUNBOOK.md` on a harmless deployment.
@@ -41,9 +46,10 @@ One list, highest risk first. Nothing here blocks other work. Max 7 items.
    approve. (b) "about page yes" or "no": `/about` and `/privacy` do not exist on the site, and a
    journalist or parent will look for who runs it and what it keeps; the agent would draft the
    wording for your approval. (c) "show 10 rows": ten Commonwealth rows lose their join on
-   automated rebuilds, because the business names needed to restore them are held only in the
-   local ABR cache. The board holds a proposal for them that waits for your approval; the agent
-   writes it up with its evidence for you to decide.
+   automated rebuilds, because the business names needed to restore them come from the ABR
+   lookup cache, which is not in the repo and was not carried over to this machine. The board
+   holds a proposal for them that waits for your approval; the agent writes it up with its
+   evidence for you to decide.
 
 Coming, not yet active: "publish ACT", once the agent reports the ACT register ready on a pull
 request. A new register puts new named findings on the site, which is yours to release.
