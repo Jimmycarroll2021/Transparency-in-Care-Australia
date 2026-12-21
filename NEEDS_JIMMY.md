@@ -3,7 +3,8 @@
 One list, highest risk first. Nothing here blocks other work. Max 7 items.
 
 1. **Push the rewritten history (15 min).** Why: your address is still in the public repo's
-   commit history, and the repo link should not go to anyone before it is gone. Next step: say
+   commit history. The live method page and the journalist brief both link to the repo, so
+   launch traffic will land on that history. Next step: say
    "ready to push"; the agent rebuilds the cleaned copy against the current `main` (every merge
    makes the copy stale) and confirms its six checks. Then (a) GitHub, Settings, Rules: switch
    the ruleset on `main` to Disabled; (b) run `bash /mnt/ai/tica-rewrite/push.sh` and type
@@ -20,26 +21,29 @@ One list, highest risk first. Nothing here blocks other work. Max 7 items.
    (the ACECQA letter), `.env` (ABN Lookup GUID) or `data/raw/abr-lookup/`; a disk failure loses
    them. Next step: copy them somewhere of your choosing, and save the written legal advice with
    `python3 scrapers/save_consent_evidence.py --source legal-review --input FILE --sender-role "ROLE"`.
-4. **Rehearse the rollback once (15 min).** Why: it is the last open gate before the media
+4. **Rehearse the rollback once (15 min).** Why: it is an open Track 1 gate before the media
    launch and is a manual production deployment, so it is yours. Next step: follow
    `docs/ops/CORRECTIONS-RUNBOOK.md` on a harmless deployment.
-5. **Send the emails (20 min).** Why: the launch and the three access requests. Eleven drafts
+5. **Send the emails (20 min).** Why: the launch and the three access requests. Best after item 1,
+   because the brief links to the repo. Eleven drafts
    are in Gmail without recipients; the same text is in
    `/mnt/ai/tica-intake/outreach/READY-TO-SEND.md`. Next step: add each address and send, in
    this order: the three access requests (WA, NSW, Commonwealth; check the Commonwealth address
    on the register page), Four Corners with `docs/media-brief.md` attached, The Parenthood, then
-   the rest. Check the figures against the method page on the day. Send the OpenAustralia one
-   only after item 1. Delete the three long drafts of 2026-12-18. Save any regulator reply with
+   the rest. Check the figures against the method page on the day. The OpenAustralia email
+   says the code is public, so send that one only after item 1. Delete the three long drafts of 2026-12-18. Save any regulator reply with
    `scrapers/save_consent_evidence.py`.
-6. **Keep the monthly saved-files task running (2 min a month).** Why: it is the only route to
-   the NSW and WA registers. Next step: after each monthly run say "import" the same day and the
+6. **Keep the monthly saved-files task running (2 min a month).** Why: until a regulator answers
+   an access request, it is the only route to the NSW and WA registers. Next step: after each monthly run say "import" the same day and the
    agent imports both as a pull request.
 7. **Three decisions (5 min).** Reply with the words. (a) "last checked yes" or "no": show when
    the ratings register was last checked, not only when it last changed (it has read 2026-12-16
    for days although it is checked daily). It needs a change to the daily job, which is yours to
-   approve. (b) "about page yes" or "no": `/about` and `/privacy` do not exist on the site; the
-   agent would draft the wording for your approval. (c) "show 10 rows": the proposal for the
-   ten Commonwealth rows that lose their join on a rebuild, a matching-rule change.
+   approve. (b) "about page yes" or "no": `/about` and `/privacy` do not exist on the site, and a
+   journalist or parent will look for who runs it and what it keeps; the agent would draft the
+   wording for your approval. (c) "show 10 rows": ten Commonwealth rows lose their join whenever
+   the data is rebuilt, so they need a matching-rule change, which is yours; the agent writes up
+   the proposal with its evidence.
 
 Coming, not yet active: "publish ACT", once the agent reports the ACT register ready on a pull
 request. A new register puts new named findings on the site, which is yours to release.
