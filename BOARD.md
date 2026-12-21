@@ -3,21 +3,20 @@
 The one status file. Updated with every change. Owner decisions live in `NEEDS_JIMMY.md`.
 
 ## Status (2026-12-22)
-- Live: transparencyincare.org serves the data build of 2026-12-18 from `main` (the served data file matched `main` byte for byte on 2026-12-21 UTC); home, method and corrections pages answering. Ratings 2026-12-16: the daily job has run green on schedule every day from the 17th to the 20th and found the National Registers files unchanged since that snapshot. The weekly job last ran on schedule on 2026-12-15 (green); the runs due on 2026-12-21 UTC had not started at 22:52 UTC. Issue #25 is kept by the weekly job and is still open.
+- Live: transparencyincare.org serves the data build of 2026-12-18 from `main` (the served data file matched `main` byte for byte on 2026-12-21 UTC); home, method and corrections pages answering. Ratings 2026-12-16: the daily job has run green on schedule every day from the 17th to the 20th and found the National Registers files unchanged since that snapshot. The weekly job last ran on schedule on 2026-12-15 (green); the runs due on 2026-12-21 UTC had not started at 23:23 UTC. Issue #25 is kept by the weekly job and is still open.
 - Gates: `main` refuses any change unless the `checks` and `site` jobs pass (ruleset on 2026-12-17). The scheduled jobs publish with their own key and build and browser-check the site first (#42). The unattended loop and its limits are in `AUTONOMY.md` (#56).
-- Merged: #56 unattended loop and project permission settings; #54 journalist brief refreshed to the 2026-12-18 build; #53 Tasmanian name-rule item closed with no change; #52 `AUTONOMY.md`; #51 `CLAUDE.md` rewritten by the owner; #50 the agent merges once the release gates pass; #47 WA import; #46 NSW import. #55 (backlog plan of 2026-12-20) closed unmerged: superseded by #56 and by this change.
+- Merged: public-output audit (this change); #57 board and owner list brought up to 2026-12-22; #56 unattended loop and project permission settings; #54 journalist brief refreshed to the 2026-12-18 build; #53 Tasmanian name-rule item closed with no change; #52 `AUTONOMY.md`; #51 `CLAUDE.md` rewritten by the owner; #50 the agent merges once the release gates pass; #47 WA import; #46 NSW import. #55 (backlog plan of 2026-12-20) closed unmerged: superseded by #56 and #57.
 - Waiting on Jim: see `NEEDS_JIMMY.md` (first: push the rewritten history that removes the address; then the Commonwealth hand save). No pull request is open.
-- Next: confirm the daily and weekly runs due 2026-12-21 UTC (item 1 under "Now"; the rest of that list follows in order).
+- Next: confirm the daily and weekly runs due 2026-12-21 UTC (item 1 under "Now"), then launch basics (item 2).
 
 ## Now (ordered, 2026-12-22)
 1. Confirm the daily and weekly runs due 2026-12-21 UTC. If the site data changes, re-check `docs/media-brief.md` and the drafted emails against it.
-2. Audit the public outputs (site data, committed tables, brief, site source) for leaked names, stale dates, broken regulator links and wording slips; every real defect becomes a test.
-3. Launch basics: the site has no favicon and no social preview image (both checked 2026-12-21). Site change, so the phone and desktop preview audit applies.
-4. Accessibility: check the site against the WCAG 2.1 AA target; no test covers it yet.
-5. Join forensics: the rows marked `other` and `ambiguous_name` in `data/processed/enforcement-join-report.json`. Parser or fixture bugs only; no match-rule change.
-6. ACT register: collector, parser, fixtures and tests to an open pull request. No ACT finding is published without the owner's go.
-7. NT register and NSW Early Learning Commission: dated research notes. Then test GAP-004 and GAP-006.
-8. Rebuild the address-removal copy against the final `main`, so the owner's push script accepts it.
+2. Launch basics: the site has no favicon and no social preview image (both checked 2026-12-21). Site change, so the phone and desktop preview audit applies.
+3. Accessibility: check the site against the WCAG 2.1 AA target; no test covers it yet.
+4. Join forensics: the rows marked `other` and `ambiguous_name` in `data/processed/enforcement-join-report.json`. Parser or fixture bugs only; no match-rule change.
+5. ACT register: collector, parser, fixtures and tests to an open pull request. No ACT finding is published without the owner's go.
+6. NT register and NSW Early Learning Commission: dated research notes. Then test GAP-004 and GAP-006.
+7. Rebuild the address-removal copy against the final `main`, so the owner's push script accepts it.
 
 ## Register freshness (from `site/public/data/meta.json`, ratings captured 2026-12-16)
 | Register | Last captured | State |
@@ -46,6 +45,7 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - [x] Site gate in CI: type check, static build, browser check (#30). Corrections runbook (#31).
 - [x] One board; `PROGRESS.md` retired; review checklists and the release definition in `CLAUDE.md`.
 - [x] Registers not refreshed are labelled; ACT and NT gap stated (#28).
+- [x] Public outputs audited 2026-12-22: wording, capture-date and register-link rules are now tests (`tests/test_public_wording.py`).
 - [x] Collectors fail closed (#26). Action labels corrected (#24).
 
 ## Track 2: Media launch (next). Gate: Track 1 green, registers fresh or labelled, corrections target set
@@ -88,3 +88,7 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - 2026-12-22: #55 closed unmerged, discarded: its plan and decisions entry predate #56. Its still-valid owner items are carried into `NEEDS_JIMMY.md` here. The partial ACT collector of 2026-12-20 was lost with a temporary folder before any commit; worktrees now live under `/mnt/ai/worktrees/`.
 - 2026-12-22: "Two quick replies" retired from the owner list by default; the reasons and how to reverse it are in `docs/decisions.md`.
 - 2026-12-22: Review of this change found that the three local-only items (`data/evidence/private/`, `.env`, `data/raw/abr-lookup/`) are not in the project folder on gpu-box. The owner item now says to find them first (`NEEDS_JIMMY.md` item 3).
+- 2026-12-22: keep. Audit of the public outputs: the three pages as a browser shows them at desktop and phone size, the site data files, the committed tables, the journalist brief and the site source. Two defects fixed, each with a test that failed first, and one untested rule now tested. (1) Notes in five committed tables and three scripts said "ACECQA provider" or "ACECQA service", the wording ACECQA asked this project to drop; they now say "on the National Registers". The site itself never carried it. (2) The national state table gave the ACT and the NT a row and a share with no word that their own registers are not collected; it now repeats the sentence the about panel already had. (3) Nothing checked that every register shown has the date its copy was saved; a missing date would have shown no "not refreshed" warning. The data passes; the rule is now a test. Also now tests: no em or en dash in the words this project writes, every register link an https government address, and the register counts written as words. No leaked name, stale date label or broken register link was found.
+- 2026-12-22: not checked by machine: the Commonwealth register page, the ACECQA National Registers page and the NT page linked from `llms.txt` answer 403 to this project's reader, so their links were not confirmed. The six state register pages, the ACT register page and StartingBlocks answered 200.
+- 2026-12-22: the reworded join notes in `data/processed/enforcement-actions-all.csv` were replaced in place (51 cells, no other byte), because a rebuild on this machine would drop the ten Commonwealth rows (owner list, item 7c). Until the next scheduled rebuild, `site-data.provenance.json` records that file's earlier checksum. The site data does not read the note column.
+- 2026-12-22: follow-up from the review, not changed here: "Services there show their ratings and any Australian Government action only" is true of actions listed on an ACT or NT service, but a service record also shows a count of its provider's actions, which for some providers includes actions from other states' registers. The sentence was already on the site; new wording is the owner's.

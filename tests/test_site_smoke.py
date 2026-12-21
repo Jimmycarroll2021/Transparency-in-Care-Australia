@@ -343,3 +343,28 @@ def test_an_action_from_before_a_transfer_says_it_may_be_an_earlier_providers(si
         assert said not in _open_service(page, site, after).inner_text()
     finally:
         page.close()
+
+
+NOT_COLLECTED = {"ACT": "Australian Capital Territory", "NT": "Northern Territory"}
+
+
+@pytest.mark.parametrize("view", sorted(VIEWPORTS))
+def test_the_state_table_says_which_state_registers_are_not_collected(site, browser, data, view):
+    # A state with no register collected still has a row and a share in the national table.
+    states = {s["code"] for s in _load("states.json")}
+    missing = states - set(data["meta"]["captured"]["registers"])
+    assert missing == set(NOT_COLLECTED), "the site's not-collected wording names other states"
+    page = browser.new_page(viewport=VIEWPORTS[view])
+    try:
+        page.goto(site)
+        page.get_by_placeholder("Search a service, suburb or provider").wait_for(timeout=30_000)
+        if view == "phone":
+            page.get_by_role("button", name=re.compile("Key and numbers")).click()
+        text = " ".join(page.locator("section", has=page.locator("table")).inner_text().split())
+        for code in sorted(missing):
+            assert re.search(rf"\b{code}\b", text), code
+        names = " and the ".join(NOT_COLLECTED[c] for c in sorted(missing))
+        assert f"Enforcement registers for the {names} are not collected yet" in text
+        assert "not evidence of safety" in text
+    finally:
+        page.close()
