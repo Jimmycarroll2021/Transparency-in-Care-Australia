@@ -2,6 +2,23 @@
 
 Newest first. One entry per decision: what, why, and what it rests on.
 
+## 2026-12-22: Unattended Karpathy loop and project permission settings
+
+Owner instruction of 2026-12-22. This supersedes the "Left alone" line of the 2026-12-11 entry
+"Operating mode and hard stops installed" and narrows the disposable-workspace line in `CLAUDE.md`.
+- `.claude/settings.json` clears `permissions.ask` (so feature-branch pushes and installs do not
+  stall an unattended session) and unsets project-level `defaultMode`. Claude Code v2.1.257+
+  ignores `bypassPermissions` in project settings anyway; unsetting `defaultMode` lets the owner's
+  user setting or `--dangerously-skip-permissions` apply on this machine while fresh clones without
+  it start in the default permission mode.
+- The mechanical guardrails remain unchanged: `.claude/hooks/protect_raw.py`,
+  `.claude/hooks/hard-stops.sh`, `.claude/hooks/post_edit.py` and the GitHub `main` ruleset
+  (`checks` and `site`). Force-push entries are also added to `permissions.deny`.
+- `AUTONOMY.md` adapts Karpathy's `autoresearch` (`program.md`) loop to this repo: live baseline
+  read, strict zero-harm -> truthfulness/coverage -> simplicity objective order, merged-tree CI
+  checks redirected to `/tmp/tica-*.log`, immutable hooks and snapshots, site preview gate
+  preserved, and five unblocked work veins.
+
 ## 2026-12-18: CLAUDE.md rewritten by the owner; detail moved to the agent runbook
 
 The owner rewrote CLAUDE.md. The detail it no longer carries (review checklists, hook enforcement,
