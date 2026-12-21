@@ -2,12 +2,22 @@
 
 The one status file. Updated with every change. Owner decisions live in `NEEDS_JIMMY.md`.
 
-## Status (2026-12-19)
-- Live: transparencyincare.org, last release 2026-12-18 from `main` (#47); ratings 2026-12-16 (daily job); NSW and WA captured 2026-12-18; site, method and corrections pages answering.
-- Gates: `main` refuses any change unless the `checks` and `site` jobs pass (ruleset on 2026-12-17). The scheduled jobs publish with their own key and now build and browser-check the site first (#42).
-- Merged: #52 `AUTONOMY.md`, loaded from `CLAUDE.md`; #51 `CLAUDE.md` rewritten by the owner, detail moved to `docs/ops/AGENT-RUNBOOK.md`; #50 the agent merges once the release gates pass; #47 WA import (948 actions, two newer ones added); #46 NSW import (1,736 rows, two no longer published removed, links to www.nsw.gov.au); #41 number-match rule; #43 Tasmania; #42 site gate in the jobs.
-- Waiting on Jim: see `NEEDS_JIMMY.md` (first: run the script that removes the address from the repo's history; then send the three access requests). No pull request is open.
-- Next: Commonwealth register is still the copy of 2026-10-29 (Gemini is refused too: hand save or the department's reply); import NSW and WA after each monthly save.
+## Status (2026-12-22)
+- Live: transparencyincare.org serves the data build of 2026-12-18 from `main` (the served data file matched `main` byte for byte on 2026-12-21 UTC); home, method and corrections pages answering. Ratings 2026-12-16: the daily job has run green on schedule every day from the 17th to the 20th and found the National Registers files unchanged since that snapshot. The weekly job last ran on schedule on 2026-12-15 (green); the runs due on 2026-12-21 UTC had not started at 22:52 UTC. Issue #25 is kept by the weekly job and is still open.
+- Gates: `main` refuses any change unless the `checks` and `site` jobs pass (ruleset on 2026-12-17). The scheduled jobs publish with their own key and build and browser-check the site first (#42). The unattended loop and its limits are in `AUTONOMY.md` (#56).
+- Merged: #56 unattended loop and project permission settings; #54 journalist brief refreshed to the 2026-12-18 build; #53 Tasmanian name-rule item closed with no change; #52 `AUTONOMY.md`; #51 `CLAUDE.md` rewritten by the owner; #50 the agent merges once the release gates pass; #47 WA import; #46 NSW import. #55 (backlog plan of 2026-12-20) closed unmerged: superseded by #56 and by this change.
+- Waiting on Jim: see `NEEDS_JIMMY.md` (first: push the rewritten history that removes the address; then the Commonwealth hand save). No pull request is open.
+- Next: the ordered list under "Now" below, top to bottom.
+
+## Now (ordered, 2026-12-22)
+1. Confirm the daily and weekly runs due 2026-12-21 UTC. If the site data changes, re-check `docs/media-brief.md` and the drafted emails against it.
+2. Audit the public outputs (site data, committed tables, brief, site source) for leaked names, stale dates, broken regulator links and wording slips; every real defect becomes a test.
+3. Launch basics: the site has no favicon and no social preview image (both checked 2026-12-21). Site change, so the phone and desktop preview audit applies.
+4. Accessibility: check the site against the WCAG 2.1 AA target; no test covers it yet.
+5. Join forensics: the 6 "other" and 1 ambiguous rows in `data/processed/enforcement-join-report.json`. Parser or fixture bugs only; no match-rule change.
+6. ACT register: collector, parser, fixtures and tests to an open pull request. No ACT finding is published without the owner's go.
+7. NT register and NSW Early Learning Commission: dated research notes. Then test GAP-004 and GAP-006.
+8. Rebuild the address-removal copy against the final `main`, so the owner's push script accepts it.
 
 ## Register freshness (from `site/public/data/meta.json`, ratings captured 2026-12-16)
 | Register | Last captured | State |
@@ -40,6 +50,7 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 
 ## Track 2: Media launch (next). Gate: Track 1 green, registers fresh or labelled, corrections target set
 - [x] Method page, corrections page and the journalist brief (`docs/media-brief.md`), checked claim by claim against the registers (#35, #40).
+- [x] Emails drafted for the owner: eleven Gmail drafts without recipients (three access requests and eight outreach emails), the same text in `/mnt/ai/tica-intake/outreach/READY-TO-SEND.md`, links as plain addresses. Brief figures current to the 2026-12-18 build (#54).
 - [ ] Jim sends: Four Corners, then The Parenthood, then wider media (hard stop: only Jim contacts anyone).
 
 ## Track 3: Graph and gaps (later). Gate: Jim approves the match rule
@@ -50,7 +61,8 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - [ ] "Why the regulator acted" text and section of law, where a register prints them.
 
 ## Blocked
-- NSW and WA refresh: owner decision (`NEEDS_JIMMY.md` item 2).
+- Commonwealth register (copy of 2026-10-29): hand save (`NEEDS_JIMMY.md` item 2). The department's site refused automated readers again on 2026-12-20, and no download, dataset or feed was found.
+- NSW and WA refresh: the monthly saved files (`NEEDS_JIMMY.md` item 6).
 
 ## Log
 - 2026-12-17: #36 merged. Daily job run by hand: it published with its key and the checks started on its commit. Ruleset switched on; job run again and it published through the rule. #41, #42, #43 opened, each passed by an independent reviewer, then merged on Jim's word and confirmed live.
@@ -71,3 +83,7 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - 2026-12-19: Ratings date check: the daily job read the National Registers on 2026-12-18 and the files were byte-identical to the 2026-12-16 snapshot, so the capture date of 2026-12-16 is correct; the job is healthy.
 - 2026-12-19: Journalist brief figures refreshed to the 2026-12-18 build and the NSW, TAS and WA copies; recomputed by script from the committed site data.
 - 2026-12-22: Unattended Karpathy loop and harness updated in `AUTONOMY.md` and `.claude/settings.json` (PR #56); owner decision recorded in `docs/decisions.md` and `CLAUDE.md`.
+- 2026-12-20: Address-removal script: one line could stop it silently; fixed and run. All six checks as wanted (351 commits before and after, none carry the address, only the 192 saved request records changed). Nothing pushed. The copy is stale again after later merges; rebuilt on request.
+- 2026-12-20: Official routes researched for the registers not collected by the jobs: the ACT publishes an enforcement actions register on act.gov.au (site content CC BY 4.0, robots.txt sets a 20 second delay and does not block the path); no second route found for the Commonwealth. NT reported only from search results, not read: [Verify This].
+- 2026-12-22: #55 closed unmerged, discarded: its plan and decisions entry predate #56. Its still-valid owner items are carried into `NEEDS_JIMMY.md` here. The partial ACT collector of 2026-12-20 was lost with a temporary folder before any commit; worktrees now live under `/mnt/ai/worktrees/`.
+- 2026-12-22: "Two quick replies" retired from the owner list by default: the four defaults are already rules in `CLAUDE.md`, and a page Victoria removes stays out of the weekly issue, which changes nothing that runs today. The owner can reverse either by saying so.
