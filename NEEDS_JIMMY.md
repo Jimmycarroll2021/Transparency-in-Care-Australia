@@ -24,14 +24,13 @@ One list, highest risk first. Nothing here blocks other work. Max 7 items.
 4. **Rehearse the rollback once (15 min).** Why: it is an open Track 1 gate before the media
    launch and is a manual production deployment, so it is yours. Next step: follow
    `docs/ops/CORRECTIONS-RUNBOOK.md` on a harmless deployment.
-5. **Send the emails (20 min).** Why: the launch and the three access requests. Best after item 1,
-   because the brief links to the repo. Eleven drafts
+5. **Send the emails (20 min).** Why: the launch and the three access requests. Best after item 1:
+   the brief prints the repo link and the OpenAustralia email says the code is public. Eleven drafts
    are in Gmail without recipients; the same text is in
    `/mnt/ai/tica-intake/outreach/READY-TO-SEND.md`. Next step: add each address and send, in
    this order: the three access requests (WA, NSW, Commonwealth; check the Commonwealth address
    on the register page), Four Corners with `docs/media-brief.md` attached, The Parenthood, then
-   the rest. Check the figures against the method page on the day. The OpenAustralia email
-   says the code is public, so send that one only after item 1. Delete the three long drafts of 2026-12-18. Save any regulator reply with
+   the rest. Check the figures against the method page on the day. Delete the three long drafts of 2026-12-18. Save any regulator reply with
    `scrapers/save_consent_evidence.py`.
 6. **Keep the monthly saved-files task running (2 min a month).** Why: until a regulator answers
    an access request, it is the only route to the NSW and WA registers. Next step: after each monthly run say "import" the same day and the
@@ -41,9 +40,10 @@ One list, highest risk first. Nothing here blocks other work. Max 7 items.
    for days although it is checked daily). It needs a change to the daily job, which is yours to
    approve. (b) "about page yes" or "no": `/about` and `/privacy` do not exist on the site, and a
    journalist or parent will look for who runs it and what it keeps; the agent would draft the
-   wording for your approval. (c) "show 10 rows": ten Commonwealth rows lose their join whenever
-   the data is rebuilt, so they need a matching-rule change, which is yours; the agent writes up
-   the proposal with its evidence.
+   wording for your approval. (c) "show 10 rows": ten Commonwealth rows lose their join on
+   automated rebuilds, because the business names needed to restore them are held only in the
+   local ABR cache. The board holds a proposal for them that waits for your approval; the agent
+   writes it up with its evidence for you to decide.
 
 Coming, not yet active: "publish ACT", once the agent reports the ACT register ready on a pull
 request. A new register puts new named findings on the site, which is yours to release.
