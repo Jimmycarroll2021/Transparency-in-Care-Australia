@@ -851,6 +851,12 @@ export function Atlas() {
               Differences between states can reflect what each regulator publishes rather than how services perform. Absence of a published action is not evidence of
               safety.
             </p>
+            {!focus && (
+              <p className="mt-2 text-[11px] leading-snug text-mist/80">
+                Enforcement registers for the Australian Capital Territory and the Northern Territory are not collected yet. Services there show their ratings and
+                any Australian Government action only.
+              </p>
+            )}
             {data && (
               <p className="mt-2 font-mono text-[10px] text-mist/80">
                 Ratings captured {fmtDate(data.meta.captured.ratings)}.{" "}
