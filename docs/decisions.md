@@ -2,6 +2,17 @@
 
 Newest first. One entry per decision: what, why, and what it rests on.
 
+## 2026-12-22: "Two quick replies" retired from the owner list by default
+
+The owner list asked for two replies. Both are taken as defaults under `AUTONOMY.md` ("pick the
+conservative, reversible default"), and the item is removed from `NEEDS_JIMMY.md`.
+- "defaults ok": no commercial features, no risk scores or rankings and no naming of individuals
+  are already rules in `CLAUDE.md`; the accessibility target of WCAG 2.1 AA is already in
+  `.claude/rules/public-content.md`. Nothing changes.
+- "VIC quiet": a page Victoria removes is not raised in the weekly issue. Nothing that runs today
+  changes.
+The owner can reverse either by saying "VIC flag" or by naming the default to change.
+
 ## 2026-12-22: Unattended Karpathy loop and project permission settings
 
 Owner instruction of 2026-12-22. This supersedes the "Left alone" line of the 2026-12-11 entry
