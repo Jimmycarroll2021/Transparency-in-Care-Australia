@@ -1,0 +1,117 @@
+"""Wording rules for everything the public can read (audit of 2026-12-22).
+
+ACECQA publishes the National Registers; state and territory regulatory authorities issue the
+ratings and approvals. ACECQA asked this project not to write "ACECQA rating", "ACECQA approval",
+"ACECQA service" or "ACECQA provider" (docs/03-handover.md). The rule covers the site, its data
+files, the committed tables and the notes the scripts write into them.
+
+The dash rule covers the words this project writes. Names and text copied from a register are
+left as the regulator printed them.
+"""
+
+from __future__ import annotations
+
+import ast
+import json
+import re
+from pathlib import Path
+from urllib.parse import urlparse
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+SLIP = re.compile(r"ACECQA(?:'s|\u2019s)?\s+(?:ratings?|approvals?|services?|providers?)\b", re.I)
+DASH = re.compile("[\u2012-\u2015]")
+
+SITE_SOURCE = sorted((ROOT / "site" / "src").rglob("*.ts*"))
+PUBLIC_TEXT = sorted(p for p in (ROOT / "site" / "public").iterdir() if p.is_file())
+WRITTEN = [ROOT / "docs" / "media-brief.md", ROOT / "README.md"]
+TABLES = sorted(
+    p for p in (ROOT / "data" / "processed").iterdir() if p.suffix in {".csv", ".json"}
+) + sorted((ROOT / "site" / "public" / "data").glob("*.json"))
+
+
+def _rel(path: Path) -> str:
+    return str(path.relative_to(ROOT))
+
+
+def _written_strings(path: Path) -> list[str]:
+    """The strings a script can write out: every string in it that is not a docstring."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    docstrings = {
+        id(node.body[0].value)
+        for node in ast.walk(tree)
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
+        and node.body
+        and isinstance(node.body[0], ast.Expr)
+        and isinstance(node.body[0].value, ast.Constant)
+    }
+    return [
+        node.value
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Constant)
+        and isinstance(node.value, str)
+        and id(node) not in docstrings
+    ]
+
+
+@pytest.mark.parametrize("path", SITE_SOURCE + PUBLIC_TEXT + WRITTEN + TABLES, ids=_rel)
+def test_no_public_file_calls_a_rating_approval_service_or_provider_acecqas(path):
+    found = SLIP.findall(path.read_text(encoding="utf-8"))
+    assert not found, f"{_rel(path)}: {sorted(set(found))}"
+
+
+@pytest.mark.parametrize("path", sorted((ROOT / "scrapers").glob("*.py")), ids=_rel)
+def test_no_script_writes_that_wording_into_a_table(path):
+    found = [s for s in _written_strings(path) if SLIP.search(s)]
+    assert not found, f"{_rel(path)}: {[s[:80] for s in found]}"
+
+
+def test_the_script_check_reads_strings_and_skips_docstrings(tmp_path):
+    script = tmp_path / "x.py"
+    script.write_text('"""An ACECQA provider."""\nNOTE = f"no ACECQA provider for {1}"\n')
+    assert _written_strings(script) == ["no ACECQA provider for "]
+
+
+@pytest.mark.parametrize("path", SITE_SOURCE + PUBLIC_TEXT + WRITTEN, ids=_rel)
+def test_no_em_or_en_dash_in_the_words_this_project_writes(path):
+    lines = path.read_text(encoding="utf-8").splitlines()
+    found = [f"{n}: {ln.strip()[:80]}" for n, ln in enumerate(lines, 1) if DASH.search(ln)]
+    assert not found, f"{_rel(path)}: {found[:5]}"
+
+
+def test_no_em_or_en_dash_in_the_notes_the_site_data_carries():
+    # meta.json holds this project's own coverage and attribution notes; the other data files
+    # hold names as the registers print them.
+    text = (ROOT / "site" / "public" / "data" / "meta.json").read_text(encoding="utf-8")
+    assert not DASH.search(json.dumps(json.loads(text), ensure_ascii=False))
+
+
+def _registers() -> list[tuple[str, str]]:
+    src = (ROOT / "site" / "src" / "lib" / "registers.ts").read_text(encoding="utf-8")
+    return re.findall(r'code: "(\w+)",\s*name: "[^"]+",\s*url: "([^"]+)"', src)
+
+
+def test_every_register_link_is_an_https_government_address():
+    registers = _registers()
+    assert registers, "registers.ts could not be read"
+    codes = [code for code, _ in registers]
+    assert len(set(codes)) == len(codes)
+    for code, url in registers:
+        parts = urlparse(url)
+        assert parts.scheme == "https" and (parts.hostname or "").endswith(".gov.au"), code
+
+
+def test_the_register_counts_written_as_words_match_the_register_list():
+    codes = [code for code, _ in _registers()]
+    words = {6: "six", 7: "seven", 8: "eight", 9: "nine"}
+    method = (ROOT / "site" / "src" / "app" / "method" / "page.tsx").read_text(encoding="utf-8")
+    atlas = (ROOT / "site" / "src" / "app" / "atlas.tsx").read_text(encoding="utf-8")
+    assert f"Actions come from {words[len(codes)]} enforcement registers" in method
+    states = [c for c in codes if c != "CTH"]
+    assert f"published by {words[len(states)]} state regulatory authorities" in atlas
+
+
+@pytest.mark.parametrize("name", ["site/public/llms.txt", "docs/media-brief.md"])
+def test_the_written_summaries_say_no_action_is_not_evidence(name):
+    assert "is not evidence" in (ROOT / name).read_text(encoding="utf-8")

@@ -183,3 +183,19 @@ def test_no_number_match_is_shown_when_everything_else_printed_disagrees(built):
                 wrong.append((r["record_id"], g["ServiceApprovalNumber"]))
     assert checked > 500
     assert not wrong
+
+
+def test_every_source_shown_has_the_date_its_copy_was_saved(built):
+    # The site prints "captured <date>" beside every rating and action, and works out which
+    # registers are not refreshed from these dates. A missing date would show no warning.
+    from datetime import date
+
+    _, actions, meta = built
+    providers = json.loads((DATA / "providers.json").read_text())
+    shown = {a[2] for acts in actions.values() for a in acts}
+    shown |= {a[2] for p in providers.values() for a in p["pa"]}
+    captured = meta["captured"]
+    assert shown <= set(captured["registers"]), shown - set(captured["registers"])
+    built_on = date.fromisoformat(meta["built_at"][:10])
+    for day in [captured["ratings"], *captured["registers"].values()]:
+        assert date.fromisoformat(day) <= built_on

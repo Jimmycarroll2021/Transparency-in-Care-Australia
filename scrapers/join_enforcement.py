@@ -651,11 +651,12 @@ def match_by_abn_entity(
             by_business |= spine.provider_names.get(key, set())
     candidates = by_entity | by_business
     if not candidates:
-        return None, "no ACECQA provider has the ABR entity or business name"
+        return None, "no provider on the National Registers has the ABR entity or business name"
     if len(candidates) > 1:
         return None, f"ambiguous ABN entity match: {len(candidates)} candidate providers"
     via = "entity name" if by_entity else "business name"
-    return next(iter(candidates)), f"unique ACECQA provider for the ABN's ABR {via}"
+    provider = next(iter(candidates))
+    return provider, f"unique provider on the National Registers for the ABN's ABR {via}"
 
 
 def pin_service(row: dict, spine: Spine, pr: str, state: str | None) -> tuple[dict | None, str]:
@@ -1594,7 +1595,7 @@ def build_report(
             "months": WINDOW_MONTHS,
             "start": window[0].isoformat(),
             "end": window[1].isoformat(),
-            "end_basis": "snapshot_last_modified of the ACECQA services snapshot",
+            "end_basis": "snapshot_last_modified of the National Registers services snapshot",
         },
         "inputs": [p.relative_to(PROJECT_ROOT).as_posix() for p in action_files],
         "raw_inputs": [p.relative_to(PROJECT_ROOT).as_posix() for p in raw_inputs],
@@ -1664,9 +1665,9 @@ def build_report(
             "Name-withheld providers are excluded from the top lists. A provider with spine_status not_in_current_register appears only when its name is printed on the enforcement register; its service_count is the number of distinct unlisted services seen in the enforcement register, so its rate per service has an actions-derived denominator and is not comparable with a current provider's.",
             "Rows joined by an unlisted key (match_confidence exact_key_unlisted) carry an identity taken from the enforcement register, not from ACECQA: the approval is absent from the current ACECQA export, usually because it has ceased. They hold no current rating. They are reported separately from the live denominators (services and providers in the ACECQA export).",
             "Every unmatched row has exactly one stated reason in unmatched_residual (no_key_and_name_withheld, no_key_no_name_match, ambiguous_name, abn_business_names_not_restorable, other). The aim is that each row is joined by key, joined by unique name, or explained; a 100 per cent match rate is not the goal and would require guessing.",
-            "Rows joined by provider name (provider_name_unique, provider_and_service_name) carry no printed key: they are accepted only when exactly one ACECQA provider has the normalised name, but a name match is weaker evidence than a key. actions_matched_by_name on each table shows how many of a row's counts rest on a name.",
+            "Rows joined by provider name (provider_name_unique, provider_and_service_name) carry no printed key: they are accepted only when exactly one provider on the National Registers has the normalised name, but a name match is weaker evidence than a key. actions_matched_by_name on each table shows how many of a row's counts rest on a name.",
             "Commonwealth CCS sanctions attach to the CCS approved provider, so a provider-name match is provider-level unless the service is pinned. ABNs are carried in enforcement-actions-all.csv.",
-            "Rows joined by ABN entity (match_confidence abn_unique_entity) printed an ABN that the ABN Lookup web services resolved to an organisation whose ABR entity or business name, normalised, matches exactly one ACECQA provider. ACECQA holds no ABN, so this is still a name match (ABR name to ACECQA name), anchored by the printed ABN. Individuals and sole traders are never matched.",
+            "Rows joined by ABN entity (match_confidence abn_unique_entity) printed an ABN that the ABN Lookup web services resolved to an organisation whose ABR entity or business name, normalised, matches exactly one provider on the National Registers. ACECQA holds no ABN, so this is still a name match (ABR name to ACECQA name), anchored by the printed ABN. Individuals and sole traders are never matched.",
         ],
     }
 
@@ -1843,7 +1844,7 @@ def main(argv: list[str] | None = None) -> None:
         service_columns(types),
         raw_inputs=raw_inputs,
         notes=base_note
-        + " One row per ACECQA service (spine_status current; the live denominator), zero actions "
+        + " One row per service on the National Registers (spine_status current; the live denominator), zero actions "
         "are zeros, not blanks, then one row per unlisted service (spine_status "
         f"{SPINE_UNLISTED}, null rating) appended after them. Provider-level actions are not "
         "attributed to individual services.",

@@ -559,7 +559,7 @@ def summarise(
             NOT_DERIVABLE,
             "A business-name overlap flag is a lead, not a finding: a shared brand or trading name "
             "is not evidence of common ownership.",
-            "total_services is the sum of current ACECQA service counts of the group's provider "
+            "total_services is the sum of current National Registers service counts of the group's provider "
             "approvals. actions_last_24_months counts published enforcement actions of every type "
             "in the window (not breaches), only from registers collected so far. Absence of an "
             "action is not evidence of safety.",

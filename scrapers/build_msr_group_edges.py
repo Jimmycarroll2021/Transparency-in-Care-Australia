@@ -1321,7 +1321,7 @@ def summarise(
             "changed hands.",
             "MSR licence unclear (Copyright Attorney-General's Department). Raw MSR files are not "
             "committed. Ask the department before any public display.",
-            "Service counts are current ACECQA service approvals from acecqa-services-latest.csv. "
+            "Service counts are current service approvals on the National Registers, from acecqa-services-latest.csv. "
             "ACECQA content is not openly licensed.",
         ],
     }

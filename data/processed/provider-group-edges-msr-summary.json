@@ -160,7 +160,7 @@
     "Edges need an ABN on the statement page. An included entity listed without an ABN never makes an edge; when its name matches a provider it is in the review queue.",
     "Each edge is collapsed to one row per provider and group from the latest statement; statement_ids lists every statement. A provider in an older statement may since have changed hands.",
     "MSR licence unclear (Copyright Attorney-General's Department). Raw MSR files are not committed. Ask the department before any public display.",
-    "Service counts are current ACECQA service approvals from acecqa-services-latest.csv. ACECQA content is not openly licensed."
+    "Service counts are current service approvals on the National Registers, from acecqa-services-latest.csv. ACECQA content is not openly licensed."
   ],
   "abn_placeholders_read_as_no_abn": [
     {
