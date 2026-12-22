@@ -35,7 +35,7 @@ One list, highest risk first. Nothing here blocks other work. Max 7 items.
    `/mnt/ai/tica-intake/outreach/READY-TO-SEND.md`. Next step: add each address and send, in
    this order: the three access requests (WA, NSW, Commonwealth; check the Commonwealth address
    on the register page), Four Corners with `docs/media-brief.md` attached, The Parenthood, then
-   the rest. Check the figures against the method page on the day. Delete the three long drafts of 2026-12-18. Save any regulator reply with
+   the rest. Check the figures against the method page on the day. The drafts say 2,429 actions; the site has said 2,431 since 2026-12-22. Delete the three long drafts of 2026-12-18. Save any regulator reply with
    `scrapers/save_consent_evidence.py`.
 6. **Keep the monthly saved-files task running (2 min a month).** Why: until a regulator answers
    an access request, it is the only route to the NSW and WA registers. Next step: after each monthly run say "import" the same day and the
