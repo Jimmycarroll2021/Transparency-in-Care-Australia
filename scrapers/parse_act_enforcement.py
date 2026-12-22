@@ -3,15 +3,15 @@
 Source: Children's Education and Care Assurance (CECA), ACT Government.
 URL: https://www.act.gov.au/education-and-training/education-service-providers/regulating-early-childhood-education-and-care/enforcement-actions-register
 
-Not run by any scheduled job. Publishing ACT findings is the owner's decision ("publish ACT");
-until then this collector is not in the weekly workflow or the offline rebuild, and no ACT capture
-or table is committed (tests/test_act_enforcement.py holds that gate).
+Run by the weekly job and parsed by the offline rebuild since the owner said "publish ACT" on
+2026-12-22 (docs/decisions.md).
 
 The register is an index page with one table per ACT region, each row linking to one page per
 enforcement action. An entry page prints labelled lines: suburb, service ID (SE-) and name,
 provider name and ID (PR-), a summarised reason, the areas of breach, the date and type of the
 action, and summarised details. No street address is printed. The index also prints a summary
-count table by type and year; it is saved with the page but not parsed here.
+count table by type and year; it is saved with the page but not parsed here. Of the details only
+a suspension's period is read (suspension_period); the rest stays in the saved page.
 
 One capture is the index and every entry page it lists, fetched through common.fetch (robots.txt
 and the host's crawl delay, 20 seconds when checked on 2026-12-22, are honoured there). It is
@@ -185,6 +185,8 @@ FIELDNAMES = [
     "date_issued_raw",
     "period_label",
     "notes",
+    "start_date",
+    "suspension_length",
 ]
 
 # The printed type is mapped only when the whole of it is wording the register uses: the three
@@ -209,6 +211,34 @@ _ACTION_TYPES = tuple(
 
 def map_act_action_type(raw: str) -> str:
     return next((kind for kind, pattern in _ACTION_TYPES if pattern.fullmatch(raw)), "other")
+
+
+# A suspension entry states its period in the details, in one sentence of this shape on each of
+# the four read on 2026-12-22: "The service approval was involuntarily suspended for three months
+# commencing 3 September 2026." The length and the start are kept as printed. No end date is
+# worked out: the register prints none, and does not say whether a period counts its first day.
+SUSPENSION_LENGTH = (
+    r"(?:\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) "
+    r"(?:days?|weeks?|months?|years?)"
+)
+_SUSPENDED_FOR = re.compile(
+    rf"\bapproval was (?:involuntarily )?suspended for ({SUSPENSION_LENGTH}) "
+    r"commencing (\d{1,2} [A-Za-z]+ \d{4})\b",
+    re.I,
+)
+
+
+def suspension_period(details: list[str]) -> tuple[str | None, str | None]:
+    """(length, start) of a suspension as its details print them, such as ('three months',
+    '2026-09-03'). (None, None) unless one period is printed and its start reads as a date."""
+    found = {
+        (m.group(1).lower(), parse_cth_date(m.group(2)))
+        for m in _SUSPENDED_FOR.finditer(" ".join(details))
+    }
+    if len(found) != 1:
+        return None, None
+    length, start = found.pop()
+    return (length, start) if start else (None, None)
 
 
 # ---- an entry page ------------------------------------------------------------------------------
@@ -295,6 +325,12 @@ def parse_entry(html: str, *, page_url: str, captured_at: str, source_snapshot: 
         notes.append("date of enforcement action not read")
 
     type_raw = value(TYPE) or ""
+    action_type = map_act_action_type(type_raw)
+    length, start = (
+        suspension_period(printed.get(DETAILS, []))
+        if action_type == "approval_suspended"
+        else (None, None)
+    )
     row = {
         "record_id": None,  # set by parse_bundle from non-name facts (assign_record_ids)
         "jurisdiction": JURISDICTION,
@@ -312,7 +348,7 @@ def parse_entry(html: str, *, page_url: str, captured_at: str, source_snapshot: 
         "suburb": value(SUBURB),
         "state": "ACT",
         "postcode": None,
-        "action_type": map_act_action_type(type_raw),
+        "action_type": action_type,
         "action_type_raw": type_raw,
         "reason": value(REASON),
         "legal_references": list(printed.get(BREACHES, [])),
@@ -320,6 +356,8 @@ def parse_entry(html: str, *, page_url: str, captured_at: str, source_snapshot: 
         "date_issued_raw": date_raw,
         "period_label": None,
         "notes": "; ".join(notes) if notes else None,
+        "start_date": start,
+        "suspension_length": length,
         "_fingerprint": printed_fingerprint(
             *(f"{label}: {' '.join(lines)}" for label, lines, _ in fields)
         ),

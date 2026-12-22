@@ -40,7 +40,9 @@ export type State = {
 export type Suburb = { c: string; n: string; s: boolean; rings: number[][] };
 
 /** [date, action type, jurisdiction, matched by approval number (1) or name only (0), source URL] */
-export type Action = [string | null, string, string, 0 | 1, string | null];
+/** A suspension's period as its register prints it: start, end, and (ACT) a length where no end is printed. */
+export type SuspensionPeriod = [string | null, string | null, string | null];
+export type Action = [string | null, string, string, 0 | 1, string | null, SuspensionPeriod?];
 
 export type Provider = { n: string | null; c: number; states: string | null; g: string | null; pa: Action[] };
 export type Group = { name: string | null; abn: string; statement: string; period: string; members: string[] };
@@ -152,6 +154,7 @@ export const JURISDICTION_LABEL: Record<string, string> = {
   SA: "South Australian regulatory authority",
   WA: "Western Australian regulatory authority",
   TAS: "Tasmanian regulatory authority",
+  ACT: "ACT regulatory authority",
   CTH: "Australian Government Department of Education",
 };
 
@@ -159,6 +162,14 @@ export const fmtDate = (iso: string | null) => {
   if (!iso) return "date not published";
   const d = new Date(`${iso}T00:00:00`);
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
+};
+
+/** What the register prints about how long a suspension runs. No end date is worked out here. */
+export const suspensionPeriod = (p?: SuspensionPeriod) => {
+  if (p?.[0] && p[2]) return `Suspended for ${p[2]} commencing ${fmtDate(p[0])}, as the register prints it. This site does not work out the end date.`;
+  if (p?.[0] && p[1]) return `Period of suspension printed by the register: ${fmtDate(p[0])} to ${fmtDate(p[1])}.`;
+  if (p?.[1]) return `End of suspension printed by the register: ${fmtDate(p[1])}.`;
+  return "This site has read no end date for this suspension. It may have ended: check the regulator's record.";
 };
 
 /** A register counts as not refreshed when its newest copy is over two weeks older than the ratings. */
