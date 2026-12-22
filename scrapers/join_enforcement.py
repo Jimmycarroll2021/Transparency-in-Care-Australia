@@ -27,7 +27,10 @@ Join rules
   normalise_provider_name and matched to ACECQA Legal Name and Trading Name across all states.
   Accepted only when the union of matches is exactly one provider (join_key_kind abn_entity_match,
   match_confidence abn_unique_entity); the row is then pinned to a service exactly as in the
-  provider-name stage, keeping the same confidence. An ABR record excluded as an individual, not
+  provider-name stage, keeping the same confidence. Business names withheld from that table are
+  checked from the local ABR cache; with no cache, the result recorded for the same ABR response
+  in data/abn-entity-checks.csv is used, and only while the names that can be read still give it
+  (docs/decisions.md, 2026-12-22). An ABR record excluded as an individual, not
   found, or matching several providers leaves the row for the provider-name stage, with the reason
   in join_note.
 - Provider-name stage (fourth): a row still unmatched, with no printed SE-/PR- key and a
@@ -85,6 +88,7 @@ import argparse
 import calendar
 import csv
 import difflib
+import io
 import json
 import re
 from collections import Counter, defaultdict
@@ -134,6 +138,14 @@ SERVICES_CSV = PROCESSED_DIR / "acecqa-services-latest.csv"
 PROVIDERS_CSV = PROCESSED_DIR / "acecqa-providers-latest.csv"
 PROFILE_CSV = PROCESSED_DIR / "provider-profile.csv"
 ABN_DETAILS_CSV = PROCESSED_DIR / "abn-details.csv"
+ABN_CHECKS_CSV = PROJECT_ROOT / "data" / "abn-entity-checks.csv"
+ABN_CHECKS_COLUMNS = [
+    "abn",
+    "response_sha256",
+    "provider_approval_number",
+    "checked_on",
+    "hold_reason",
+]
 REPORT_JSON = PROCESSED_DIR / "enforcement-join-report.json"
 SPINE_UNLISTED_NAME = "spine-unlisted"
 SCHEMA_PATH = PROJECT_ROOT / "data" / "schemas" / "enforcement-action.schema.json"
@@ -580,13 +592,22 @@ def load_abn_details(path: Path = ABN_DETAILS_CSV) -> dict[str, dict] | None:
         abn = re.sub(r"\D", "", row.get("abn") or "")
         if abn:
             out[abn] = row
-    restore_business_names(out)
+    restore_business_names(out, checks=load_abn_checks())
     return out
+
+
+def load_abn_checks(path: Path | None = None) -> dict[str, dict]:
+    """Recorded results of the full ABN entity check, keyed by ABN; empty when there is no file."""
+    path = path or ABN_CHECKS_CSV
+    return {row["abn"]: row for row in load_csv(path)} if path.exists() else {}
 
 
 # PR #12 rounds 3 and 5: the ABN entity stage cannot check uniqueness, so the row is not matched
 # by this stage or by any later name stage (never "rescued").
 ABN_NOT_RESTORABLE_NOTE = "not matched: ABR business names withheld and not restorable"
+# A row held for the owner (hold_reason in data/abn-entity-checks.csv) is likewise never joined by
+# a later name stage.
+ABN_HELD_NOTE = "held for the owner: "
 
 
 def _withheld_business_count(record: dict) -> int:
@@ -596,12 +617,19 @@ def _withheld_business_count(record: dict) -> int:
         return 1  # unreadable count: treat as withheld (fail closed)
 
 
-def restore_business_names(abn_details: dict[str, dict], cache_dir: Path | None = None) -> int:
+def restore_business_names(
+    abn_details: dict[str, dict],
+    cache_dir: Path | None = None,
+    checks: dict[str, dict] | None = None,
+) -> int:
     """PR #12 round 3: for each ok abn-details row with business names withheld, put the FULL
     business-name list from the local ABR cache into the row, in memory only
     (_business_names_full), so that the ABN entity stage checks uniqueness against every
-    name. A row whose list cannot be restored is marked (_business_names_unrestored): its
-    ABN entity match fails closed. Returns the number of rows that could not be restored."""
+    name. Where there is no cache (the scheduled jobs), the result of the full check recorded
+    for the same ABR response (data/abn-entity-checks.csv) is put into the row instead
+    (_recorded_check). A row with neither is marked (_business_names_unrestored): its ABN
+    entity match fails closed. Returns the number of rows so marked. A record with a hold_reason
+    keeps its ABN out of the stage wherever the join runs (_held)."""
     try:
         from scrapers.abn_lookup import cached_business_names
     except ImportError:  # run as a plain script
@@ -609,16 +637,27 @@ def restore_business_names(abn_details: dict[str, dict], cache_dir: Path | None 
 
     unrestored = 0
     for abn, record in abn_details.items():
+        check = (checks or {}).get(abn)
+        if check and (check.get("hold_reason") or "").strip():
+            record["_held"] = check["hold_reason"].strip()
         if (record.get("lookup_status") or "").strip() != "ok":
             continue
         if _withheld_business_count(record) <= 0:
             continue
-        full = cached_business_names(abn, record.get("response_sha256"), cache_dir)
-        if full is None:
+        sha = record.get("response_sha256")
+        full = cached_business_names(abn, sha, cache_dir)
+        if full is not None:
+            record["_business_names_full"] = full
+        elif (
+            check
+            and sha
+            and check.get("response_sha256") == sha
+            and check.get("provider_approval_number") is not None  # a cut-off line is no record
+        ):
+            record["_recorded_check"] = check["provider_approval_number"]
+        else:
             record["_business_names_unrestored"] = True
             unrestored += 1
-        else:
-            record["_business_names_full"] = full
     return unrestored
 
 
@@ -636,6 +675,8 @@ def match_by_abn_entity(
     status = (record.get("lookup_status") or "").strip()
     if status != "ok":
         return None, f"ABR lookup status {status or 'unknown'}; not matched"
+    if record.get("_held"):
+        return None, ABN_HELD_NOTE + record["_held"]
     # PR #12 round 3: uniqueness is checked against the FULL business-name list (in memory);
     # when names were withheld and the list cannot be restored, the match fails closed.
     if record.get("_business_names_unrestored"):
@@ -650,6 +691,15 @@ def match_by_abn_entity(
         if key:
             by_business |= spine.provider_names.get(key, set())
     candidates = by_entity | by_business
+    if full is not None:
+        # Kept by record_abn_checks: the one provider, "" for none, None for more than one.
+        record["_full_check"] = "" if not candidates else None
+        if len(candidates) == 1:
+            record["_full_check"] = next(iter(candidates))
+    recorded = record.get("_recorded_check")
+    if recorded is not None and candidates != ({recorded} if recorded else set()):
+        # The names that can be read here no longer give the recorded result: fail closed.
+        return None, ABN_NOT_RESTORABLE_NOTE
     if not candidates:
         return None, "no provider on the National Registers has the ABR entity or business name"
     if len(candidates) > 1:
@@ -657,6 +707,40 @@ def match_by_abn_entity(
     via = "entity name" if by_entity else "business name"
     provider = next(iter(candidates))
     return provider, f"unique provider on the National Registers for the ABN's ABR {via}"
+
+
+def record_abn_checks(
+    abn_details: dict[str, dict], path: Path | None = None, today: str | None = None
+) -> None:
+    """Keep the result of every full check made in this run (ABR cache present), so that a
+    rebuild with no cache can rely on it. An unchanged result keeps its row and date, a result
+    of more than one provider removes the row, and a run that made no full check leaves the
+    file alone, as it does a held row. The file holds an ABN, a response hash, an approval
+    number and, for a held row, the reason: never a name."""
+    results = {abn: r["_full_check"] for abn, r in abn_details.items() if "_full_check" in r}
+    if not results:
+        return
+    path = path or ABN_CHECKS_CSV
+    old = load_abn_checks(path)
+    rows = {abn: row for abn, row in old.items() if abn in abn_details and abn not in results}
+    for abn, provider in results.items():
+        if provider is None:
+            continue
+        row = {
+            "abn": abn,
+            "response_sha256": abn_details[abn]["response_sha256"],
+            "provider_approval_number": provider,
+            "checked_on": today or utc_now().date().isoformat(),
+            "hold_reason": "",
+        }
+        kept = old.get(abn, {})
+        same = all(kept.get(k) == row[k] for k in ABN_CHECKS_COLUMNS[:3])
+        rows[abn] = kept if same else row
+    out = io.StringIO()
+    writer = csv.DictWriter(out, ABN_CHECKS_COLUMNS, lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(rows[abn] for abn in sorted(rows))
+    atomic_write_text(path, out.getvalue(), newline="")
 
 
 def pin_service(row: dict, spine: Spine, pr: str, state: str | None) -> tuple[dict | None, str]:
@@ -835,6 +919,8 @@ def join_actions(
                 out["join_note"] = f"{out['join_note']}; ABN entity: {note}"
                 if note == ABN_NOT_RESTORABLE_NOTE:
                     out["_abn_unrestorable"] = True
+                elif note.startswith(ABN_HELD_NOTE):
+                    out["_abn_held"] = True
             else:
                 out.update(join_key_kind=KIND_ABN_ENTITY, match_confidence=CONFIDENCE_ABN_ENTITY)
                 out["join_note"] = note
@@ -854,6 +940,7 @@ def join_actions(
             and out["provider_name"]
             and not name_withheld_row(out)
             and not out.get("_abn_unrestorable")
+            and not out.get("_abn_held")
         ):
             state = _row_state(out, jurisdiction)
             matched_pr, note = match_by_provider_name(out, spine, state)
@@ -1035,6 +1122,8 @@ def residual_reason(row: dict) -> str:
         return "other"
     if row.get("_abn_unrestorable") or ABN_NOT_RESTORABLE_NOTE in note:
         return "abn_business_names_not_restorable"
+    if ABN_HELD_NOTE in note:
+        return "other"
     if name_withheld_row(row):
         return "no_key_and_name_withheld"
     if "ambiguous" in note:
@@ -1667,7 +1756,7 @@ def build_report(
             "Every unmatched row has exactly one stated reason in unmatched_residual (no_key_and_name_withheld, no_key_no_name_match, ambiguous_name, abn_business_names_not_restorable, other). The aim is that each row is joined by key, joined by unique name, or explained; a 100 per cent match rate is not the goal and would require guessing.",
             "Rows joined by provider name (provider_name_unique, provider_and_service_name) carry no printed key: they are accepted only when exactly one provider on the National Registers has the normalised name, but a name match is weaker evidence than a key. actions_matched_by_name on each table shows how many of a row's counts rest on a name.",
             "Commonwealth CCS sanctions attach to the CCS approved provider, so a provider-name match is provider-level unless the service is pinned. ABNs are carried in enforcement-actions-all.csv.",
-            "Rows joined by ABN entity (match_confidence abn_unique_entity) printed an ABN that the ABN Lookup web services resolved to an organisation whose ABR entity or business name, normalised, matches exactly one provider on the National Registers. ACECQA holds no ABN, so this is still a name match (ABR name to ACECQA name), anchored by the printed ABN. Individuals and sole traders are never matched.",
+            "Rows joined by ABN entity (match_confidence abn_unique_entity) printed an ABN that the ABN Lookup web services resolved to an organisation whose ABR entity or business name, normalised, matches exactly one provider on the National Registers. ACECQA holds no ABN, so this is still a name match (ABR name to ACECQA name), anchored by the printed ABN. Individuals and sole traders are never matched. Business names that may name a person are not in the committed lookup table, so the check that no other provider shares one of them is made where the local ABR cache exists and its result is recorded in data/abn-entity-checks.csv (ABN, hash of the ABR response, provider approval number, date; no name). A rebuild with no cache uses that record only for the same ABR response and only while the names it can read still give the same result; otherwise the row is left unmatched. A record with a hold_reason keeps its ABN out of this stage until the owner clears it.",
         ],
     }
 
@@ -1901,6 +1990,8 @@ def main(argv: list[str] | None = None) -> None:
     )
     atomic_write_text(REPORT_JSON, json.dumps(report, indent=2) + "\n")
     log.info("wrote %s", REPORT_JSON.relative_to(PROJECT_ROOT))
+    if abn_details is not None:
+        record_abn_checks(abn_details)
     for j, s in report["per_jurisdiction"].items():
         log.info(
             "%s: %d rows, %d exact key, %d by service name, %d by ABN entity, %d by provider name "

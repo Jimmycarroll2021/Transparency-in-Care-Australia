@@ -2,6 +2,63 @@
 
 Newest first. One entry per decision: what, why, and what it rests on.
 
+## 2026-12-22: Owner decisions on the held items
+
+Owner instruction of 2026-12-22, in session. The owner said "last checked yes" (show when the
+ratings register was last checked, with the change to the daily job that it needs), "about page
+yes" (`/about` and `/privacy`, wording drafted by the agent), "show 10 rows" (next entry) and
+"publish ACT" (pull request 63 and the ACT release). He also asked for the local-only files to be
+recovered and backed up, for the rollback rehearsal, for the figures in the email drafts to be
+updated once the counts settle, and for the history push to come last, after every pull request
+is merged. He answered the open question about the rewritten copy; the answer is kept with the
+private note beside the push script. The order of work is on the board under "Now".
+
+## 2026-12-22: Six Commonwealth joins kept on rebuilds that have no ABR cache, one held (owner approved)
+
+Owner instruction of 2026-12-22 ("show 10 rows": a match-rule update for the ten Commonwealth
+rows that lost their join on automated rebuilds).
+- **What was wrong.** The ABN entity stage checks every ABR business name of an ABN before it
+  accepts a match. Business names that may name a person are withheld from
+  `data/processed/abn-details.csv`, so the full lists exist only in the local ABR cache, and the
+  cache was on no machine. Ten rows (nine ABNs) therefore failed closed on every rebuild since
+  2026-10-31.
+- **What was checked.** The ABN Lookup key was recovered and the 43 ABNs printed on published
+  Commonwealth rows were looked up again on 2026-12-22; 41 responses are byte-identical to those
+  of 2026-10-30. All nine ABNs are organisations on the ABR (seven private companies, one public
+  company, one other incorporated entity); none is an individual or sole trader. With the full
+  lists, seven rows (seven ABNs) match exactly one provider on the National Registers by the ABR
+  entity name, and no other provider shares any of their business names. Three rows (two ABNs)
+  match no provider and stay unmatched, with that reason in place of "not restorable".
+- **Six joined, one held.** Six of the seven rows print the same provider name as the ABR entity
+  name and are joined; one of them is also tied to a service by name. The seventh (record
+  `18a70ac1526784f7`) is held: the register prints one provider name, and the ABN it prints
+  belongs on the ABR to an organisation with another name, which is the provider the check found.
+  The site would say that the action names that provider, and the register does not print its
+  name. The independent review raised this after the owner's approval, so the row stays unmatched,
+  with the reason in its join note, until the owner says "join the seventh row". The hold is the
+  `hold_reason` column of the record; it applies wherever the join runs, and no later name stage
+  may join a held row.
+- **One thing to know about the six.** One row is printed under Victoria and the provider it
+  joins has its only current service in New South Wales. The ABN stage has never had a state
+  test; the printed name and the ABN both agree with the provider.
+- **The rule.** Where the cache exists, the join records the result of each full check in
+  `data/abn-entity-checks.csv`: the ABN, the sha256 of the ABR response, the provider approval
+  number (blank for none), the date and, for a held row, the reason. It holds no name of any
+  kind. A rebuild with no cache
+  (the scheduled jobs) uses a recorded result only when the lookup table still holds the same ABR
+  response and the names it can read give exactly the recorded result. In every other case (a
+  changed ABR record, another or a second provider under the readable names, no record) the row
+  is left unmatched as before. A full check that finds more than one provider removes the record.
+- **Limit.** A rebuild with no cache cannot see a provider that joins the National Registers
+  later under a name equal to a withheld business name. The full check would then call the match
+  ambiguous, and the recorded result stands until the next rebuild with the cache corrects it.
+  For the six joins recorded today the match would still be to the provider whose legal name is
+  the ABN holder's own.
+- **Reverse it** by reverting the merge commit of this change. Deleting
+  `data/abn-entity-checks.csv` is not a reversal: a rebuild with no cache would then fail the ten
+  rows closed, but a rebuild on the machine that has the cache would write the file again with no
+  hold and join all seven.
+
 ## 2026-12-22: "Two quick replies" retired from the owner list by default
 
 The owner list asked for two replies. Both are taken as defaults under `AUTONOMY.md` ("pick the
