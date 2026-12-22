@@ -438,3 +438,103 @@ def test_same_action_on_two_pages_with_an_added_outcome_line_is_a_duplicate():
     both = a + b
     assert sa.mark_duplicates(both) == len(b)
     assert "duplicate row" in by_service(b, "Cobbler Creek")["notes"]
+
+
+# --- faults found on the 2026-12-15 pages (research/2026-12-22-join-residual-forensics.md) -------
+# The names are made up; each layout is one the register printed.
+
+LAYOUT_FIXTURE = """
+<html><body><div class="field--name-body">
+<h2>Harbour Early Learning (SE-40011111)</h2>
+<p><strong>Address: </strong>1 Quay Rd, North Haven SA 5018<br/>
+<strong>Approved Provider: </strong>Harbour Early Learning Pty Ltd (PR-40022222)</p>
+<p><strong>Details:</strong><br/>The Approved Provider has contravened:</p>
+<ul><li>Regulation 103 - Premises to be safe</li></ul>
+<p><strong>Action Taken:</strong><br/>
+Issue of Compliance Notice (Section 177 of the National Law) on 13 July 2026 requiring the following by a specified time:</p>
+<ol><li>Repair the fence.</li>
+<li>Check that records are accurate and consistent.Hillside Kindergarten (SE-00033333)&nbsp;</li></ol>
+<p><strong>Outcome</strong><br/>The Approved Provider carried out the actions outlined in the Compliance Notice</p>
+<p><strong>Address: </strong>11 Ridge Terrace GLENALTA SA 5052<br/>
+<strong>Approved Provider: </strong>Department for Education (PR-00006069)<br/><br/>
+<strong>Details:</strong><br/>The Approved Provider has contravened:</p>
+<ul><li>Section 167 - Offence relating to protection of children from harm and hazards</li></ul>
+<p><strong>Action Taken:</strong><br/>
+Issue of Compliance Notice (Section 177 of the National Law) on 2 June 2026, requiring the following by a specified time:</p>
+<ol><li>Replace the gate.</li></ol>
+<p><strong>Outcome</strong><br/>The Approved Provider replaced the gate</p>
+<h2>Little Sprouts Academy (SE-00044444)</h2>
+<p><strong>Address: </strong>10-18 Kylie Crescent, Ingle Farm SA 5098<br/>
+<strong>Approved Provider </strong>J.Z.D.K EXAMPLE PTY LIMITED (PR-40055555)</p>
+<p><strong>Action Taken:</strong><br/>
+Issue of Emergency Action Notice (Section 179 of the National Law) on 17 July 2025 requiring the following:</p>
+<ol><li>Supervise children.</li></ol>
+<h2>Riverbank Early Learning Centre Eighteenth Street</h2>
+<p><strong>Address: </strong>Lot 9 Example St, Renmark SA 5341(SE-40066666)<br/>
+<strong>Approved Provider: </strong>Riverbank Care Pty Ltd (PR-00077777)</p>
+<p><strong>Action Taken:</strong><br/>
+Issue of Compliance Notice (Section 177 of the National Law) on 11 December 2025 requiring the following:</p>
+<ol><li>Remove the damaged equipment.</li></ol>
+<h2>Clear Skies Early Learning Centre (SE-00088888)</h2>
+<p><strong>Address: </strong>17 Example Cres MODBURY NORTH SA 5092 (PR-40099999)<br/>
+<strong>Approved Provider: </strong>Clear Skies Care Pty. Ltd.</p>
+<p><strong>Action Taken:</strong><br/>
+Issue of Compliance Notice (Section 177 of the National Law) on 2 October 2025 requiring the following:</p>
+<ol><li>Review the policy.</li></ol>
+</div></body></html>
+"""
+
+
+def test_an_entry_printed_inside_the_entry_above_it_is_its_own_row():
+    rows = rows_for(LAYOUT_FIXTURE)
+    assert len(rows) == 5
+    first = by_service(rows, "Harbour")
+    assert first["date_issued"] == "2026-07-13" and first["postcode"] == "5018"
+    assert "carried out the actions" in first["notes"]
+    # Nothing of the second entry is told of the first.
+    assert "Ridge Terrace" not in first["notes"] and "Department" not in first["notes"]
+    second = next(r for r in rows if r["service_approval_number"] == "SE-00033333")
+    assert second["service_approval_number_raw"] == "SE-00033333"
+    assert second["service_name"] is None  # run on from other text, so not taken
+    assert second["provider_approval_number"] == "PR-00006069"
+    assert second["provider_name"] == "Department for Education"
+    assert (second["suburb"], second["postcode"]) == ("GLENALTA", "5052")
+    assert (second["action_type"], second["date_issued"]) == ("compliance_notice", "2026-06-02")
+    assert "Section 167" in second["reason"] and "Regulation 103" not in second["reason"]
+    assert "replaced the gate" in second["notes"]
+    assert "printed inside the entry above it" in second["notes"]
+    assert second["record_id"] != first["record_id"]
+
+
+def test_the_page_row_count_includes_an_entry_printed_inside_another():
+    from bs4 import BeautifulSoup
+
+    body = sa.largest_body(BeautifulSoup(LAYOUT_FIXTURE, "lxml"))
+    assert sa.count_action_entries(body) == len(rows_for(LAYOUT_FIXTURE)) == 5
+
+
+def test_provider_label_printed_without_a_colon_is_still_the_provider():
+    row = by_service(rows_for(LAYOUT_FIXTURE), "Little Sprouts")
+    assert row["provider_approval_number"] == "PR-40055555"
+    assert row["provider_name"] == "J.Z.D.K EXAMPLE PTY LIMITED"
+    assert row["address"] == "10-18 Kylie Crescent, Ingle Farm SA 5098"
+    assert (row["suburb"], row["postcode"]) == ("Ingle Farm", "5098")
+
+
+def test_service_number_printed_after_the_address_is_read_and_leaves_the_address():
+    row = by_service(rows_for(LAYOUT_FIXTURE), "Riverbank")
+    assert row["service_approval_number"] == "SE-40066666"
+    assert row["service_approval_number_raw"] == "SE-40066666"
+    assert row["address"] == "Lot 9 Example St, Renmark SA 5341"
+    assert (row["suburb"], row["postcode"]) == ("Renmark", "5341")
+    assert "service approval number printed after the address" in row["notes"]
+
+
+def test_provider_number_printed_after_the_address_is_read_and_leaves_the_address():
+    row = by_service(rows_for(LAYOUT_FIXTURE), "Clear Skies")
+    assert row["provider_approval_number"] == "PR-40099999"
+    assert row["provider_approval_number_raw"] == "PR-40099999"
+    assert row["provider_name"] == "Clear Skies Care Pty. Ltd."
+    assert row["address"] == "17 Example Cres MODBURY NORTH SA 5092"
+    assert (row["suburb"], row["postcode"]) == ("MODBURY NORTH", "5092")
+    assert "provider approval number printed after the address" in row["notes"]

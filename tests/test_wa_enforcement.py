@@ -408,3 +408,57 @@ def test_pinned_snapshot_printed_types_map_without_prosecution_mislabel(monkeypa
     by_type = Counter(r["action_type"] for r in rows)
     assert by_type["tribunal_proceedings"] == 138
     assert by_type["prosecution"] == 8
+
+
+# --- the columns marked raw hold what the register printed (2026-12-22 join forensics) ----------
+
+
+def _one_row(provider_cell: str, service_cell: str) -> dict:
+    html = (
+        '<table class="cbResultSetTable"><tr>'
+        "<td>Year of action: 2025</td><td>Date of action: 21/02/2025</td>"
+        f"<td>Provider (provider number): {provider_cell}</td>"
+        f"<td>Service name: {service_cell}</td>"
+        "<td>Compliance action type: Compliance Notice</td><td>Post code: 6104</td>"
+        "</tr></table>"
+    )
+    (row,) = parse_wa_html_table(html, "sample.html", "2026-12-18T03:55:00Z")
+    return row
+
+
+def test_a_number_printed_a_digit_short_is_kept_as_printed_beside_the_padded_one():
+    row = _one_row(
+        "Splash Pty Ltd PR-4003151", "Splash Kids SE-0001202 1 Pool Road, BELMONT WA 6104"
+    )
+    assert row["service_approval_number"] == "SE-00001202"
+    assert row["service_approval_number_raw"] == "SE-0001202"
+    assert row["provider_approval_number"] == "PR-04003151"
+    assert row["provider_approval_number_raw"] == "PR-4003151"
+    assert "service approval number printed with 7 digits, not eight" in row["notes"]
+    assert "provider approval number printed with 7 digits, not eight" in row["notes"]
+
+
+def test_a_number_printed_a_digit_long_is_kept_as_printed_and_not_used():
+    row = _one_row(
+        "Splash Pty Ltd (PR-400033151)", "Splash Kids (SE-400014150) 1 Pool Road, BELMONT WA"
+    )
+    assert row["service_approval_number"] is None and row["provider_approval_number"] is None
+    assert row["service_approval_number_raw"] == "SE-400014150"
+    assert row["provider_approval_number_raw"] == "PR-400033151"
+    assert "service approval number unparsable ('SE-400014150'); set to null" in row["notes"]
+    assert row["service_name"] == "Splash Kids" and row["provider_name"] == "Splash Pty Ltd"
+
+
+def test_a_number_printed_with_a_long_dash_is_read():
+    row = _one_row("Splash Limited (PR \u2013 00007653)", "Splash Kids SE\u201300012402")
+    assert row["provider_approval_number"] == "PR-00007653"
+    assert row["provider_approval_number_raw"] == "PR \u2013 00007653"
+    assert row["service_approval_number"] == "SE-00012402"
+    assert row["service_name"] == "Splash Kids" and row["provider_name"] == "Splash Limited"
+
+
+def test_a_well_printed_number_is_the_same_in_both_columns():
+    row = _one_row("Splash Pty Ltd PR-00007050", "Splash Kids | SE-00012402 | 1 Pool Road")
+    assert row["service_approval_number_raw"] == row["service_approval_number"] == "SE-00012402"
+    assert row["provider_approval_number_raw"] == row["provider_approval_number"] == "PR-00007050"
+    assert row["notes"] is None or "approval number" not in row["notes"]
