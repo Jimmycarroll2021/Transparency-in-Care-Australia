@@ -1,6 +1,6 @@
 {
   "output": "data/processed/nsw-enforcement-actions.csv",
-  "written_at": "2026-12-18T03:56:14.497773+00:00",
+  "written_at": "2026-12-22T02:28:08.186919+00:00",
   "rows": 1736,
   "schema": "data/schemas/enforcement-action.schema.json",
   "raw_inputs": [
@@ -25,7 +25,7 @@
     "data/raw/nsw-enforcement/2026-12-18T0314Z-q4-cancellations-services-2024-2025.pdf",
     "data/raw/nsw-enforcement/2026-12-18T0314Z-q4-service-enforcement-action-information-2024-2025.pdf"
   ],
-  "notes": "NSW Department of Education register of published enforcement actions, CC BY 4.0, (c) State of New South Wales (Department of Education). legal_references joined with '; '. Personal provider names withheld; nominated supervisor data not stored. Documents read: those linked from the register page saved as 2026-12-18T0313Z.html; 21 held document(s) it does not link were not parsed.",
+  "notes": "NSW Department of Education register of published enforcement actions, CC BY 4.0, (c) State of New South Wales (Department of Education). legal_references joined with '; '. Personal provider names withheld; nominated supervisor data not stored. Documents read: those linked from the register page saved as 2026-12-22T0224Z.html; 21 held document(s) it does not link were not parsed.",
   "names_withheld": {
     "rule": "trading, service and business names withheld when they may name an individual, and free text repeating a withheld name (scrapers.common.withhold_person_named_names)",
     "counts": {
