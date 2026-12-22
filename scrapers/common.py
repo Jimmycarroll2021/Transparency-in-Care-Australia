@@ -99,6 +99,8 @@ def _load_robots(url: str, user_agent: str | None = None) -> RobotFileParser | N
     robots_url = f"{parts.scheme}://{parts.netloc}/robots.txt"
     rp = RobotFileParser()
     ua = user_agent or USER_AGENT
+    # robots.txt is a request to the host too: the first page waits its delay after it.
+    _last_request_at[host] = time.monotonic()
     try:
         resp = httpx.get(
             robots_url,
