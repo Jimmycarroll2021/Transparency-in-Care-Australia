@@ -2,8 +2,11 @@ name: snapshot-acecqa
 
 # Daily snapshot of the ACECQA national registers (services and approved providers). When the
 # registers changed, the join and the site data are rebuilt from the new snapshot, so ratings on
-# transparencyincare.org are at most a day old. On a day with no change nothing is committed,
-# unless an earlier run did not finish: its rebuild is then tried again.
+# transparencyincare.org are at most a day old. On a day with no change only the date the registers
+# were last checked moves (data/national-registers-checked.txt and site/public/data/meta.json). It
+# is committed after the same site gate as a rebuild, so such a day takes about 7 minutes. If an
+# earlier run did not finish, its rebuild is tried again instead.
+# A failed or refused download never moves that date.
 # The state registers are re-read weekly by refresh-site.yml; this job reuses their last snapshots.
 # The snapshot is committed before the rebuild, so a failed rebuild cannot lose it. Cloudflare Pages
 # republishes when this commits to main.
@@ -83,7 +86,12 @@ jobs:
       - name: Snapshot ACECQA registers
         id: fetch
         continue-on-error: true # a refused or failed download still lets an asked-for rebuild run
-        run: python3 scrapers/snapshot_acecqa_registers.py
+        run: |
+          # The date is taken before the download, so it is never later than the check itself. It
+          # is written only when the collector accepted both files (the step stops at a failure).
+          checked=$(date -u +%Y-%m-%d)
+          python3 scrapers/snapshot_acecqa_registers.py
+          echo "$checked" > data/national-registers-checked.txt
       - name: Archive the snapshot
         id: changed
         if: steps.fetch.outcome == 'success'
@@ -101,7 +109,7 @@ jobs:
             git commit -m "snapshot: ACECQA registers $(date -u +%Y-%m-%d)"
             bash .github/scripts/push-to-main.sh
           fi
-      - name: Decide whether to rebuild
+      - name: Decide what to publish
         id: plan
         env:
           GH_TOKEN: ${{ github.token }}
@@ -122,7 +130,13 @@ jobs:
             rebuild=false
             echo "Nothing to rebuild."
           fi
+          # With no rebuild, a newer check date is still published.
+          publish=$rebuild
+          if [ -n "$(git status --porcelain data/national-registers-checked.txt)" ]; then
+            publish=true
+          fi
           echo "rebuild=$rebuild" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
       - name: Rebuild the join and site data
         if: steps.plan.outputs.rebuild == 'true'
         run: |
@@ -130,37 +144,43 @@ jobs:
           python3 scrapers/profile_providers.py
           python3 scrapers/reparse_offline.py --allow-unrestored
           python3 scrapers/build_site_data.py
+      - name: Record the check date alone
+        if: steps.plan.outputs.publish == 'true' && steps.plan.outputs.rebuild == 'false'
+        run: |
+          # The collector rewrote its two provenance files; only their time stamps differ.
+          git checkout -- data/processed
+          python3 scrapers/build_site_data.py --check-date-only
       # The site gate: the same type check, build and browser check that a pull request gets, run
       # on the rebuilt data before it is published. The tests step below then includes the
       # browser check (SITE_SMOKE_REQUIRED makes a missing build or browser a failure, not a skip).
       - uses: actions/setup-node@v4
-        if: steps.plan.outputs.rebuild == 'true'
+        if: steps.plan.outputs.publish == 'true'
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: site/package-lock.json
       - name: Build the site from the rebuilt data
-        if: steps.plan.outputs.rebuild == 'true'
+        if: steps.plan.outputs.publish == 'true'
         run: |
           cd site
           npm ci
           npm run typecheck
           npm run build
       - name: Install the browser for the site check
-        if: steps.plan.outputs.rebuild == 'true'
+        if: steps.plan.outputs.publish == 'true'
         timeout-minutes: 10
         run: python -m playwright install --with-deps chromium
       - name: Tests
-        if: steps.plan.outputs.rebuild == 'true'
+        if: steps.plan.outputs.publish == 'true'
         env:
           SITE_SMOKE_REQUIRED: "1"
         run: |
           python3 .claude/hooks/validate_ledger.py data/gap-ledger.json
           pytest -q
       - name: Commit the rebuilt site data
-        if: steps.plan.outputs.rebuild == 'true'
+        if: steps.plan.outputs.publish == 'true'
         run: |
-          git add data/processed site/public/data
+          git add data/processed site/public/data data/national-registers-checked.txt
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
