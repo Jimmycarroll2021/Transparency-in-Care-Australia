@@ -174,9 +174,11 @@ def parse_wa_date(text: str | None) -> str | None:
 
 # Zero-width space, non-joiner, joiner and byte order mark, printed inside some register cells.
 _ZERO_WIDTH = re.compile("[" + "".join(map(chr, (0x200B, 0x200C, 0x200D, 0xFEFF))) + "]")
-_SE_TOKEN = re.compile(r"\bSE[-:\s]*\d+\b\.?", re.IGNORECASE)
+# Between the letters and the digits of a printed number: a hyphen, a longer dash, a colon, spaces.
+_KEY_GAP = "[-:\\s" + "".join(chr(c) for c in range(0x2010, 0x2016)) + "]*"
+_SE_TOKEN = re.compile(rf"\bSE{_KEY_GAP}\d+\b\.?", re.IGNORECASE)
 # Some provider cells carry the service number instead of, or as well as, the provider number.
-_PROVIDER_CELL_KEY = re.compile(r"\b(?:PR|SE)[-:\s]*\d+\b\.?", re.IGNORECASE)
+_PROVIDER_CELL_KEY = re.compile(rf"\b(?:PR|SE){_KEY_GAP}\d+\b\.?", re.IGNORECASE)
 _BARE_NUMBER = re.compile(r"\((\d{4,8})\)")
 _EDUCATOR = re.compile(r"\beducator\b", re.IGNORECASE)
 _STREET_TYPES = (
@@ -196,6 +198,21 @@ _STREET_ADDRESS = re.compile(
 
 def _clean_cell(raw_text: str) -> str:
     return re.sub(r"\s+", " ", _ZERO_WIDTH.sub("", raw_text)).strip()
+
+
+def _printed_key(cell: str, prefix: str, norm: str | None, label: str) -> tuple[str | None, str]:
+    """(the approval number as the register printed it, a note when it is not printed with
+    eight digits). The normalised number pads a short one with zeros, drops extra leading zeros
+    and is null when more than eight digits remain, so the printed text is kept beside it."""
+    m = re.search(rf"\b{prefix}{_KEY_GAP}\d+", _clean_cell(cell), re.IGNORECASE)
+    if not m:
+        return None, ""
+    raw, digits = m.group(0), len(re.sub(r"\D", "", m.group(0)))
+    if norm is None:
+        return raw, f"{label} approval number unparsable ({raw!r}); set to null"
+    if digits != 8:
+        return raw, f"{label} approval number printed with {digits} digits, not eight"
+    return raw, ""
 
 
 def _split_at_key(text: str, token: re.Pattern) -> tuple[str, str]:
@@ -230,7 +247,7 @@ def extract_provider_info(
     cs_norm: str | None = None
 
     # Check for PR number: e.g. (PR-00007392), (PR 00007412), (PR: 00007040)
-    pr_match = re.search(r"\bPR[-:\s]*(\d+)\b", clean_text, re.IGNORECASE)
+    pr_match = re.search(rf"\bPR{_KEY_GAP}(\d+)\b", clean_text, re.IGNORECASE)
     if pr_match:
         pr_norm = normalise_pr(f"PR-{pr_match.group(1)}")
 
@@ -303,7 +320,7 @@ def extract_service_details(raw_text: str | None) -> dict:
 
     clean_text = _clean_cell(raw_text)
     se_norm: str | None = None
-    se_match = re.search(r"\bSE[-:\s]*(\d+)\b", clean_text, re.IGNORECASE)
+    se_match = re.search(rf"\bSE{_KEY_GAP}(\d+)\b", clean_text, re.IGNORECASE)
     if se_match:
         se_norm = normalise_se(f"SE-{se_match.group(1)}")
     text_no_se = without_label_and_bracketed_key(clean_text)
@@ -435,6 +452,9 @@ def parse_wa_html_table(html_content: str, source_snapshot: str, captured_at: st
         notes = list(prov_notes) + srv["notes"]
         if type_note:
             notes.append(type_note)
+        se_raw, se_note = _printed_key(srv_raw, "SE", se_norm, "service")
+        pr_raw, pr_note = _printed_key(prov_raw, "PR", pr_norm, "provider")
+        notes += [n for n in (se_note, pr_note) if n]
 
         postcode: str | None = None
         if postcode_raw:
@@ -452,9 +472,9 @@ def parse_wa_html_table(html_content: str, source_snapshot: str, captured_at: st
             "source_snapshot": source_snapshot,
             "captured_at": captured_at,
             "service_approval_number": se_norm,
-            "service_approval_number_raw": se_norm,
+            "service_approval_number_raw": se_raw,
             "provider_approval_number": pr_norm,
-            "provider_approval_number_raw": pr_norm,
+            "provider_approval_number_raw": pr_raw,
             "service_name": srv_name,
             "provider_name": prov_name,
             "address": address,
