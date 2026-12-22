@@ -201,6 +201,13 @@ def test_every_source_shown_has_the_date_its_copy_was_saved(built):
         assert date.fromisoformat(day) <= built_on
 
 
+def test_the_check_date_shown_is_the_recorded_one(built):
+    from scrapers.build_site_data import REGISTERS_CHECKED, ratings_checked
+
+    captured = built[2]["captured"]
+    assert captured["ratings_checked"] == ratings_checked(REGISTERS_CHECKED, captured["ratings"])
+
+
 def test_a_suspension_carries_the_period_its_register_prints_and_nothing_else_does(built):
     # An ended suspension must not read as open-ended: where the register prints a period, the
     # record carries it as printed (start, end, and for the ACT a length in place of an end).
