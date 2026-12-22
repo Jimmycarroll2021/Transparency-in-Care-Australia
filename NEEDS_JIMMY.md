@@ -17,6 +17,8 @@ One list, highest risk first. Nothing here blocks other work. Max 7 items.
    63 just before step (b) and say so with "history pushed": the script pushes the rewritten
    `act-register-1222` branch with the rest, and the agent then opens the pull request again
    from that branch, as a new one if GitHub will not reopen the old one after the rewrite.
+   Before you say "ready to push", ask the agent for the one open question about the rewritten
+   copy (2026-12-22); it is kept in a private note beside the script, not in this public file.
    Safe meanwhile: all other work.
 2. **Save the Commonwealth register by hand (5 min).** Why: the site shows the copy of
    2026-10-29, the oldest register on it. The department's site refuses every automated reader
