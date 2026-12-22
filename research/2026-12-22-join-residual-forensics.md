@@ -85,9 +85,9 @@ registers print is accounted for below.
   contraventions, a compliance notice of 2 June 2026, outcome) as the outcome of the first. The
   action was missing from every table, and the note on the first entry carried the second entry's
   address and provider. Fixed: a section that prints the address or provider label twice is read
-  as two entries, but only when a service number is printed before the second and the second has
-  a provider label and an action of its own (a row with no provider of its own would escape the
-  rule that withholds a person's name and street). The second takes its number only; its name runs on from other text and is not
+  as two entries, but only when the first has an action, a service number is printed before the
+  second, and the second has a provider and an action of its own (a row with no provider of its
+  own would escape the rule that withholds a person's name and street). The second takes its number only; its name runs on from other text and is not
   taken. It joins SE-00010164 by number, and the provider and postcode printed agree.
 - **Provider label printed without a colon.** The entry for SE-00010405 prints "Approved Provider"
   with no colon before the name and PR-40015618. The parser read that line as part of the address,
