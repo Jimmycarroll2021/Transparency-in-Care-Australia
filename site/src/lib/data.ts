@@ -121,8 +121,8 @@ export const RATING_COLOUR: Record<number, string> = {
   4: "#84b9f3",
   3: "#338ced",
   2: "#2370cd",
-  1: "#1757ac",
-  0: "#5d5b56",
+  1: "#1a5eb8",
+  0: "#63615c",
 };
 
 export const ACTION_LABEL: Record<string, string> = {

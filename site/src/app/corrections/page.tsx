@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
 import { Doc, Out, Section } from "../doc";
-import { CORRECTIONS_EMAIL } from "../../lib/config";
+import { CORRECTIONS_EMAIL, shareCard } from "../../lib/config";
 import { CORRECTIONS_LOG, CORRECTIONS_SINCE } from "../../lib/corrections";
 import { fmtDate } from "../../lib/data";
 import { meta } from "../../lib/build-data";
 
+const title = "Corrections | Transparency in Care Australia";
+const description = "How to report a wrong record, when to expect an answer, and every correction made to this site.";
+
 export const metadata: Metadata = {
-  title: "Corrections | Transparency in Care Australia",
-  description: "How to report a wrong record, when to expect an answer, and every correction made to this site.",
+  title,
+  description,
   alternates: { canonical: "/corrections" },
+  ...shareCard(title, description, "/corrections"),
 };
 
 export default function Corrections() {
