@@ -2,6 +2,63 @@
 
 Newest first. One entry per decision: what, why, and what it rests on.
 
+## 2026-12-22: "Last checked" on the ratings, the About and Privacy pages, and a rollback rehearsal (owner approved)
+
+Owner instructions of 2026-12-22: "last checked yes", "about page yes", the rollback rehearsal and
+the email figures.
+- **Last checked.** The site and the method page now give two dates for the National Registers:
+  when they were last checked, and when the copy shown was saved (the last time a check found a
+  new version). The date lives in `data/national-registers-checked.txt`. Only the daily job writes
+  it, with the UTC date taken before the download, and only when the collector accepted both
+  files; a failed or refused download never moves it. `scrapers/build_site_data.py` copies it to
+  `captured.ratings_checked` in `meta.json` and never reads the clock, so a weekly or local
+  rebuild carries the date forward and cannot move it. With no file the field is null and the
+  site shows the saved date alone, as before. The first value, 2026-12-22, rests on the scheduled
+  run of that day (01:21 UTC), whose log shows both files unchanged against the copies of
+  2026-12-16.
+- **The change to the daily job.** On a day with no new version the job used to commit nothing.
+  It now puts the new date in `meta.json`, runs the same site gate as a rebuild (type check,
+  build, browser check, all tests) and commits the two files, so `main` gets one small commit and
+  the site one publish on every quiet day. Such a run takes about 7 minutes by the step times of
+  an earlier run (an estimate; about 40 seconds before). If the gate fails nothing is published
+  and the failure issue opens. The weekly job, the collector and the push script are unchanged.
+  The rule that marks a state register as not refreshed still measures against the saved date,
+  not the checked date; changing that is a separate call.
+- **About and Privacy.** `/about` and `/privacy` are new, in the frame of the method page, linked
+  from every page. Each statement rests on the README, the method and corrections pages, the
+  corrections runbook or a check of the live site. Three things the owner asked to be stated are
+  written as they are rather than as asked. (1) "No analytics" is not true of the live site:
+  Cloudflare adds its Web Analytics script to every live page at the edge (seen in a browser on
+  2026-12-22 on `/`, `/method` and `/corrections`: a script from `static.cloudflareinsights.com`
+  and a report to `/cdn-cgi/rum`; no cookie and nothing in browser storage). It is not in the
+  repo or the build, so only the Cloudflare dashboard can turn it off; the page says it is there.
+  (2) "No personal data" is not true of email: writing to the corrections address gives the
+  project the sender's address and message, and the page says so. (3) The corrections page says
+  "We aim to answer within 48 hours", and both pages use those words. A browser test now fails if
+  the built site asks any other host for anything.
+- **Rollback rehearsal.** Option 1 of the corrections runbook was rehearsed on a Cloudflare
+  preview, up to and not including the merge, by reverting the ACT release
+  (`research/2026-12-22-rollback-rehearsal.md`): 12 minutes 22 seconds from starting the revert
+  to all checks green, the preview's five data files byte-identical to the commit before the
+  release, production untouched. The revert conflicted in `BOARD.md` and this file, so the
+  runbook now gives the command-line route beside the button. Option 2 (the Cloudflare dashboard
+  rollback), the merge itself and a rollback after a scheduled job has committed on top were not
+  rehearsed.
+- **Email figures.** The eight outreach drafts in Gmail that print a figure or a register list
+  now match the build (2,458 actions on 1,530 of 17,901 mapped services, eight registers, the
+  Northern Territory the only gap); the three access requests print none. Changed in place, no
+  recipient added, nothing sent. The journalist brief had one wrong sentence about the ACT
+  entries not listed on a service, corrected here.
+- **Still the owner's.** Whether to turn Cloudflare Web Analytics off (the privacy page then
+  changes); whether the privacy page should also say that the saved register copies in the public
+  repository can contain names as printed (the README says so; the page speaks of the site only);
+  option 2 of the rollback; sending the emails; the history push.
+- **Reverse it** by reverting the merge commit of this change: the two pages, their links and the
+  check date go, and the daily job commits nothing on a quiet day again. After a daily run has
+  committed a new date the revert conflicts in `meta.json`; take the reverted workflow and
+  builder, delete `data/national-registers-checked.txt` and run
+  `python3 scrapers/build_site_data.py`.
+
 ## 2026-12-22: The ACT register is published (owner approved)
 
 Owner instruction of 2026-12-22 ("publish ACT"), which also settled the two points item 7(d) of
@@ -41,9 +98,12 @@ the owner list had left open: how a suspension's period is shown, and the credit
   own entry page where no name on it is withheld (every ACT row links to the register page).
 - **Reverse it** by reverting the merge commit of the release. That restores the tables and the
   site data of before, takes the collector out of the weekly job and the rebuild, and also takes
-  away the suspension periods now shown for New South Wales. It holds as written until either
-  scheduled job next rebuilds the data (the daily job rebuilds when the National Registers
-  change; the weekly job runs Mondays 20:41 UTC): after that the revert
+  away the suspension periods now shown for New South Wales. The rehearsal of 2026-12-22 (`research/2026-12-22-rollback-rehearsal.md`) showed the
+  revert already conflicts in `BOARD.md` and this file, because the board follow-up edited the
+  same lines; no code, data or site file conflicted, and with those two files settled the tree
+  equalled the commit before the release. Once either
+  scheduled job has rebuilt the data (the daily job rebuilds when the National Registers
+  change; the weekly job runs Mondays 20:41 UTC) the revert also
   conflicts in the data files and must be finished by hand: take the ACT table out and rebuild
   (the join publishes any `*-enforcement-actions.csv` it finds). The restored gate test of #63
   fails while the table or any ACT capture is in the tree, so the checks block a half-done

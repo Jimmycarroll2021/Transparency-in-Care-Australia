@@ -64,7 +64,8 @@ Scheduled jobs. Both commit to `main`, so both publish:
   `BOARD.md` says whether it is on.
 - `.github/workflows/snapshot-acecqa.yml`, daily: snapshots the National Registers. When they
   changed, it rebuilds the join and site data (ratings at most a day old). On a day with no change
-  it commits nothing. A download with under 95% of the rows of the last snapshot is refused and
+  it commits only the date the registers were last checked (`data/national-registers-checked.txt`
+  and `meta.json`), after the same site gate. A download with under 95% of the rows of the last snapshot is refused and
   nothing is rebuilt; `--accept-shrink` overrides it, only after checking the live register.
 - `.github/workflows/refresh-site.yml`, weekly: re-reads the state registers, then rebuilds.
 - Each job keeps one open issue while it is failing: later failures are comments, the next good
