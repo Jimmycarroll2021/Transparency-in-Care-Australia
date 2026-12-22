@@ -171,7 +171,13 @@ def test_the_act_licence_credit_is_given_in_the_owners_words(name):
 
 
 @pytest.mark.parametrize(
-    "name", ["site/public/llms.txt", "docs/media-brief.md", "site/src/app/share-card.svg"]
+    "name",
+    [
+        "site/public/llms.txt",
+        "docs/media-brief.md",
+        "site/src/app/share-card.svg",
+        "site/src/app/about/page.tsx",
+    ],
 )
 def test_the_written_summaries_say_no_action_is_not_evidence(name):
     assert "is not evidence" in (ROOT / name).read_text(encoding="utf-8")
