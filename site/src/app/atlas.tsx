@@ -10,7 +10,6 @@ import {
   loadAtlas,
   loadSuburbs,
   registerStale,
-  suspensionPeriod,
   type Atlas as AtlasData,
   type Service,
   type State,
@@ -928,7 +927,7 @@ export function Atlas() {
             </p>
             {!focus && (
               <p className="mt-2 text-[11px] leading-snug text-mist/80">
-                Enforcement actions for the Northern Territory are not collected yet. Services there show their ratings and
+                Enforcement registers for the Australian Capital Territory and the Northern Territory are not collected yet. Services there show their ratings and
                 any Australian Government action only.
               </p>
             )}
@@ -1128,7 +1127,6 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
                 {JURISDICTION_LABEL[a[2]] ?? a[2]} · {a[3] ? "matched by approval number" : "matched by name only"} · captured{" "}
                 {fmtDate(data.meta.captured.registers[a[2]] ?? null)}
               </p>
-              {a[1] === "approval_suspended" && <p className="mt-1 text-[11px] text-chalk">{suspensionPeriod(a[5])}</p>}
               {s.tr && a[0] && a[0] < s.tr && (
                 <p className="mt-1 text-[11px] text-chalk">
                   Dated before this service&apos;s approval was last transferred, on {fmtDate(s.tr)}, so it may have been issued to an earlier provider, not the one shown below.
@@ -1267,7 +1265,7 @@ function About({ data, winText, onClose }: { data: AtlasData; winText: string; o
         the <a href="/method#accounting" className="text-ember underline underline-offset-2 hover:no-underline">method page</a> accounts for the rest.
       </p>
       <p className="mt-3">
-        Enforcement actions are those published by seven state and territory regulatory authorities and the Australian Government Department of Education. Counts and
+        Enforcement actions are those published by six state regulatory authorities and the Australian Government Department of Education. Counts and
         flags use the issue date (for the Australian Government register, the date of effect): an action counts when it was issued {winText}. Older actions still on a register are listed in a service&apos;s detail but not
         counted.
         Each is matched to a service by its service approval number where the register prints one, otherwise by name, and name matches are shown separately.
@@ -1293,7 +1291,7 @@ function About({ data, winText, onClose }: { data: AtlasData; winText: string; o
         regulator&apos;s own record before relying on an entry from such a register.
       </p>
       <p className="mt-2 text-mist">
-        Enforcement actions for the Northern Territory are not collected yet. Services there show their ratings and
+        Enforcement registers for the Australian Capital Territory and the Northern Territory are not collected yet. Services there show their ratings and
         any Australian Government action only.
       </p>
       {(data.meta.actions_withheld ?? 0) > 0 && (
@@ -1305,9 +1303,7 @@ function About({ data, winText, onClose }: { data: AtlasData; winText: string; o
       <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">Attribution</h3>
       <ul className="mt-2 list-disc space-y-1 pl-5 text-mist">
         {data.meta.attribution.map((a) => (
-          <li key={a} className="[overflow-wrap:anywhere]">
-            {a}
-          </li>
+          <li key={a}>{a}</li>
         ))}
       </ul>
       <h3 id="corrections" className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">

@@ -3,7 +3,6 @@
 import json
 from pathlib import Path
 
-from scrapers import parse_act_enforcement as act
 from scrapers import parse_nsw_enforcement as nsw
 from scrapers import parse_qld_enforcement as qld
 from scrapers import parse_sa_enforcement as sa
@@ -21,7 +20,6 @@ def test_structured_fact_columns_are_written_and_declared():
         qld: ("penalty_amount_aud",),
         nsw: ("start_date", "end_date"),
         sa: ("end_date",),
-        act: ("start_date", "suspension_length"),
     }
     for module, columns in expected.items():
         for column in columns:

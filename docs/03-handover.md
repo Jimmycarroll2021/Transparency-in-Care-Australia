@@ -44,8 +44,7 @@ are still hypotheses.
 | VIC | 132 | 100% | Monthly pages, 2026 only. The 2020 to 2025 archive is blocked by robots.txt. |
 | QLD | 69 | 47.8% | No keys and no locations printed. Name match only. |
 | TAS | 1 | 100% | |
-| ACT | 37 | 100% | CECA register, first copied 2026-12-22 (index and one page per action). Every entry prints both keys. |
-| NT | 0 | | Not collected: the NT regulator points readers to StartingBlocks (`research/2026-12-22-register-nt-qecnt.md`). |
+| NT, ACT | 0 | | NT publishes none; the ACT has no register. Both verified. |
 
 Rows whose printed key is missing from today's ACECQA export (mostly ceased approvals) join to
 stub records in `data/processed/spine-unlisted.csv`, which are kept out of the live denominators.

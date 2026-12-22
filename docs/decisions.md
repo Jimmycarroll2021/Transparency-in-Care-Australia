@@ -2,54 +2,6 @@
 
 Newest first. One entry per decision: what, why, and what it rests on.
 
-## 2026-12-22: The ACT register is published (owner approved)
-
-Owner instruction of 2026-12-22 ("publish ACT"), which also settled the two points item 7(d) of
-the owner list had left open: how a suspension's period is shown, and the credit wording.
-- **What is published.** The first capture of the ACT regulator's Enforcement Actions register:
-  the index and the 37 entry pages it lists, read on 2026-12-22 with 20 seconds between requests,
-  as the site's robots.txt asks. The table parsed from it is committed, the weekly job reads the
-  register again every week, and the offline rebuild parses it. The saved pages are committed as
-  answered, with every name the regulator printed, as the other registers' saved pages are; the
-  owner list said so before the word was given.
-- **Matching.** No match rule changed. Every entry prints a service and a provider approval
-  number, and all 37 rows join by number, none by name: 25 to a service on the National Registers
-  (each in the ACT, each under the provider number its entry prints), 10 to a provider only,
-  because the service number is not on the current registers, and 2 to a service the registers no
-  longer list. For those 10 the provider's legal name on the registers is the name the entry
-  prints (once with "(Administrators Appointed)" added on the registers). The shared name rules
-  withhold 10 provider names and 13 service names; each such row still joins by its numbers.
-- **On the site.** 26 ACT actions on 22 mapped services, 1 on a service that is not drawn, 2
-  counted against providers with a service on the map and 8 against providers with none.
-- **Suspensions.** Each of the four suspension entries states its period in its details as a
-  length and a start ("suspended for three months commencing 3 September 2026") and prints no end
-  date. The parser keeps the length and the start as printed (`suspension_length`, `start_date`),
-  and only where the details print one such sentence whose date reads as a date. No end date is
-  worked out: the register prints none, and does not say whether a period counts its first day.
-  A suspension on a service record now shows the period its register prints, or says that no end
-  date was read and that it may have ended. That applies to every register: six New South Wales
-  suspensions now show the start and end dates that register prints, which were already in the
-  table and not shown. All four ACT suspensions name services that are not on the current
-  National Registers and providers with no service on the map, so none of them is on a service
-  record today; they are in the committed table and in the method page's accounting.
-- **Credit.** The ACT publishes under CC BY 4.0. The owner's wording, shown beside the ACT
-  register on the method page, in the About panel's attribution list, in `llms.txt` and in the
-  README: "ACT entries: © Australian Capital Territory, used under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). This site sorts each entry into its own categories and withholds some text."
-- **Still the owner's, nothing done:** whether to tell CECA that its register is shown here
-  (contact); the name rules that withhold some ACT organisations; whether to carry the rest of
-  the "Details" text and the register's summary count table; whether a row should link to its
-  own entry page where no name on it is withheld (every ACT row links to the register page).
-- **Reverse it** by reverting the merge commit of the release. That restores the tables and the
-  site data of before, takes the collector out of the weekly job and the rebuild, and also takes
-  away the suspension periods now shown for New South Wales. It holds as written until either
-  scheduled job next rebuilds the data (the daily job rebuilds when the National Registers
-  change; the weekly job runs Mondays 20:41 UTC): after that the revert
-  conflicts in the data files and must be finished by hand: take the ACT table out and rebuild
-  (the join publishes any `*-enforcement-actions.csv` it finds). The restored gate test of #63
-  fails while the table or any ACT capture is in the tree, so the checks block a half-done
-  revert; whether later captures leave the tree is the owner's call, since saved pages are
-  otherwise never deleted. The saved pages stay in the repository's history. The reader's crawl-delay change of #63 is not undone.
-
 ## 2026-12-22: Owner decisions on the held items
 
 Owner instruction of 2026-12-22, in session. The owner said "last checked yes" (show when the

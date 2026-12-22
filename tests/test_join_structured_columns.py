@@ -4,7 +4,6 @@ import csv
 from pathlib import Path
 
 from scrapers import join_enforcement as je
-from scrapers import parse_act_enforcement as act
 from scrapers import parse_cth_ccs_enforcement as cth
 from scrapers import parse_nsw_enforcement as nsw
 from scrapers import parse_qld_enforcement as qld
@@ -19,7 +18,6 @@ PROSE = {"action_type_raw", "reason", "address", "notes", "linked_documents", "d
 # Name columns the join may null on its own (a person paired with a role); compared separately.
 JOIN_MAY_NULL = {"provider_name", "service_name"}
 PARSERS = {
-    "act": act.FIELDNAMES,
     "cth-ccs": cth.FIELDNAMES,
     "nsw": nsw.FIELDNAMES,
     "qld": qld.FIELDNAMES,

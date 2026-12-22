@@ -13,7 +13,6 @@ import gzip
 import hashlib
 import json
 import logging
-import re
 from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -923,105 +922,18 @@ def test_a_capture_with_no_recorded_capture_time_is_never_parsed(env):
     assert not env.processed.exists()
 
 
-# ---- a suspension's period ---------------------------------------------------------------------
-
-DETAILS = "Details of Enforcement Action Taken (summarised)"
-SUSPENSION = "Notice of suspension issued"
-THREE_MONTHS = "The service approval was suspended for three months commencing 3 September 2098."
+# ---- the owner's gate -------------------------------------------------------------------------
 
 
-def suspended(details: str, **fields) -> dict:
-    return one_row(**{"Type of Enforcement": SUSPENSION, DETAILS: details, **fields})
-
-
-@pytest.mark.parametrize(
-    ("details", "length", "start"),
-    [
-        (THREE_MONTHS, "three months", "2098-09-03"),
-        (
-            "The Provider Approval was involuntarily suspended for six months commencing "
-            "22 September 2098.",
-            "six months",
-            "2098-09-22",
-        ),
-        (
-            "The service approval was involuntarily suspended for 32 days commencing 16 July 2098.",
-            "32 days",
-            "2098-07-16",
-        ),
-        (
-            "The provider must act.</p><ul><li>The service approval was suspended for 1 year "
-            "commencing 1 January 2098.</li><li>Families were told.</li></ul><p>",
-            "1 year",
-            "2098-01-01",
-        ),
-        (THREE_MONTHS + " " + THREE_MONTHS, "three months", "2098-09-03"),  # printed twice
-    ],
-)
-def test_a_suspension_keeps_the_length_and_start_the_register_prints(details, length, start):
-    row = suspended(details)
-    assert row["action_type"] == "approval_suspended"
-    assert (row["suspension_length"], row["start_date"]) == (length, start)
-    assert row["date_issued"] == "2098-09-21"  # the date of the notice stays its own
-
-
-@pytest.mark.parametrize(
-    "details",
-    [
-        "The service approval was suspended.",
-        "The service approval was suspended for three months.",
-        "The service approval was suspended for some time commencing 3 September 2098.",
-        "The service approval was suspended for three months commencing September 2098.",
-        "The service approval was suspended for three months commencing 31 February 2098.",
-        "The service approval was suspended for three months commencing 3 Sept 2098.",
-        # Two different periods: the entry is not read as either.
-        THREE_MONTHS + " The provider approval was suspended for six months commencing "
-        "4 October 2098.",
-    ],
-)
-def test_a_suspension_period_not_printed_whole_and_once_is_not_guessed(details):
-    row = suspended(details)
-    assert row["action_type"] == "approval_suspended"
-    assert row["suspension_length"] is None and row["start_date"] is None
-
-
-def test_only_a_suspension_carries_a_period_and_no_end_date_is_worked_out():
-    row = one_row(**{DETAILS: THREE_MONTHS})  # a compliance notice whose details mention one
-    assert row["action_type"] == "compliance_notice"
-    assert row["suspension_length"] is None and row["start_date"] is None
-    assert "end_date" not in act.FIELDNAMES and "end_date" not in suspended(THREE_MONTHS)
-
-
-def test_a_withheld_provider_keeps_the_period_and_none_of_the_text_around_it():
-    row = suspended(
-        f"{THREE_MONTHS} {PERSON} was told on 5 September 2098.", **{"Provider Name": PERSON}
+def test_the_act_register_is_not_collected_or_published_until_the_owner_says_so():
+    """Publishing ACT findings is the owner's decision ('publish ACT'). Until then no scheduled
+    job runs this collector, the offline rebuild does not include it, and no ACT capture or table
+    is committed: the join reads every *-enforcement-actions.csv it finds, so a committed table
+    would be published by the next build. Whoever acts on the owner's go changes this test."""
+    workflows = "".join(
+        p.read_text(encoding="utf-8") for p in (ROOT / ".github" / "workflows").glob("*.y*ml")
     )
-    assert (row["suspension_length"], row["start_date"]) == ("three months", "2098-09-03")
-    assert row["provider_name"] is None
-    text = json.dumps(row, default=str).lower()
-    assert not any(word.lower() in text for word in PERSON.split())
-
-
-def test_the_period_is_written_to_the_table_and_fits_the_schema(env):
-    put(env.src, PLANTED, site(1, **{"Type of Enforcement": SUSPENSION, DETAILS: THREE_MONTHS}))
-    assert act.main(["--skip-fetch"]) == 0
-    (row,) = published(env)
-    assert (row["suspension_length"], row["start_date"]) == ("three months", "2098-09-03")
-    props = json.loads((ROOT / act.SCHEMA_PATH).read_text())["properties"]
-    assert re.fullmatch(props["suspension_length"]["pattern"], row["suspension_length"])
-    assert not re.fullmatch(props["suspension_length"]["pattern"], "three months and a day")
-
-
-# ---- the release -----------------------------------------------------------------------------
-
-
-def test_the_act_register_is_collected_every_week_and_rebuilt_offline():
-    """The owner said "publish ACT" on 2026-12-22 (docs/decisions.md). The weekly job runs this
-    collector, the offline rebuild parses its captures, and a capture and its table are
-    committed. Before that word a test here held the opposite."""
-    weekly = (ROOT / ".github" / "workflows" / "refresh-site.yml").read_text(encoding="utf-8")
-    assert "python3 scrapers/parse_act_enforcement.py" in weekly
-    assert "ACT=${{ steps.act.outcome }}" in weekly  # a week it is not refreshed is reported
-    assert act in reparse_offline.PARSERS
-    assert (ROOT / "data" / "processed" / f"{act.OUTPUT_NAME}.csv").exists()
-    assert any((ROOT / "data" / "raw" / act.SOURCE).glob("*.json.gz"))
+    assert "parse_act_enforcement" not in workflows
+    assert act not in reparse_offline.PARSERS
+    assert not (ROOT / "data" / "processed" / f"{act.OUTPUT_NAME}.csv").exists()
+    assert not (ROOT / "data" / "raw" / act.SOURCE).exists()

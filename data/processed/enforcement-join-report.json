@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T09:56:30.002707+00:00",
+  "generated_at": "2026-12-22T09:02:13.302288+00:00",
   "window": {
     "months": 24,
     "start": "2024-12-16",
@@ -7,7 +7,6 @@
     "end_basis": "snapshot_last_modified of the National Registers services snapshot"
   },
   "inputs": [
-    "data/processed/act-enforcement-actions.csv",
     "data/processed/cth-ccs-enforcement-actions.csv",
     "data/processed/nsw-enforcement-actions.csv",
     "data/processed/qld-enforcement-actions.csv",
@@ -20,7 +19,6 @@
     "data/processed/acecqa-services-latest.csv",
     "data/processed/acecqa-providers-latest.csv",
     "data/processed/provider-profile.csv",
-    "data/processed/act-enforcement-actions.csv",
     "data/processed/cth-ccs-enforcement-actions.csv",
     "data/processed/nsw-enforcement-actions.csv",
     "data/processed/qld-enforcement-actions.csv",
@@ -33,7 +31,6 @@
     "data/raw/acecqa-services/2026-12-16T0855Z.csv.gz.meta.json",
     "data/raw/acecqa-providers/2026-12-16T0855Z.csv.gz",
     "data/raw/acecqa-providers/2026-12-16T0855Z.csv.gz.meta.json",
-    "data/raw/act-enforcement/2026-12-22T0951Z.json.gz",
     "data/raw/cth-ccs-enforcement/2026-10-29T0749Z-current.html",
     "data/raw/cth-ccs-enforcement/2026-10-29T0749Z-past.html",
     "data/raw/nsw-enforcement/2026-12-18T0313Z-q2-cancellations-providers-2025-2026.pdf",
@@ -202,17 +199,16 @@
     "CTH": "CTH register: rolling 12 months plus past registers",
     "SA": "SA register: the current page and the pages for earlier years, from 2013",
     "TAS": "TAS register: published enforcement actions under National Law",
-    "ACT": "ACT register: updated quarterly, an entry is shown for two years from publication",
     "WA": "WA register: 2013 onward (live ECRU register, finalised actions)",
-    "others": "NT not yet collected"
+    "others": "SA, WA, TAS, NT, ACT not yet collected"
   },
   "overall": {
-    "rows_in": 3658,
-    "joined": 3323,
-    "joined_live_spine": 2754,
-    "joined_by_unlisted_key": 569,
-    "unlisted_service_keys": 110,
-    "unlisted_provider_keys": 415,
+    "rows_in": 3621,
+    "joined": 3286,
+    "joined_live_spine": 2719,
+    "joined_by_unlisted_key": 567,
+    "unlisted_service_keys": 109,
+    "unlisted_provider_keys": 414,
     "unmatched": 335,
     "unmatched_residual": {
       "no_key_and_name_withheld": 151,
@@ -221,56 +217,24 @@
       "abn_business_names_not_restorable": 0,
       "other": 7
     },
-    "match_rate": 0.9084,
-    "match_rate_live_spine_only": 0.7529,
+    "match_rate": 0.9075,
+    "match_rate_live_spine_only": 0.7509,
     "match_rate_note": "match_rate counts a row as joined when it joins to the live ACECQA spine or to an unlisted stub by printed key; match_rate_live_spine_only counts the live spine alone. The aim is that every row is joined by key, joined by unique name, or explicitly explained in unmatched_residual, not a 100 per cent match rate."
   },
   "unlisted_spine": {
     "output": "data/processed/spine-unlisted.csv",
     "spine_status": "not_in_current_register",
     "acecqa_export_date": "2026-12-15",
-    "service_keys": 110,
-    "provider_keys": 415,
-    "rows_joined": 569,
-    "services_with_action_last_24_months": 80,
-    "providers_with_action_last_24_months": 383,
+    "service_keys": 109,
+    "provider_keys": 414,
+    "rows_joined": 567,
+    "services_with_action_last_24_months": 79,
+    "providers_with_action_last_24_months": 382,
     "stubs_with_name_variants": 5,
-    "stubs_with_name_withheld": 158,
+    "stubs_with_name_withheld": 157,
     "note": "Stub entities are reported separately and are never added to the live denominators below."
   },
   "per_jurisdiction": {
-    "ACT": {
-      "rows_in": 37,
-      "joined_exact_key": 35,
-      "joined_exact_key_service": 25,
-      "joined_exact_key_provider": 10,
-      "joined_by_name": 0,
-      "joined_by_name_and_suburb": 0,
-      "joined_by_name_only": 0,
-      "joined_by_provider_name": 0,
-      "joined_by_provider_name_unpinned": 0,
-      "joined_by_provider_and_service_name": 0,
-      "joined_by_abn_entity": 0,
-      "joined_by_abn_entity_pinned": 0,
-      "joined_by_unlisted_key": 2,
-      "joined_by_unlisted_key_service": 2,
-      "joined_by_unlisted_key_provider": 0,
-      "unmatched": 0,
-      "unmatched_residual": {
-        "no_key_and_name_withheld": 0,
-        "no_key_no_name_match": 0,
-        "ambiguous_name": 0,
-        "abn_business_names_not_restorable": 0,
-        "other": 0
-      },
-      "unmatched_ambiguous_name": 0,
-      "unmatched_ambiguous_provider_name": 0,
-      "duplicate_rows_not_counted": 0,
-      "unmatched_reasons": {},
-      "unmatched_examples": [],
-      "match_rate": 1.0,
-      "match_rate_live_spine_only": 0.9459
-    },
     "CTH": {
       "rows_in": 236,
       "joined_exact_key": 0,
@@ -700,13 +664,13 @@
     }
   },
   "services_with_action_last_24_months": {
-    "count": 1328,
+    "count": 1307,
     "denominator_services": 18226,
     "note": "counts actions of any type that were joined to the service; only states whose registers are collected can contribute"
   },
   "providers_with_action_last_24_months": {
-    "count": 861,
-    "of_which_name_not_withheld": 727,
+    "count": 847,
+    "of_which_name_not_withheld": 717,
     "denominator_providers": 10032
   },
   "top_20_providers_by_actions_last_24_months": [
@@ -757,17 +721,17 @@
       "spine_status": "current",
       "legal_name": "Camp Australia Pty Limited",
       "entity_form": "company",
-      "actions_last_24_months": 54,
+      "actions_last_24_months": 53,
       "by_action_type_last_24_months": {
         "condition_imposed": 3,
-        "compliance_notice": 42,
+        "compliance_notice": 41,
         "emergency_action_notice": 3,
         "enforceable_undertaking": 4,
         "tribunal_proceedings": 2
       },
       "service_count": 389,
-      "actions_last_24_months_per_service": 0.1388,
-      "services_with_any_action_last_24_months": 37,
+      "actions_last_24_months_per_service": 0.1362,
+      "services_with_any_action_last_24_months": 36,
       "states_operated_in": "ACT|NSW|NT|QLD|SA|VIC|WA",
       "window": "2024-12-16 to 2026-12-15"
     },
@@ -790,25 +754,6 @@
       "window": "2024-12-16 to 2026-12-15"
     },
     {
-      "provider_approval_number": "PR-00001129",
-      "spine_status": "current",
-      "legal_name": "Goodstart Early Learning Ltd",
-      "entity_form": "company",
-      "actions_last_24_months": 40,
-      "by_action_type_last_24_months": {
-        "condition_imposed": 4,
-        "compliance_notice": 28,
-        "emergency_action_notice": 6,
-        "enforceable_undertaking": 1,
-        "tribunal_proceedings": 1
-      },
-      "service_count": 616,
-      "actions_last_24_months_per_service": 0.0649,
-      "services_with_any_action_last_24_months": 29,
-      "states_operated_in": "ACT|NSW|NT|QLD|SA|TAS|VIC|WA",
-      "window": "2024-12-16 to 2026-12-15"
-    },
-    {
       "provider_approval_number": "PR-40004402",
       "spine_status": "current",
       "legal_name": "OSHCLUB PTY LTD",
@@ -824,6 +769,25 @@
       "actions_last_24_months_per_service": 0.166,
       "services_with_any_action_last_24_months": 21,
       "states_operated_in": "ACT|NSW|QLD|SA|VIC|WA",
+      "window": "2024-12-16 to 2026-12-15"
+    },
+    {
+      "provider_approval_number": "PR-00001129",
+      "spine_status": "current",
+      "legal_name": "Goodstart Early Learning Ltd",
+      "entity_form": "company",
+      "actions_last_24_months": 38,
+      "by_action_type_last_24_months": {
+        "condition_imposed": 4,
+        "compliance_notice": 27,
+        "emergency_action_notice": 5,
+        "enforceable_undertaking": 1,
+        "tribunal_proceedings": 1
+      },
+      "service_count": 616,
+      "actions_last_24_months_per_service": 0.0617,
+      "services_with_any_action_last_24_months": 27,
+      "states_operated_in": "ACT|NSW|NT|QLD|SA|TAS|VIC|WA",
       "window": "2024-12-16 to 2026-12-15"
     },
     {
@@ -1002,24 +966,6 @@
       "window": "2024-12-16 to 2026-12-15"
     },
     {
-      "provider_approval_number": "PR-00000823",
-      "spine_status": "current",
-      "legal_name": "Guardian Community Early Learning Centres Pty Ltd",
-      "entity_form": "company",
-      "actions_last_24_months": 15,
-      "by_action_type_last_24_months": {
-        "condition_imposed": 1,
-        "compliance_notice": 10,
-        "emergency_action_notice": 3,
-        "other": 1
-      },
-      "service_count": 153,
-      "actions_last_24_months_per_service": 0.098,
-      "services_with_any_action_last_24_months": 11,
-      "states_operated_in": "ACT|NSW|QLD|SA|VIC",
-      "window": "2024-12-16 to 2026-12-15"
-    },
-    {
       "provider_approval_number": "PR-40003939",
       "spine_status": "current",
       "legal_name": "MMZ Holdings PTY LTD",
@@ -1034,6 +980,23 @@
       "actions_last_24_months_per_service": 0.7,
       "services_with_any_action_last_24_months": 6,
       "states_operated_in": "NSW",
+      "window": "2024-12-16 to 2026-12-15"
+    },
+    {
+      "provider_approval_number": "PR-00000823",
+      "spine_status": "current",
+      "legal_name": "Guardian Community Early Learning Centres Pty Ltd",
+      "entity_form": "company",
+      "actions_last_24_months": 14,
+      "by_action_type_last_24_months": {
+        "compliance_notice": 10,
+        "emergency_action_notice": 3,
+        "other": 1
+      },
+      "service_count": 153,
+      "actions_last_24_months_per_service": 0.0915,
+      "services_with_any_action_last_24_months": 10,
+      "states_operated_in": "ACT|NSW|QLD|SA|VIC",
       "window": "2024-12-16 to 2026-12-15"
     },
     {
@@ -1385,20 +1348,22 @@
       "window": "2024-12-16 to 2026-12-15"
     },
     {
-      "provider_approval_number": "PR-40004076",
+      "provider_approval_number": "PR-00007629",
       "spine_status": "current",
-      "legal_name": "FEL Child Care Centres 4 Pty Ltd",
-      "entity_form": "company",
-      "actions_last_24_months": 10,
+      "legal_name": "The Young Mens Christian Association of Western Australia Incorporated",
+      "entity_form": "incorporated_association",
+      "actions_last_24_months": 16,
       "by_action_type_last_24_months": {
-        "condition_imposed": 2,
-        "compliance_notice": 7,
-        "emergency_action_notice": 1
+        "condition_imposed": 1,
+        "approval_suspended": 1,
+        "compliance_notice": 12,
+        "emergency_action_notice": 1,
+        "tribunal_proceedings": 1
       },
-      "service_count": 18,
-      "actions_last_24_months_per_service": 0.5556,
-      "services_with_any_action_last_24_months": 6,
-      "states_operated_in": "ACT|NSW|WA",
+      "service_count": 30,
+      "actions_last_24_months_per_service": 0.5333,
+      "services_with_any_action_last_24_months": 5,
+      "states_operated_in": "WA",
       "window": "2024-12-16 to 2026-12-15"
     }
   ],
@@ -1419,7 +1384,7 @@
     "data/processed/enforcement-by-service.csv",
     "data/processed/enforcement-by-provider.csv"
   ],
-  "joined_before_unlisted_stage": 2754,
+  "joined_before_unlisted_stage": 2719,
   "unrestored_withheld_service_names": 0,
   "abn_entity_rows_not_matched_business_names_not_restorable": 0
 }

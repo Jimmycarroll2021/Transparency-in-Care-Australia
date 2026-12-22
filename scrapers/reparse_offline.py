@@ -46,7 +46,6 @@ from scrapers import (
     join_enforcement,  # noqa: E402
 )
 from scrapers import build_provider_groups as groups  # noqa: E402
-from scrapers import parse_act_enforcement as act  # noqa: E402
 from scrapers import parse_cth_ccs_enforcement as cth  # noqa: E402
 from scrapers import parse_nsw_enforcement as nsw  # noqa: E402
 from scrapers import parse_qld_enforcement as qld  # noqa: E402
@@ -58,7 +57,7 @@ from scrapers import profile_providers as profile  # noqa: E402
 from scrapers.common import PROCESSED_DIR, PROJECT_ROOT, log  # noqa: E402
 from scrapers.profile_providers import PersonNames, acecqa_person_names  # noqa: E402
 
-PARSERS = [qld, vecra, sa, tas, act, cth, wa, nsw]
+PARSERS = [qld, vecra, sa, tas, cth, wa, nsw]
 # PR #12: builders run last, after the join and inside the same backup and marker, so that the
 # name rule on provider-profile.csv trading names uses the run-wide names and every name withheld
 # by an earlier output in this run (a name withheld once is withheld everywhere).

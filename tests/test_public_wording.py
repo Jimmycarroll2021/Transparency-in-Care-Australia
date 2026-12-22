@@ -140,34 +140,7 @@ def test_the_register_counts_written_as_words_match_the_register_list():
     atlas = (ROOT / "site" / "src" / "app" / "atlas.tsx").read_text(encoding="utf-8")
     assert f"Actions come from {words[len(codes)]} enforcement registers" in method
     states = [c for c in codes if c != "CTH"]
-    assert f"published by {words[len(states)]} state and territory regulatory authorities" in atlas
-
-
-ACT_CREDIT = (
-    "ACT entries: \u00a9 Australian Capital Territory, used under CC BY 4.0 "
-    "(https://creativecommons.org/licenses/by/4.0/). This site sorts each entry into its own "
-    "categories and withholds some text."
-)
-
-
-@pytest.mark.parametrize(
-    "name",
-    [
-        "site/src/lib/registers.ts",  # the method page, beside the ACT register
-        "site/public/data/meta.json",  # the About panel's attribution list
-        "site/public/llms.txt",
-        "README.md",
-        "docs/ops/AGENT-RUNBOOK.md",
-    ],
-)
-def test_the_act_licence_credit_is_given_in_the_owners_words(name):
-    # The ACT register is CC BY 4.0: the credit, the licence and the statement of what was
-    # changed go wherever ACT entries are shown or described (owner approved 2026-12-22).
-    text = (ROOT / name).read_text(encoding="utf-8")
-    if name.endswith(".json"):
-        assert ACT_CREDIT in json.loads(text)["attribution"]
-    else:
-        assert ACT_CREDIT in " ".join(text.split())
+    assert f"published by {words[len(states)]} state regulatory authorities" in atlas
 
 
 @pytest.mark.parametrize(

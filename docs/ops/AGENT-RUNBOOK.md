@@ -43,7 +43,6 @@ join (`scrapers/join_enforcement.py`). Phase 2 gate: GAP-001, 002, 003, 005 and 
 - Owner decision 2026-12-08: South Australian enforcement data and name-only matches stay in the
   site. Name-only matches are always shown as such, never as confirmed.
 NSW and VECRA data are CC BY 4.0; SA ESB is all rights reserved; WA is non-commercial only.
-ACT (CECA) content is CC BY 4.0 and needs its credit shown wherever ACT entries are: "ACT entries: © Australian Capital Territory, used under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). This site sorts each entry into its own categories and withholds some text."
 
 Decision 2026-10-30: the owner keeps the repository public, including the committed ACECQA
 snapshots. ACECQA was told and did not object in its reply.

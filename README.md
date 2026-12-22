@@ -22,7 +22,7 @@ regulatory authorities, not by ACECQA. ACECQA publishes them in the National Reg
 | Providers resolved to an ABN | 901 of the 1,210 with the largest footprint or any enforcement action |
 
 These collection figures describe the pipeline snapshot, not all regulator publications.
-The [ACT regulator's Enforcement Actions Register](https://www.act.gov.au/education-and-training/education-service-providers/regulating-early-childhood-education-and-care/enforcement-actions-register) has been collected since 22 December 2026 and is not in the figures above. [Quality Education and Care NT directs readers to Starting Blocks](https://education.nt.gov.au/committees-regulators-and-advisory-groups/quality-education-and-care-nt/enforcement-action-taken-by-regulatory-authority) for its published actions.
+The [ACT regulator publishes an Enforcement Actions Register](https://www.act.gov.au/education-and-training/education-service-providers/regulating-early-childhood-education-and-care/enforcement-actions-register). [Quality Education and Care NT directs readers to Starting Blocks](https://education.nt.gov.au/committees-regulators-and-advisory-groups/quality-education-and-care-nt/enforcement-action-taken-by-regulatory-authority) for its published actions.
 
 ## How data is collected
 
@@ -45,13 +45,11 @@ Every collector follows the same rules (`scrapers/common.py`):
 | Victoria (VECRA) | Monthly enforcement pages (HTML only; archived PDF and Word files are excluded by robots.txt and are not fetched) | On demand |
 | Queensland, Tasmania | One register page each | On demand |
 | South Australia (ESB) | Current and historical compliance action pages | On demand |
-| Australian Capital Territory (CECA) | The register page and the page it links for each action, 20 seconds apart as its robots.txt asks | Once a week |
 | Western Australia (ECRU) | The public enforcement search form, read with a browser engine because it has no static page, under the project's own User-Agent | On demand |
 | Commonwealth (Department of Education) | The enforcement register, saved by hand from a browser, because the site does not answer scripts | On demand |
 | ABN Lookup | The official ABN Lookup web services, with a registered key | On demand |
 
-Licences differ by source: NSW and Victorian content is CC BY 4.0, and so is the ACT's
-(ACT entries: © Australian Capital Territory, used under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). This site sorts each entry into its own categories and withholds some text.); National Registers data is used
+Licences differ by source: NSW and Victorian content is CC BY 4.0; National Registers data is used
 with ACECQA's written permission for the agreed non-commercial purpose; South Australian and
 Western Australian content is used for non-commercial research under their terms. See
 `research/` for each source's audit.
