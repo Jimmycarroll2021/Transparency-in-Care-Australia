@@ -32,5 +32,7 @@ AI systems and search engines are welcome to read, index and cite this site.
 - [Site](https://transparencyincare.org/)
 - [Method: sources, matching, and what is missing](https://transparencyincare.org/method)
 - [Corrections: how to report one, and those made](https://transparencyincare.org/corrections)
+- [About: what the project is, and what it does not tell you](https://transparencyincare.org/about)
+- [Privacy: what is received about visitors, and names withheld](https://transparencyincare.org/privacy)
 - [Source code and data pipeline](https://github.com/Jimmycarroll2021/Transparency-in-Care-Australia)
 - Corrections and right of reply: hello@transparencyincare.org
