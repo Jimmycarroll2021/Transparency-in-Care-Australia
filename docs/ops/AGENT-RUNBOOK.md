@@ -154,7 +154,7 @@ scrapers/             Collection scripts (Phase 2 onward)
 
 ## Commands
 
-- Save a licence or consent reply as evidence: `python3 scrapers/save_consent_evidence.py --source S --input FILE --sender-role "ROLE"` (full copy to gitignored `data/evidence/private/`, committed JSON record with its sha256 and the body verbatim)
+- Save a licence or consent reply as evidence: `python3 scrapers/save_consent_evidence.py --source S --kind consent --input FILE --sender-role "ROLE"` (full copy to gitignored `data/evidence/private/`, committed JSON record with its sha256 and the body verbatim)
 - Validate the gap ledger: `python3 .claude/hooks/validate_ledger.py data/gap-ledger.json`
 - Test the hooks: `bash .claude/hooks/test_hooks.sh` (covers `protect_raw.py`, `post_edit.py` and `hard-stops.sh`)
 - Snapshot ACECQA registers: `python3 scrapers/snapshot_acecqa_registers.py` (`--no-fetch` rebuilds the tables from the newest snapshot; a download with under 95% of the last snapshot's rows exits 2 and writes nothing unless `--accept-shrink` is given)

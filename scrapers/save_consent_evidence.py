@@ -5,16 +5,19 @@ contact addresses and confidentiality notices that do not belong in a public rep
 committed record holds the sha256 of that full copy, the message metadata, and the body
 paragraphs verbatim, without the salutation, sign-off, signature or footer.
 
-A correction (--source correction-...) comes from a person writing about a record, so its
-committed record carries the date, the role and the sha256 only: no sender, subject or wording.
+A correction (--kind correction) comes from a person writing about a record. Its committed
+record carries the date, the role and the sha256: no sender, subject, message id or wording, and
+not which record it was about, so its source is always "correction".
 
 Input is a plain-text file: header lines (From, To, Date, Subject, ...), a blank line, then the
 body. Lines in square brackets are annotations added at capture (for example a description of an
 embedded image) and are kept out of the verbatim paragraphs.
 
 Usage:
-  python3 scrapers/save_consent_evidence.py --source acecqa --input reply.txt \
+  python3 scrapers/save_consent_evidence.py --source acecqa --kind consent --input reply.txt \
       --sender-role "ACECQA Board and Company Secretary"
+  python3 scrapers/save_consent_evidence.py --source correction --kind correction \
+      --input email.txt --sender-role "approved provider"
 """
 
 from __future__ import annotations
@@ -73,8 +76,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--source", required=True, help="short source name, e.g. acecqa")
     ap.add_argument("--input", required=True, type=Path, help="plain-text copy of the reply")
     ap.add_argument("--sender-role", required=True, help="sender's role, not their name")
-    ap.add_argument("--kind", default="consent", help="record kind, default consent")
+    ap.add_argument(
+        "--kind",
+        required=True,
+        choices=("consent", "correction"),
+        help="consent: a permission reply, kept with its wording; correction: kept without it",
+    )
     args = ap.parse_args(argv)
+    if args.kind == "correction" and args.source != "correction":
+        ap.error("save a correction with --source correction: its record does not name the record")
 
     raw = args.input.read_bytes()
     text = raw.decode("utf-8")
@@ -107,8 +117,14 @@ def main(argv: list[str] | None = None) -> int:
         "capture_annotations": annotations,
     }
 
-    if args.source.startswith("correction-"):
-        for key in ("from", "subject", "body_paragraphs_verbatim", "capture_annotations"):
+    if args.kind == "correction":
+        for key in (
+            "from",
+            "subject",
+            "message_id",
+            "body_paragraphs_verbatim",
+            "capture_annotations",
+        ):
             del record[key]
         record["full_copy_note"] = (
             "Kept locally (gitignored). The committed record of a correction carries nothing "

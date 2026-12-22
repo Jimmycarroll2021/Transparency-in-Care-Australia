@@ -38,11 +38,14 @@ the email figures.
   the built site asks any other host for anything.
 - **What a correction email leaves in the repository.** The review of this change found that
   `scrapers/save_consent_evidence.py`, which the corrections runbook uses, would have committed
-  the sender's address, the subject and the wording of a correction email. No correction had been
-  saved. The committed record of a correction now carries the date, the sender's role and a
-  checksum only (test first, `tests/test_consent_evidence.py`), and the privacy page says exactly
-  that. A permission reply from a regulator is still recorded with its sender line and wording,
-  as the ACECQA record of 2026-12-08 is; whether the sender line should stay is the owner's.
+  the sender's address, the subject and the wording of a correction email, in a file named with
+  the approval number. No correction had been saved. The script now has to be told the kind of
+  record. For a correction the committed record carries the date, the sender's role and a
+  checksum: no sender, subject, message id or wording, and not which record it is about (test
+  first, `tests/test_consent_evidence.py`). The privacy page says that, and says that the fix
+  itself is public and can show which record was wrong. A permission reply from a regulator is
+  still recorded with its sender line and wording, as the ACECQA record of 2026-12-08 is;
+  whether the sender line should stay is the owner's.
 - **Rollback rehearsal.** Option 1 of the corrections runbook was rehearsed on a Cloudflare
   preview, up to and not including the merge, by reverting the ACT release
   (`research/2026-12-22-rollback-rehearsal.md`): 12 minutes 22 seconds from starting the revert
