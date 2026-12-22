@@ -1,6 +1,6 @@
 {
   "output": "data/processed/acecqa-providers-latest.csv",
-  "written_at": "2026-12-22T08:01:43.540542+00:00",
+  "written_at": "2026-12-22T09:38:58.426009+00:00",
   "rows": 10032,
   "schema": null,
   "raw_inputs": [

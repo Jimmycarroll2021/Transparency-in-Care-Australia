@@ -216,6 +216,7 @@ ACTION_COLUMNS = [
     "service_type",
     "start_date",
     "end_date",
+    "suspension_length",
     "date_charged",
     "date_of_sentence",
     "plea",
@@ -267,6 +268,7 @@ COVERAGE = {
     "CTH": "CTH register: rolling 12 months plus past registers",
     "SA": "SA register: the current page and the pages for earlier years, from 2013",
     "TAS": "TAS register: published enforcement actions under National Law",
+    "ACT": "ACT register: updated quarterly, an entry is shown for two years from publication",
     "WA": "WA register: 2013 onward (live ECRU register, finalised actions)",
 }
 NOT_COLLECTED = "{state} register: not yet collected"
@@ -1688,7 +1690,7 @@ def build_report(
         },
         "inputs": [p.relative_to(PROJECT_ROOT).as_posix() for p in action_files],
         "raw_inputs": [p.relative_to(PROJECT_ROOT).as_posix() for p in raw_inputs],
-        "coverage": {**COVERAGE, "others": "SA, WA, TAS, NT, ACT not yet collected"},
+        "coverage": {**COVERAGE, "others": "NT not yet collected"},
         "overall": {
             "rows_in": total,
             "joined": matched,
@@ -1899,7 +1901,7 @@ def main(argv: list[str] | None = None) -> None:
         "Counts are of published enforcement actions of every type; action_type columns stay separate "
         "and prosecutions are not breaches. Rows flagged 'duplicate row in source' are kept but not "
         "counted. Coverage: NSW from Jan 2025, VIC from Jan 2026, QLD from 2017 (no keys), CTH rolling "
-        f"12 months; SA, WA, TAS, NT, ACT not yet collected. {SAFETY_SENTENCE} "
+        f"12 months; NT not yet collected. {SAFETY_SENTENCE} "
         "Names of providers withheld as likely individuals stay null. "
         "ACECQA content is not openly licensed: internal use only." + unlisted_note_text
     )
