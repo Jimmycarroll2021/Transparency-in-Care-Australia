@@ -3,7 +3,7 @@ name: refresh-site
 # Weekly refresh of everything the live site shows, so transparencyincare.org never drifts far
 # from the registers. Cloudflare Pages republishes automatically when this commits to main.
 #
-# What it does: re-reads the state enforcement registers (only new files are kept), rebuilds the
+# What it does: re-reads the state and ACT enforcement registers (only new files are kept), rebuilds the
 # join against the latest daily ACECQA snapshot, rebuilds the site data, runs every test, and
 # commits only if all of that passes.
 #
@@ -117,6 +117,11 @@ jobs:
         continue-on-error: true
         timeout-minutes: 10
         run: python3 scrapers/parse_tas_enforcement.py
+      - name: ACT register
+        id: act
+        continue-on-error: true
+        timeout-minutes: 25 # about 13 minutes: the index and each entry page, 20 seconds apart (robots.txt)
+        run: python3 scrapers/parse_act_enforcement.py
 
       - name: Archive the register snapshots read this week
         run: |
@@ -185,6 +190,7 @@ jobs:
           OUTCOMES: >-
             NSW=${{ steps.nsw.outcome }} VIC=${{ steps.vic.outcome }} QLD=${{ steps.qld.outcome }}
             SA=${{ steps.sa.outcome }} WA=${{ steps.wa.outcome }} TAS=${{ steps.tas.outcome }}
+            ACT=${{ steps.act.outcome }}
         run: bash .github/scripts/register-health.sh
       - name: Report a run that failed or was cancelled
         if: failure() || cancelled()

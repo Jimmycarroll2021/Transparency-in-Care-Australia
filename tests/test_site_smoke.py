@@ -149,7 +149,7 @@ def test_a_service_with_one_action_shows_its_type_date_link_rating_and_caveat(
             and acts[0][4]
         ),
     )
-    issued, kind, register, _, url = data["actions"][row["se"]][0]
+    issued, kind, register, _, url = data["actions"][row["se"]][0][:5]
     page = browser.new_page(viewport=VIEWPORTS[view])
     try:
         detail = _open_service(page, site, row)
@@ -216,7 +216,8 @@ def test_about_shows_capture_dates_gaps_and_the_corrections_address(site, browse
         text = page.get_by_role("dialog").inner_text()
         assert "not evidence that a service is safe" in text
         assert CORRECTIONS in text
-        assert "Australian Capital Territory and the Northern Territory are not collected" in text
+        assert "Enforcement actions for the Northern Territory are not collected yet" in text
+        assert "ACT entries: \u00a9 Australian Capital Territory, used under CC BY 4.0" in text
         # One line per register; exactly the stale ones carry the marker.
         lines = [ln for ln in text.splitlines() if "enforcement register:" in ln]
         assert len(lines) == len(data["meta"]["captured"]["registers"])
@@ -289,8 +290,72 @@ def test_the_method_page_accounts_for_every_action_and_dates_every_register(
             assert f"Copy saved {_shown_date(page, meta['captured']['registers'][code])}" in card
             assert ("not refreshed since" in card) == (code in _stale(meta)), code
         assert "not evidence that a service is safe" in text
+        act = " ".join(page.locator('li[data-register="ACT"]').inner_text().split())
+        assert "\u00a9 Australian Capital Territory, used under CC BY 4.0" in act
+        assert "sorts each entry into its own categories and withholds some text" in act
         wide = page.evaluate("document.documentElement.scrollWidth - innerWidth")
         assert wide <= 0, "the page scrolls sideways"
+    finally:
+        page.close()
+
+
+NO_END_READ = "This site has read no end date for this suspension. It may have ended"
+
+
+def _suspended(data: dict, want) -> tuple[dict, list]:
+    """The first service on the map with a suspension that satisfies `want`, and that action."""
+    for row in data["rows"]:
+        if row["x"] is not None:
+            for a in data["actions"].get(row["se"], []):
+                if a[1] == "approval_suspended" and want(a):
+                    return row, a
+    pytest.fail("no suspension in the site data fits this check")
+
+
+@pytest.mark.parametrize("view", sorted(VIEWPORTS))
+def test_a_suspension_shows_the_period_its_register_prints_or_says_none_was_read(
+    site, browser, data, view
+):
+    # An ended suspension must not read as open-ended (owner, 2026-12-22).
+    page = browser.new_page(viewport=VIEWPORTS[view])
+    try:
+        row, a = _suspended(data, lambda a: len(a) > 5 and a[5][0] and a[5][1])
+        text = " ".join(_open_service(page, site, row).inner_text().split())
+        start, end = (_shown_date(page, day) for day in a[5][:2])
+        assert f"Period of suspension printed by the register: {start} to {end}." in text
+        if all(len(b) > 5 for b in data["actions"][row["se"]] if b[1] == "approval_suspended"):
+            assert NO_END_READ not in text
+        row, _ = _suspended(data, lambda a: len(a) == 5)
+        assert NO_END_READ in " ".join(_open_service(page, site, row).inner_text().split())
+    finally:
+        page.close()
+
+
+def test_a_suspension_with_a_printed_length_shows_the_length_and_start_and_no_end(
+    site, browser, data
+):
+    # The ACT register prints "suspended for three months commencing <date>" and no end date.
+    # No such action is on a mapped service in every build, so one is put in the page's data.
+    row = _pick(data, lambda r, acts: r["at"] == 1 and len(acts) == 1 and acts[0][0])
+    actions = json.loads(json.dumps(data["actions"]))
+    first = actions[row["se"]][0]
+    actions[row["se"]][0] = [
+        first[0],
+        "approval_suspended",
+        "ACT",
+        *first[3:5],
+        ["2098-09-03", None, "three months"],
+    ]
+    page = browser.new_page(viewport=VIEWPORTS["phone"])
+    try:
+        page.route("**/data/actions.json", lambda route: route.fulfill(json=actions))
+        text = " ".join(_open_service(page, site, row).inner_text().split())
+        said = f"Suspended for three months commencing {_shown_date(page, '2098-09-03')}"
+        assert (
+            f"{said}, as the register prints it. This site does not work out the end date." in text
+        )
+        assert "ACT regulatory authority" in text
+        assert NO_END_READ not in text and "Period of suspension printed" not in text
     finally:
         page.close()
 
@@ -346,7 +411,7 @@ def test_an_action_from_before_a_transfer_says_it_may_be_an_earlier_providers(si
         page.close()
 
 
-NOT_COLLECTED = {"ACT": "Australian Capital Territory", "NT": "Northern Territory"}
+NOT_COLLECTED = {"NT": "Northern Territory"}
 
 
 @pytest.mark.parametrize("view", sorted(VIEWPORTS))
@@ -365,7 +430,7 @@ def test_the_state_table_says_which_state_registers_are_not_collected(site, brow
         for code in sorted(missing):
             assert re.search(rf"\b{code}\b", text), code
         names = " and the ".join(NOT_COLLECTED[c] for c in sorted(missing))
-        assert f"Enforcement registers for the {names} are not collected yet" in text
+        assert f"Enforcement actions for the {names} are not collected yet" in text
         assert "not evidence of safety" in text
     finally:
         page.close()
