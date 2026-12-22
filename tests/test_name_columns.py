@@ -389,6 +389,7 @@ def join_dir(tmp_path, monkeypatch, ctx):
     monkeypatch.setattr(je, "PROVIDERS_CSV", d / "acecqa-providers-latest.csv")
     monkeypatch.setattr(je, "PROFILE_CSV", d / "provider-profile.csv")
     monkeypatch.setattr(je, "ABN_DETAILS_CSV", d / "abn-details.csv")
+    monkeypatch.setattr(je, "ABN_CHECKS_CSV", tmp_path / "data" / "abn-entity-checks.csv")
     monkeypatch.setattr(je, "REPORT_JSON", d / "enforcement-join-report.json")
     _csv(
         d / "acecqa-services-latest.csv",
@@ -646,6 +647,157 @@ def test_abn_stage_is_idempotent_across_runs(tmp_path):
     assert results[0] == results[1]
 
 
+# ---------------------------------------------------------------------------
+# Recorded full checks (data/abn-entity-checks.csv): the ABR cache is on one machine only
+# ---------------------------------------------------------------------------
+
+
+def _check(provider="PR-00000101", sha="0" * 64):
+    return {
+        ABN: {
+            "abn": ABN,
+            "response_sha256": sha,
+            "provider_approval_number": provider,
+            "checked_on": "2026-12-22",
+            "hold_reason": "",
+        }
+    }
+
+
+def test_a_recorded_check_stands_in_for_the_missing_cache(tmp_path):
+    details = _details()
+    assert je.restore_business_names(details, tmp_path / "missing", _check()) == 0
+    assert je.match_by_abn_entity(ABN, details, _abn_spine())[0] == "PR-00000101"
+
+
+def test_a_recorded_check_of_another_response_fails_closed(tmp_path):
+    details = _details()
+    assert je.restore_business_names(details, tmp_path / "missing", _check(sha="f" * 64)) == 1
+    pr, note = je.match_by_abn_entity(ABN, details, _abn_spine())
+    assert pr is None and note == je.ABN_NOT_RESTORABLE_NOTE
+    # a row with no response hash can never be tied to a recorded check
+    details = _details()
+    details[ABN]["response_sha256"] = ""
+    assert je.restore_business_names(details, tmp_path / "missing", _check(sha="")) == 1
+
+
+@pytest.mark.parametrize("recorded", ["PR-00000202", ""])
+def test_a_recorded_check_the_registers_no_longer_agree_with_fails_closed(tmp_path, recorded):
+    # recorded: another provider, or no provider; today the public names point at PR-00000101
+    details = _details()
+    assert je.restore_business_names(details, tmp_path / "missing", _check(recorded)) == 0
+    pr, note = je.match_by_abn_entity(ABN, details, _abn_spine())
+    assert pr is None and note == je.ABN_NOT_RESTORABLE_NOTE
+
+
+def test_a_recorded_check_fails_closed_on_a_second_provider_a_lost_one_or_a_cut_off_line(tmp_path):
+    # a readable business name now points at a second provider
+    details = _details()
+    details[ABN]["business_names"] = "Bravo Kids Club"
+    je.restore_business_names(details, tmp_path / "missing", _check())
+    assert je.match_by_abn_entity(ABN, details, _abn_spine())[1] == je.ABN_NOT_RESTORABLE_NOTE
+    # the recorded provider is no longer on the National Registers
+    details = _details()
+    je.restore_business_names(details, tmp_path / "missing", _check())
+    pr, note = je.match_by_abn_entity(ABN, details, je.Spine([], [], []))
+    assert pr is None and note == je.ABN_NOT_RESTORABLE_NOTE
+    # a line cut off before the provider column is no record at all
+    cut = {ABN: {"abn": ABN, "response_sha256": "0" * 64, "provider_approval_number": None}}
+    assert je.restore_business_names(_details(), tmp_path / "missing", cut) == 1
+
+
+def test_a_held_record_keeps_its_abn_out_of_the_stage_with_or_without_the_cache(tmp_path):
+    path = tmp_path / "abn-entity-checks.csv"
+    sha = _write_cache(tmp_path / "abr-lookup", ["Unrelated Learning Centre"])
+    held = _check(sha=sha)
+    held[ABN]["hold_reason"] = "printed name differs"
+    for cache in ("abr-lookup", "missing"):
+        details = _details(sha)
+        assert je.restore_business_names(details, tmp_path / cache, held) == 0
+        pr, note = je.match_by_abn_entity(ABN, details, _abn_spine())
+        assert pr is None and note == "held for the owner: printed name differs"
+    # a later run neither clears the hold nor drops the row
+    path.write_text(
+        "abn,response_sha256,provider_approval_number,checked_on,hold_reason\n"
+        f"{ABN},{sha},PR-00000101,2026-12-22,printed name differs\n",
+        encoding="utf-8",
+    )
+    before = path.read_text(encoding="utf-8")
+    other = "98765432109"
+    details = {**_details(sha), other: {**_details(sha)[ABN], "abn": other, "_full_check": ""}}
+    je.restore_business_names(details, tmp_path / "abr-lookup", je.load_abn_checks(path))
+    je.record_abn_checks(details, path, "2027-01-05")
+    assert before.splitlines()[1] in path.read_text(encoding="utf-8").splitlines()
+
+
+def test_a_recorded_no_provider_result_reads_as_no_provider(tmp_path):
+    details = _details()
+    details[ABN]["entity_name"] = "Nobody Holdings Pty Ltd"
+    je.restore_business_names(details, tmp_path / "missing", _check(""))
+    pr, note = je.match_by_abn_entity(ABN, details, _abn_spine())
+    assert pr is None and "no provider on the National Registers" in note
+
+
+def test_the_cache_is_used_before_a_recorded_check(tmp_path):
+    sha = _write_cache(tmp_path / "abr-lookup", ["Bravo Kids Club"])
+    details = _details(sha)
+    je.restore_business_names(details, tmp_path / "abr-lookup", _check(sha=sha))
+    pr, note = je.match_by_abn_entity(ABN, details, _abn_spine())
+    assert pr is None and "ambiguous" in note
+
+
+def test_full_checks_are_recorded_without_any_name(tmp_path):
+    path = tmp_path / "abn-entity-checks.csv"
+    sha = _write_cache(tmp_path / "abr-lookup", ["Unrelated Learning Centre"])
+    details = _details(sha)
+    je.restore_business_names(details, tmp_path / "abr-lookup")
+    je.match_by_abn_entity(ABN, details, _abn_spine())
+    je.record_abn_checks(details, path, "2026-12-22")
+    assert path.read_text(encoding="utf-8") == (
+        "abn,response_sha256,provider_approval_number,checked_on,hold_reason\n"
+        f"{ABN},{sha},PR-00000101,2026-12-22,\n"
+    )
+    # the same result on a later day keeps its row; a run with no cache leaves the file alone
+    je.record_abn_checks(details, path, "2027-01-05")
+    je.record_abn_checks(_details(sha), path, "2027-01-06")
+    assert je.load_abn_checks(path)[ABN]["checked_on"] == "2026-12-22"
+    # a rebuild with no cache now makes the same match from the record
+    details = _details(sha)
+    assert je.restore_business_names(details, tmp_path / "missing", je.load_abn_checks(path)) == 0
+    assert je.match_by_abn_entity(ABN, details, _abn_spine())[0] == "PR-00000101"
+
+
+def test_a_full_check_that_turns_ambiguous_removes_its_record(tmp_path):
+    path = tmp_path / "abn-entity-checks.csv"
+    sha = _write_cache(tmp_path / "abr-lookup", ["Bravo Kids Club"])
+    path.write_text(
+        "abn,response_sha256,provider_approval_number,checked_on,hold_reason\n"
+        f"{ABN},{sha},PR-00000101,2026-12-22,\n",
+        encoding="utf-8",
+    )
+    details = _details(sha)
+    je.restore_business_names(details, tmp_path / "abr-lookup", je.load_abn_checks(path))
+    assert "ambiguous" in je.match_by_abn_entity(ABN, details, _abn_spine())[1]
+    je.record_abn_checks(details, path, "2027-01-05")
+    assert je.load_abn_checks(path) == {}
+
+
+def test_committed_recorded_checks_are_organisations_and_match_the_lookup_table():
+    checks = je.load_abn_checks()
+    details = {r["abn"]: r for r in je.load_csv(je.ABN_DETAILS_CSV)}
+    profiles = {r["provider_approval_number"]: r for r in je.load_csv(je.PROFILE_CSV)}
+    assert checks
+    for abn, check in checks.items():
+        row = details[abn]
+        assert row["lookup_status"] == "ok" and row["name_withheld"] == "false"
+        assert row["entity_type_code"] != "IND"
+        assert check["response_sha256"] == row["response_sha256"]
+        if check["provider_approval_number"]:
+            provider = profiles[check["provider_approval_number"]]
+            assert provider["name_withheld"] == "false"
+            assert provider["entity_form"] != "likely_individual"
+
+
 def test_standalone_join_refuses_when_abn_business_names_cannot_be_restored(
     join_dir, monkeypatch, capsys
 ):
@@ -717,6 +869,19 @@ def test_a_flagged_row_stays_unmatched_even_when_a_name_matches(tmp_path, name):
     assert je.ABN_NOT_RESTORABLE_NOTE in row["join_note"]
     assert "ambiguous" not in je.ABN_NOT_RESTORABLE_NOTE
     assert je.residual_reason(row) == "abn_business_names_not_restorable"
+
+
+def test_a_held_row_is_not_joined_by_a_later_name_stage(tmp_path):
+    # Bravo Group Pty Ltd is one provider's name: without the hold the name stage would join it.
+    held = _check()
+    held[ABN]["hold_reason"] = "printed name differs"
+    details = _details()
+    je.restore_business_names(details, tmp_path / "missing", held)
+    (row,) = je.join_actions([_cth_row("Bravo Group Pty Ltd")], _abn_spine(), details)
+    assert row["match_confidence"] == je.CONFIDENCE_NONE
+    assert row.get("acecqa_provider_approval_number") is None
+    assert row["join_note"].endswith("ABN entity: held for the owner: printed name differs")
+    assert je.residual_reason(row) == "other"
 
 
 def test_without_the_abn_failure_the_name_stage_still_joins(tmp_path):
