@@ -33,8 +33,10 @@ Received 2026-12-22: "last checked yes", "about page yes", "show 10 rows", "publ
    local file behind it; the original is in your mailbox. No written legal advice was found in
    the mailbox. The ABR cache was rebuilt and `python3 scrapers/abn_lookup.py` rebuilds it again.
    Next step: copy the backup folder to a second place of your choosing. If written legal advice
-   exists, save it as a text file and say "record legal advice"; the agent records it with
-   `python3 scrapers/save_consent_evidence.py --source legal-review --kind consent --input FILE --sender-role "ROLE"`.
+   exists, keep it with the private files and say "record legal advice". Do not save it with the
+   evidence script: for a permission reply that script commits the wording, which would put the
+   advice in the public repository (found in the review of 2026-12-22; nothing was saved). The
+   agent then proposes a record that says the advice exists without its wording.
    Safe meanwhile: the committed record of the permission in `data/evidence/` is unaffected.
 4. **Decide what the privacy page says about analytics (5 min).** Why: you asked for the page to
    say the site has no analytics, and that is not true today: Cloudflare adds its Web Analytics

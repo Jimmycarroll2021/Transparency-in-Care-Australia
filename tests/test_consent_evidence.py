@@ -62,6 +62,7 @@ def test_the_committed_record_of_a_correction_carries_nothing_the_sender_wrote(d
     [
         ["--source", "correction-SE-00000000", "--kind", "correction"],  # would name the service
         ["--source", "SE-00000000"],  # no kind: wording is never kept by default
+        ["--source", "correction", "--kind", "consent"],  # a slip that would keep the wording
     ],
 )
 def test_a_correction_cannot_be_saved_under_a_service_number_or_without_a_kind(dirs, args):
