@@ -623,6 +623,10 @@ def test_the_map_page_works_from_the_keyboard_alone(site, browser, data):
         page.get_by_role("list", name="Search results").wait_for()
         assert "1 match shown" in page.get_by_role("status").inner_text()
         page.keyboard.press("Tab")
+        result = page.evaluate(_focus())
+        assert result[0] == "BUTTON" and result[2] != "none" and result[3] >= 2, (
+            "no ring on a result"
+        )
         page.keyboard.press("Enter")
         page.get_by_label("Service detail").wait_for()
         assert page.evaluate(_focus())[:2] == ["ASIDE", "Service detail"]
