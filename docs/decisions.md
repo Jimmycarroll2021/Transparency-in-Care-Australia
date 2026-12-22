@@ -7,8 +7,8 @@ Newest first. One entry per decision: what, why, and what it rests on.
 Owner instructions of 2026-12-22: "last checked yes", "about page yes", the rollback rehearsal and
 the email figures.
 - **Last checked.** The site and the method page now give two dates for the National Registers:
-  when they were last checked, and when the copy shown was saved (the last time a check found a
-  new version). The date lives in `data/national-registers-checked.txt`. Only the daily job writes
+  when they were last checked, and when the copy shown was saved (a check that finds no new version saves no
+  new copy). The date lives in `data/national-registers-checked.txt`. Only the daily job writes
   it, with the UTC date taken before the download, and only when the collector accepted both
   files; a failed or refused download never moves it. `scrapers/build_site_data.py` copies it to
   `captured.ratings_checked` in `meta.json` and never reads the clock, so a weekly or local
@@ -36,6 +36,13 @@ the email figures.
   project the sender's address and message, and the page says so. (3) The corrections page says
   "We aim to answer within 48 hours", and both pages use those words. A browser test now fails if
   the built site asks any other host for anything.
+- **What a correction email leaves in the repository.** The review of this change found that
+  `scrapers/save_consent_evidence.py`, which the corrections runbook uses, would have committed
+  the sender's address, the subject and the wording of a correction email. No correction had been
+  saved. The committed record of a correction now carries the date, the sender's role and a
+  checksum only (test first, `tests/test_consent_evidence.py`), and the privacy page says exactly
+  that. A permission reply from a regulator is still recorded with its sender line and wording,
+  as the ACECQA record of 2026-12-08 is; whether the sender line should stay is the owner's.
 - **Rollback rehearsal.** Option 1 of the corrections runbook was rehearsed on a Cloudflare
   preview, up to and not including the merge, by reverting the ACT release
   (`research/2026-12-22-rollback-rehearsal.md`): 12 minutes 22 seconds from starting the revert
@@ -52,7 +59,8 @@ the email figures.
 - **Still the owner's.** Whether to turn Cloudflare Web Analytics off (the privacy page then
   changes); whether the privacy page should also say that the saved register copies in the public
   repository can contain names as printed (the README says so; the page speaks of the site only);
-  option 2 of the rollback; sending the emails; the history push.
+  whether the committed record of a regulator's reply should carry its sender line; option 2 of
+  the rollback; sending the emails; the history push.
 - **Reverse it** by reverting the merge commit of this change: the two pages, their links and the
   check date go, and the daily job commits nothing on a quiet day again. After a daily run has
   committed a new date the revert conflicts in `meta.json`; take the reverted workflow and

@@ -1286,7 +1286,7 @@ function About({ data, winText, onClose }: { data: AtlasData; winText: string; o
         <li>
           NQS ratings and approved services (National Registers):{" "}
           {data.meta.captured.ratings_checked
-            ? `last checked ${fmtDate(data.meta.captured.ratings_checked)}; the copy shown was saved ${fmtDate(data.meta.captured.ratings)}, the last time a check found a new version`
+            ? `last checked ${fmtDate(data.meta.captured.ratings_checked)}; the copy shown was saved ${fmtDate(data.meta.captured.ratings)} (a check that finds no new version saves no new copy)`
             : fmtDate(data.meta.captured.ratings)}
         </li>
         {Object.entries(data.meta.captured.registers)

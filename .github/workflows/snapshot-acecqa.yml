@@ -7,6 +7,8 @@ name: snapshot-acecqa
 # is committed after the same site gate as a rebuild, so such a day takes about 7 minutes. If an
 # earlier run did not finish, its rebuild is tried again instead.
 # A failed or refused download never moves that date.
+# A quiet-day run that started before the weekly job published is refused at the push, because both
+# changed meta.json: nothing is published, the failure issue opens and the next run rebuilds.
 # The state registers are re-read weekly by refresh-site.yml; this job reuses their last snapshots.
 # The snapshot is committed before the rebuild, so a failed rebuild cannot lose it. Cloudflare Pages
 # republishes when this commits to main.
