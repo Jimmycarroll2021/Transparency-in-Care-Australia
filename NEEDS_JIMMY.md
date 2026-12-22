@@ -40,7 +40,7 @@ One list, highest risk first. Nothing here blocks other work. Max 7 items.
 6. **Keep the monthly saved-files task running (2 min a month).** Why: until a regulator answers
    an access request, it is the only route to the NSW and WA registers. Next step: after each monthly run say "import" the same day and the
    agent imports both as a pull request.
-7. **Three decisions (5 min).** Reply with the words. (a) "last checked yes" or "no": show when
+7. **Four decisions (5 min).** Reply with the words. (a) "last checked yes" or "no": show when
    the ratings register was last checked, not only when it last changed (it has read 2026-12-16
    for days although it is checked daily). It needs a change to the daily job, which is yours to
    approve. (b) "about page yes" or "no": `/about` and `/privacy` do not exist on the site, and a
@@ -49,7 +49,13 @@ One list, highest risk first. Nothing here blocks other work. Max 7 items.
    automated rebuilds, because the business names needed to restore them come from the ABR
    lookup cache, which is not in the repo and was not carried over to this machine. The board
    holds a proposal for them that waits for your approval; the agent writes it up with its
-   evidence for you to decide.
-
-Coming, not yet active: "publish ACT", once the agent reports the ACT register ready on a pull
-request. A new register puts new named findings on the site, which is yours to release.
+   evidence for you to decide. (d) "publish ACT": the ACT regulator's register can now be
+   collected (pull request 63, open and held; it publishes nothing by itself). On your word the
+   agent merges it and prepares the release: the first capture, the weekly job, the site wording
+   and the preview audit. It would put up to 37 ACT actions on the site, new named findings, and
+   commit the regulator's pages as saved, with every name on them, as the other registers'
+   saved pages are. Two things to settle with it. The four suspensions state their period only
+   in text the collector does not read, so an ended suspension would show no end date. And the
+   ACT licence needs a credit; proposed wording, yours to change: "ACT entries: © Australian
+   Capital Territory, used under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). This
+   site sorts each entry into its own categories and withholds some text."
