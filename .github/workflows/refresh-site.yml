@@ -54,7 +54,7 @@ jobs:
   refresh:
     if: github.ref == 'refs/heads/main' # this job commits to main
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 175 # raised from 150 with the ACT step, whose own limit is 25
     steps:
       - uses: actions/checkout@v4
         with:

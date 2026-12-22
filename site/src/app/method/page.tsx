@@ -140,7 +140,7 @@ export default function Method() {
           the exact wording. A compliance notice, a prosecution and a conviction are different things.
         </p>
         <p>
-          A suspension is listed under its issue date. Where the register prints its period, the record shows it as printed: a start and an end date, or for the
+          A suspension is listed under its issue date. Where this site has read its period from the register, the record shows it as printed: a start and an end date, or for the
           Australian Capital Territory a length and a start date, from which this site works out no end date. Where no period was read, the record says so. No
           record here says whether a suspension is still in force.
         </p>
