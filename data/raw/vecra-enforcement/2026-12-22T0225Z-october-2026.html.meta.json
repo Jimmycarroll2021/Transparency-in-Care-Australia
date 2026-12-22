@@ -1,0 +1,14 @@
+{
+  "source": "vecra-enforcement",
+  "url": "https://www.vecra.vic.gov.au/enforcement-actions-october-2026",
+  "final_url": "https://www.vecra.vic.gov.au/enforcement-actions-october-2026",
+  "status": 200,
+  "fetched_at": "2026-12-22T02:25:02.859126+00:00",
+  "content_type": "text/html;charset=utf-8",
+  "last_modified": null,
+  "etag": null,
+  "bytes": 148915,
+  "sha256": "8331421eb8311f5be9ee10f8e98fcee6be2f68b0cdcb44608b82ea69a856b57b",
+  "user_agent": "TransparencyInCareAustralia/0.1 (+https://transparencyincare.org; hello@transparencyincare.org)",
+  "page_slug": "october-2026"
+}
