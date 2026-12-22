@@ -15,9 +15,9 @@ name: snapshot-acecqa
 # it. After checking the live register, the owner can run
 # `python3 scrapers/snapshot_acecqa_registers.py --accept-shrink` and commit the result.
 #
-# The ABN Lookup cache is local only, so the rebuild here leaves 10 Commonwealth rows unjoined
-# (recorded in the join report). A join restored on the owner's machine lasts only until the next
-# rebuild by this job or the weekly one.
+# The ABN Lookup cache is local only. For Commonwealth rows that need it, the rebuild here relies on
+# the results recorded in data/abn-entity-checks.csv by a rebuild that had the cache. A row whose
+# record no longer fits stays unjoined and is counted in the join report.
 #
 # Caveat: GitHub-hosted runners may receive HTTP 403 from acecqa.gov.au (Cloudflare bot
 # protection). The run then still rebuilds from the newest committed snapshot when asked or when an
