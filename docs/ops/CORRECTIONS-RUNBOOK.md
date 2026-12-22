@@ -39,11 +39,12 @@ Answer within 48 hours of the email arriving (Jim, 2026-12-15). The site says so
    - **D. Accurate.** The site shows what the register shows today.
    - **E. Reply, not a correction.** The provider accepts the record and wants its response noted.
 4. Save the evidence with a script, never by hand:
-   `python3 scrapers/save_consent_evidence.py --source correction-<SE or PR number> --input FILE --sender-role "ROLE"`.
-   The full copy stays in gitignored `data/evidence/private/`; the committed record of a
-   correction carries the date, the sender's role and a checksum of that copy, and nothing the
-   sender wrote (before 2026-12-22 the script would also have committed the sender's address,
-   the subject and the wording; no correction had been saved).
+   `python3 scrapers/save_consent_evidence.py --source correction --kind correction --input FILE --sender-role "ROLE"`.
+   The full copy stays in gitignored `data/evidence/private/`. The committed record carries the
+   date, the sender's role and a checksum of that copy: nothing the sender wrote, and not which
+   record it is about (before 2026-12-22 the script would also have committed the sender's
+   address, the subject and the wording, under the approval number; no correction had been
+   saved). The fix itself is public and can name the approval number, as section 3 says.
 
 ## 3. Fix (agent prepares and merges)
 
