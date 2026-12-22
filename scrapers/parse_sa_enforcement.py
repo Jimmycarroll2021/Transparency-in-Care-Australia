@@ -482,6 +482,10 @@ def split_entries(heading: str, lines: list[str]) -> list[tuple[str, list[str]]]
     the outcome of the first. The second entry starts where the address or provider label is
     printed a second time. Its heading is only the last service number printed before that line:
     the name beside it runs on from other text and is not taken.
+
+    The section is split only when a service number is printed before the second part and the
+    second part has a provider label and an action of its own. A row with no provider of its own
+    would never be withheld, so it could print the street of a person's home.
     """
     seen: set[str] = set()
     for i, line in enumerate(lines):
@@ -490,8 +494,13 @@ def split_entries(heading: str, lines: list[str]) -> list[tuple[str, list[str]]]
             continue
         name = LABELS[m["label"].lower()]
         if name in seen and name in {"address", "provider"}:
-            numbers = [first_token(ln, SE_TOKEN) for ln in lines[:i]]
-            return [(heading, lines[:i]), (next(filter(None, reversed(numbers)), ""), lines[i:])]
+            number = next(
+                filter(None, (first_token(ln, SE_TOKEN) for ln in reversed(lines[:i]))), ""
+            )
+            own = {LABELS[m["label"].lower()] for ln in lines[i:] if (m := label_of(ln))}
+            if number and "provider" in own and own & {"action", "type"}:
+                return [(heading, lines[:i]), (number, lines[i:])]
+            break
         seen.add(name)
     return [(heading, lines)]
 
