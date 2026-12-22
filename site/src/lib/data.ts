@@ -168,6 +168,7 @@ export const fmtDate = (iso: string | null) => {
 export const suspensionPeriod = (p?: SuspensionPeriod) => {
   if (p?.[0] && p[2]) return `Suspended for ${p[2]} commencing ${fmtDate(p[0])}, as the register prints it. This site does not work out the end date.`;
   if (p?.[0] && p[1]) return `Period of suspension printed by the register: ${fmtDate(p[0])} to ${fmtDate(p[1])}.`;
+  if (p?.[1]) return `End of suspension printed by the register: ${fmtDate(p[1])}.`;
   return "This site has read no end date for this suspension. It may have ended: check the regulator's record.";
 };
 

@@ -4,7 +4,7 @@ export const REGISTERS: { code: string; name: string; url: string; how: string; 
     code: "ACT",
     name: "Australian Capital Territory",
     url: "https://www.act.gov.au/education-and-training/education-service-providers/regulating-early-childhood-education-and-care/enforcement-actions-register",
-    how: "Read every week: the register page and the page it links for each action. The regulator says it updates the register quarterly, publishes an action after its legal review periods are complete and shows it for two years. It does not list infringement notices, compliance directions or prohibition notices one by one.",
+    how: "Read every week: the register page and the page it links for each action. The regulator says it updates the register quarterly, publishes an action after its legal review periods are complete, or earlier where lawful to support a media release, and shows it for two years. It does not list infringement notices, compliance directions or prohibition notices one by one.",
     credit: "ACT entries: © Australian Capital Territory, used under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). This site sorts each entry into its own categories and withholds some text.",
   },
   {

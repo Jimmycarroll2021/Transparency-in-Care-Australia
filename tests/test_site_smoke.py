@@ -331,29 +331,33 @@ def test_a_suspension_shows_the_period_its_register_prints_or_says_none_was_read
         page.close()
 
 
-def test_a_suspension_with_a_printed_length_shows_the_length_and_start_and_no_end(
-    site, browser, data
+@pytest.mark.parametrize(
+    ("period", "said"),
+    [
+        # The ACT register prints "suspended for three months commencing <date>" and no end date.
+        (
+            ["2098-09-03", None, "three months"],
+            "Suspended for three months commencing {start}, as the register prints it. "
+            "This site does not work out the end date.",
+        ),
+        # South Australia prints the end of a date range and this site reads no start.
+        ([None, "2098-12-02", None], "End of suspension printed by the register: {end}."),
+    ],
+)
+def test_a_suspension_shows_a_printed_length_or_a_lone_end_date_as_printed(
+    site, browser, data, period, said
 ):
-    # The ACT register prints "suspended for three months commencing <date>" and no end date.
     # No such action is on a mapped service in every build, so one is put in the page's data.
     row = _pick(data, lambda r, acts: r["at"] == 1 and len(acts) == 1 and acts[0][0])
     actions = json.loads(json.dumps(data["actions"]))
     first = actions[row["se"]][0]
-    actions[row["se"]][0] = [
-        first[0],
-        "approval_suspended",
-        "ACT",
-        *first[3:5],
-        ["2098-09-03", None, "three months"],
-    ]
+    actions[row["se"]][0] = [first[0], "approval_suspended", "ACT", *first[3:5], period]
     page = browser.new_page(viewport=VIEWPORTS["phone"])
     try:
         page.route("**/data/actions.json", lambda route: route.fulfill(json=actions))
         text = " ".join(_open_service(page, site, row).inner_text().split())
-        said = f"Suspended for three months commencing {_shown_date(page, '2098-09-03')}"
-        assert (
-            f"{said}, as the register prints it. This site does not work out the end date." in text
-        )
+        start, end = (day and _shown_date(page, day) for day in period[:2])
+        assert said.format(start=start, end=end) in text
         assert "ACT regulatory authority" in text
         assert NO_END_READ not in text and "Period of suspension printed" not in text
     finally:
