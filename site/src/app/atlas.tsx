@@ -162,11 +162,16 @@ export function Atlas() {
 
   const nodeRadius = (k: number) => clamp(0.9 + k * 3.2, 1.1, 6);
 
-  // Keyboard: the middle of the part of the map the panels leave clear.
-  const aimPoint = () => {
+  // The middle of the part of the map the panels leave clear: where a searched service lands, and
+  // where the keyboard aims. Wide: between the left panel and the record panel when one is open.
+  // Phone: below the title bar, and above the record's bottom sheet when one is open.
+  const clearPoint = (record: boolean) => {
     const { w, h } = size.current;
-    return w >= MD ? ([(380 + w) / 2, h / 2] as const) : ([w / 2, (topBar.current + h) / 2] as const);
+    const bar = topBar.current;
+    if (w >= MD) return [(380 + w - (record ? 400 : 0)) / 2, h / 2] as const;
+    return [w / 2, record ? bar + Math.max(h * 0.38 - bar, 40) / 2 + 20 : (bar + h) / 2] as const;
   };
+  const aimPoint = () => clearPoint(Boolean(view.current.selected));
 
   // Find the nearest visible service within 10 px of a screen point.
   const pick = useCallback(
@@ -605,11 +610,12 @@ export function Atlas() {
 
   // Keyboard: arrows move the map, plus and minus zoom, Enter opens what is under the mark.
   const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return; // the browser's own keys: page zoom, back
     const [ax, ay] = aimPoint();
     const c = cam.current;
     const step = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, [number, number]>)[e.key];
     if (step) {
-      cam.current = { ...c, cx: c.cx + (step[0] * 80) / c.k, cy: c.cy + (step[1] * 80) / c.k };
+      cam.current = { ...c, cx: c.cx + (step[0] * 50) / c.k, cy: c.cy + (step[1] * 50) / c.k };
       flight.current = null;
       dirty.current = true;
     } else if (e.key === "+" || e.key === "=") zoomAt(ax, ay, 1.5);
@@ -632,14 +638,9 @@ export function Atlas() {
   const goTo = (s: Service) => {
     setSelected(s);
     setFocus(s.st);
-    // Land the service midway between the left panel and the detail panel.
-    const { w } = size.current;
+    const { w, h } = size.current;
     const k = 1.4;
-    const { h } = size.current;
-    // Wide: midway between the two panels. Phone: above the bottom sheet, below the title bar.
-    const target = w >= MD ? (380 + (w - 400)) / 2 : w / 2;
-    const bar = topBar.current;
-    const targetY = w >= MD ? h / 2 : bar + Math.max(h * 0.38 - bar, 40) / 2 + 20;
+    const [target, targetY] = clearPoint(true);
     setPanelOpen(false);
     flyTo({ cx: s.x - (target - w / 2) / k, cy: s.y - (targetY - h / 2) / k, k });
     setQuery("");
@@ -766,7 +767,7 @@ export function Atlas() {
               : results.length === 0
                 ? "No service found."
                 : results.length === 8
-                  ? "First 8 matches shown. Type more to narrow them."
+                  ? "8 matches shown, and there may be more. Type more to narrow them."
                   : `${results.length} ${results.length === 1 ? "match" : "matches"} shown.`}
           </p>
           {results.length > 0 && (

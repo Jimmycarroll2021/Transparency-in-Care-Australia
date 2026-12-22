@@ -371,7 +371,7 @@ def test_the_state_table_says_which_state_registers_are_not_collected(site, brow
         page.close()
 
 
-# ---- Accessibility: the WCAG 2.1 AA rules a machine can check, on every state a reader can reach.
+# ---- Accessibility: the WCAG 2.1 AA rules a machine can check, in the states walked below.
 
 AXE = ROOT / "site" / "node_modules" / "axe-core" / "axe.min.js"
 WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]
@@ -380,6 +380,8 @@ SEARCH = "Search a service, suburb or provider"
 # Text with too little contrast against what is painted behind it, taking the map as the page
 # colour. axe cannot judge text on the see-through panels, so it is measured here: 4.5 to 1, or
 # 3 to 1 for large text. Colours are read through a canvas, whatever notation the browser reports.
+# Because the map is not really one colour, text on the map page must also sit on a backing that
+# hides at least three quarters of what is under it, and a text box needs an edge at 3 to 1.
 LOW_CONTRAST = r"""
 () => {
   const pen = Object.assign(document.createElement('canvas'), {width: 1, height: 1}).getContext('2d', {willReadFrequently: true});
@@ -387,13 +389,16 @@ LOW_CONTRAST = r"""
   const mix = (under, top, a) => [0, 1, 2].map(i => under[i] * (1 - a) + top[i] * a);
   const light = c => c.map(v => v / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
   const page = rgba(getComputedStyle(document.body).backgroundColor);
+  const map = document.querySelector('canvas');
   const ratio = (el, colour) => {
     const chain = []; for (let n = el; n; n = n.parentElement) chain.unshift(n);
-    let under = page; const faded = [];
+    let under = page; const faded = []; let shows = 1;
     for (const n of chain) {
       const cs = getComputedStyle(n); if (Number(cs.opacity) < 1) faded.push([under, Number(cs.opacity)]);
       const bg = rgba(cs.backgroundColor); under = mix(under, bg, bg[3]);
+      if (map && !n.contains(map)) shows *= 1 - bg[3];  // only what is painted over the map hides it
     }
+    if (map && shows > 0.25) return 0;
     const ink = rgba(colour); let text = mix(under, ink, ink[3]);
     for (const [base, a] of faded.reverse()) { under = mix(base, under, a); text = mix(base, text, a); }
     const [hi, lo] = [light(text), light(under)].sort((a, b) => b - a);
@@ -409,11 +414,13 @@ LOW_CONTRAST = r"""
     const cs = getComputedStyle(el); const px = parseFloat(cs.fontSize);
     const need = px >= 24 || (px >= 18.66 && Number(cs.fontWeight) >= 700) ? 3 : 4.5;
     const got = ratio(el, cs.color);
-    if (got < need) low.push(`contrast ${got.toFixed(2)} of ${need}: ${t.nodeValue.trim().slice(0, 40)}`);
+    if (got < need) low.push(`${got ? `contrast ${got.toFixed(2)} of ${need}` : 'no backing over the map'}: ${t.nodeValue.trim().slice(0, 40)}`);
   }
   for (const el of scope.querySelectorAll('input[placeholder]')) {
     const got = ratio(el, getComputedStyle(el, '::placeholder').color);
     if (got < 4.5) low.push(`contrast ${got.toFixed(2)} of 4.5: placeholder ${el.placeholder}`);
+    const edge = ratio(el, getComputedStyle(el).borderTopColor);
+    if (edge < 3) low.push(`contrast ${edge.toFixed(2)} of 3: edge of the box ${el.placeholder}`);
   }
   return low;
 }
@@ -470,7 +477,10 @@ def _map_loaded(page, base: str):
 
 
 def _reader_states(page, base: str, data: dict, view: str):
-    """Walk the page through each state a reader can put it in, naming each as it is reached."""
+    """Walk the pages through eleven states a reader reaches, naming each as it is reached.
+
+    Not walked: the card that follows the mouse over the map.
+    """
     _map_loaded(page, base)
     yield "map"
     page.get_by_role("button", name=re.compile("About this site")).first.click()
@@ -482,8 +492,13 @@ def _reader_states(page, base: str, data: dict, view: str):
     yield "key and numbers"
     page.get_by_role("button", name="NQS rating").click()
     yield "ratings"
+    page.get_by_role("button", name=re.compile("on the map$")).first.click()
+    yield "one state"
     if view == "phone":
         page.get_by_role("button", name=re.compile("Show map")).click()
+    page.get_by_placeholder(SEARCH).fill("no such service qqq")
+    page.get_by_role("status").filter(has_text="No service found").wait_for()
+    yield "search with no match"
     with_actions = _record_with_actions(data)
     page.get_by_placeholder(SEARCH).fill(with_actions["sub"])
     page.get_by_role("list", name="Search results").wait_for()
@@ -499,7 +514,7 @@ def _reader_states(page, base: str, data: dict, view: str):
 
 
 @pytest.mark.parametrize("view", sorted(VIEWPORTS))
-def test_every_state_of_every_page_passes_the_accessibility_rules(site, browser, data, view):
+def test_the_pages_pass_the_accessibility_rules_in_each_state_walked(site, browser, data, view):
     if not AXE.exists():
         _missing("axe-core is not installed (run `npm ci` in site/)")
     # Reduced motion, so nothing is measured half way through fading in.
@@ -578,13 +593,24 @@ def test_the_map_page_works_from_the_keyboard_alone(site, browser, data):
 
         # The map itself: a key moves it, and Enter at the national view opens the state under the mark.
         canvas = page.locator("canvas")
+        page.wait_for_timeout(300)  # the flight back to Australia ends first: a key would stop it
         page.keyboard.press("+")
         page.wait_for_timeout(300)
         before = canvas.screenshot()
         page.keyboard.press("ArrowRight")
         page.wait_for_timeout(300)
         assert canvas.screenshot() != before, "an arrow key did not move the map"
+        # The browser's own keys (page zoom, back) are not taken by the map.
+        page.evaluate(
+            "window.taken = []; addEventListener('keydown', e => window.taken.push([e.key, e.defaultPrevented]))"
+        )
+        for own in ("Control+=", "Control+-", "Meta+=", "Alt+ArrowLeft"):
+            page.keyboard.press(own)
+        page.keyboard.press("ArrowRight")
+        taken = [key for key, prevented in page.evaluate("window.taken") if prevented]
+        assert taken == ["ArrowRight"], f"the map took a key that is the browser's: {taken}"
         page.keyboard.press("-")
+        page.keyboard.press("ArrowLeft")
         page.keyboard.press("ArrowLeft")
         page.keyboard.press("Enter")
         page.wait_for_timeout(300)
@@ -603,6 +629,16 @@ def test_the_map_page_works_from_the_keyboard_alone(site, browser, data):
         page.keyboard.press("Escape")
         assert page.get_by_label("Service detail").count() == 0
         assert page.evaluate(_focus())[0] == "CANVAS"
+
+        # Enter on the map opens the service under the mark. Search left this one in the middle of
+        # the space beside the open record; with the record closed the mark is 200 px to its right,
+        # four presses of an arrow. (A key pressed while the map is still flying stops the flight.)
+        page.wait_for_timeout(300)
+        for _ in range(4):
+            page.keyboard.press("ArrowLeft")
+        page.keyboard.press("Enter")
+        page.get_by_label("Service detail").wait_for()
+        assert row["se"] in page.get_by_label("Service detail").inner_text()
     finally:
         page.close()
 

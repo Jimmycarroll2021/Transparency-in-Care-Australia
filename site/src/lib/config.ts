@@ -12,7 +12,7 @@ export function shareCard(title: string, description: string, path: string) {
       url: "/img/share-card.png",
       width: 1200,
       height: 630,
-      alt: "Transparency in Care Australia. Approved children's education and care services in Australia on one map, with the enforcement actions found in regulators' published registers. Independent, non-commercial, public records.",
+      alt: "Transparency in Care Australia. Approved children's education and care services in Australia on one map, with the enforcement actions found in regulators' published registers. Independent, non-commercial, public records. Absence of a published action is not evidence of safety.",
     },
   ];
   return {
