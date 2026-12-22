@@ -25,7 +25,8 @@ export default function About() {
     >
       <Section id="shows" title="What it shows">
         <p>
-          The <Out href="/">map</Out> shows approved services, each at the centre of its suburb. A service&apos;s record gives its quality rating where one is
+          The <Out href="/">map</Out> shows the approved services on the National Registers, each at the centre of its suburb, and a few that an enforcement register names but the current
+          National Registers do not. A service&apos;s record gives its quality rating where one is
           published, and the enforcement actions found in the registers this site collects. Each action links to the regulator&apos;s own record.
         </p>
         <p>

@@ -5,6 +5,9 @@ contact addresses and confidentiality notices that do not belong in a public rep
 committed record holds the sha256 of that full copy, the message metadata, and the body
 paragraphs verbatim, without the salutation, sign-off, signature or footer.
 
+A correction (--source correction-...) comes from a person writing about a record, so its
+committed record carries the date, the role and the sha256 only: no sender, subject or wording.
+
 Input is a plain-text file: header lines (From, To, Date, Subject, ...), a blank line, then the
 body. Lines in square brackets are annotations added at capture (for example a description of an
 embedded image) and are kept out of the verbatim paragraphs.
@@ -103,6 +106,14 @@ def main(argv: list[str] | None = None) -> int:
         "body_paragraphs_verbatim": paragraphs,
         "capture_annotations": annotations,
     }
+
+    if args.source.startswith("correction-"):
+        for key in ("from", "subject", "body_paragraphs_verbatim", "capture_annotations"):
+            del record[key]
+        record["full_copy_note"] = (
+            "Kept locally (gitignored). The committed record of a correction carries nothing "
+            "the sender wrote."
+        )
 
     write_exclusive(full_path, raw)
     write_exclusive(

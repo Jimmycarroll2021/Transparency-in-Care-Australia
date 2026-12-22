@@ -253,8 +253,8 @@ def test_about_and_method_say_when_the_national_registers_were_last_checked(
         line = "NQS ratings and approved services (National Registers): "
         if checked:
             assert (
-                f"{line}last checked {_shown_date(page, checked)}; the copy shown was saved {saved}, "
-                "the last time a check found a new version" in text
+                f"{line}last checked {_shown_date(page, checked)}; the copy shown was saved {saved} "
+                "(a check that finds no new version saves no new copy)" in text
             )
         else:  # no check on record: the snapshot date alone, as before
             assert f"{line}{saved}" in text
@@ -262,9 +262,10 @@ def test_about_and_method_say_when_the_national_registers_were_last_checked(
         # The method page is built from the committed meta.json.
         page.goto(site + "method.html")
         text = " ".join(page.locator("main").inner_text().split())
-        assert f"The copy used here was saved on {saved}" in text
+        assert f"The copy used here was saved on {saved}." in text
         built = captured["ratings_checked"]
         assert ("last checked on" in text) == bool(built)
+        assert ("A check that finds no new version saves no new copy." in text) == bool(built)
         if built:
             assert f"National Registers were last checked on {_shown_date(page, built)}." in text
     finally:

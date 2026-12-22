@@ -55,8 +55,10 @@ export default function Privacy() {
           check the record you ask about and to answer you. A full copy may be kept privately as evidence of that check.
         </p>
         <p>
-          Your personal details are not put in the public repository. The public list of corrections never names a service, a provider or a person. Please leave
-          out the names and details of children, families and staff.
+          If you write about a record, your name, your address and your words are not put in the public repository: it records only the date, your role (for
+          example, a provider) and a checksum of the email. A reply from a regulator about permission to use its register is different: its wording may be kept
+          there as evidence. The public list of corrections never names a service, a provider or a person. Please leave out the names and details of children,
+          families and staff.
         </p>
       </Section>
 

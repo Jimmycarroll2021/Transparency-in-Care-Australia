@@ -4,7 +4,7 @@ What to do when someone says a record on transparencyincare.org is wrong, and ho
 release off the site. The serious failure for this project is a wrong enforcement record shown
 against a named provider or service, so this path is treated as urgent.
 
-Status of this runbook (2026-12-12): written, not yet rehearsed. The remaining gap is listed at the end.
+Status of this runbook (2026-12-22): written; the revert route of the rollback was rehearsed on a preview, the rest has not been run. The remaining gap is listed at the end.
 
 ## Who does what
 
@@ -40,8 +40,10 @@ Answer within 48 hours of the email arriving (Jim, 2026-12-15). The site says so
    - **E. Reply, not a correction.** The provider accepts the record and wants its response noted.
 4. Save the evidence with a script, never by hand:
    `python3 scrapers/save_consent_evidence.py --source correction-<SE or PR number> --input FILE --sender-role "ROLE"`.
-   The full copy stays in gitignored `data/evidence/private/`; the committed record carries no
-   personal details.
+   The full copy stays in gitignored `data/evidence/private/`; the committed record of a
+   correction carries the date, the sender's role and a checksum of that copy, and nothing the
+   sender wrote (before 2026-12-22 the script would also have committed the sender's address,
+   the subject and the wording; no correction had been saved).
 
 ## 3. Fix (agent prepares and merges)
 

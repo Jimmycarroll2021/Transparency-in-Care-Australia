@@ -50,7 +50,7 @@ export default function Method() {
           State and territory regulatory authorities approve services and rate them. The exception is the Excellent rating, which the Australian
           Children&apos;s Education and Care Quality Authority (ACECQA) awards. ACECQA publishes approvals and ratings in the <Out href="https://www.acecqa.gov.au/resources/national-registers">National Registers</Out>. ACECQA is not a
           regulator, and its permission to use the data is not an endorsement. {meta.captured.ratings_checked && `The National Registers were last checked on ${fmtDate(meta.captured.ratings_checked)}. `}
-          The copy used here was saved on {fmtDate(meta.captured.ratings)}{meta.captured.ratings_checked && ", the last time a check found a new version"}.
+          The copy used here was saved on {fmtDate(meta.captured.ratings)}.{meta.captured.ratings_checked && " A check that finds no new version saves no new copy."}
         </p>
         <p>
           {n(meta.services_placed_in_register)} of the {n(meta.services_in_register)} services on the register are on the map, each at the centre of its suburb.
