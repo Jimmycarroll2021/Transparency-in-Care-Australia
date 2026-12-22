@@ -561,8 +561,11 @@ Issue of Emergency Action Notice (Section 179 of the National Law) on 1 Septembe
         "<strong>Approved Provider:</strong> Jane Citizen (PR-00009999)</p>",
         "<p><strong>Address:</strong> 7 Second Street, Elizabeth SA 5112</p>"
         "<p><strong>Action Taken:</strong><br/>Issue of Compliance Notice on 2 September 2026</p>",
+        "<p><strong>Address:</strong> 7 Second Street, Elizabeth SA 5112<br/>"
+        "<strong>Approved Provider:</strong></p>"
+        "<p><strong>Action Taken:</strong><br/>Issue of Compliance Notice on 2 September 2026</p>",
     ],
-    ids=["address", "address and provider", "address and action"],
+    ids=["address", "address and provider", "address and action", "provider label left empty"],
 )
 def test_a_label_printed_twice_is_not_a_second_entry_without_its_own_provider_and_action(more):
     # Release review, 2026-12-22: a second row with no provider of its own would not be
@@ -583,3 +586,23 @@ def test_an_entry_inside_a_persons_entry_is_withheld_by_its_own_provider():
     for row in (first, second):
         assert row["provider_name"] is None and row["address"] is None
         assert "Street" not in str(row)
+
+
+def test_labels_printed_twice_before_the_only_action_are_one_entry():
+    # Release review, second pass: the first part would have become an undated row of type other.
+    html = """
+<html><body><div class="field--name-body">
+<h2>Citizen Family Day Care</h2>
+<p><strong>Address:</strong> 5 Home Street, Elizabeth SA 5112 (SE-00011111)<br/>
+<strong>Approved Provider:</strong> Jane Citizen (PR-00009999)</p>
+<p><strong>Address:</strong> 5 Home Street, Elizabeth SA 5112<br/>
+<strong>Approved Provider:</strong> Jane Citizen (PR-00009999)</p>
+<p><strong>Action Taken:</strong><br/>
+Issue of Emergency Action Notice (Section 179 of the National Law) on 1 September 2026 requiring the following:</p>
+<ol><li>Supervise children.</li></ol>
+</div></body></html>
+"""
+    (row,) = rows_for(html)
+    assert (row["action_type"], row["date_issued"]) == ("emergency_action_notice", "2026-09-01")
+    assert row["provider_name"] is None and row["address"] is None
+    assert "Street" not in str(row)
