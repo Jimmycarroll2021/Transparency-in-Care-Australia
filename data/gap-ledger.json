@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-10-29",
+  "last_updated": "2026-12-22",
   "gaps": [
     {
       "id": "GAP-001",
@@ -198,9 +198,9 @@
     },
     {
       "id": "GAP-004",
-      "title": "Services outside the NQF have no public list",
-      "description": "Services regulated outside the National Quality Framework are not on the ACECQA national register, and no single public list says which services they are or which instrument regulates each. Queensland publishes a register of QEC (non-NQF) services as CSV; no equivalent was found for other states, but absence is not confirmed. The 473 and 142 figures come only from ABC reporting with no official origin found, so they cannot be used as a published count.",
-      "status": "hypothesis",
+      "title": "No national list or count found of services outside the NQF",
+      "description": "Services regulated outside the National Quality Framework (state-law services such as occasional care, limited hours care, mobile services, playschools and Queensland QEC services) are not on the National Registers that ACECQA publishes. Tested on 2026-12-22: the gap as first written (no public list) is false for four jurisdictions. Queensland, Victoria, Tasmania and the ACT each publish their own list. What the official sources support is narrower: no single national list and no published national count were found, and no list was found for NSW, WA, SA, the NT or Commonwealth-funded services outside the NQF. StartingBlocks appears to let a reader look up some of these services one at a time (it carries set wording for a service that does not operate under the NQF; no such service's page was read), but that wording names no instrument and it is not a list. Not found is not proof of absence: several official hosts refused the reader. The 473 and 142 figures come only from ABC reporting with no official origin found, so they cannot be used as a published count.",
+      "status": "validated",
       "confidence": "Medium",
       "tractability": "partial",
       "evidence": [
@@ -212,27 +212,78 @@
           "verify": true
         },
         {
-          "claim": "Queensland publishes a register of approved QEC services under the Education and Care Services Act 2013 as a CSV on data.gov.au, updated annually; row count and licence not confirmed.",
-          "source_url": "https://data.gov.au/data/dataset/child-care-licence-register",
-          "source_type": "official_register",
-          "retrieved": "2026-10-29",
+          "claim": "The Report on Government Services 2026 says some services are licensed or registered by state and territory governments but are not approved under the NQF, including occasional care and mobile preschools, and attributes this to state and territory governments, unpublished. It gives no count of them.",
+          "source_url": "https://www.pc.gov.au/ongoing/report-on-government-services/child-care-education-and-training/early-childhood-education-and-care/",
+          "source_type": "official_report",
+          "retrieved": "2026-12-22",
           "verify": false
         },
         {
-          "claim": "SA ESB residual services page describes a modified National Law for in-home, occasional, rural and mobile care and nine former CCCFR services, with application forms but no public list of services.",
+          "claim": "Queensland publishes a register of approved QEC services under the Education and Care Services Act 2013 (Qld) as a CSV, as at 31 December 2025, licensed Creative Commons Attribution 4.0 and updated annually. The file was not opened by this project's reader (its download address is disallowed by robots.txt), so its rows are not counted.",
+          "source_url": "https://www.data.qld.gov.au/dataset/child-care-licence-register",
+          "source_type": "official_register",
+          "retrieved": "2026-12-22",
+          "verify": false
+        },
+        {
+          "claim": "The Victorian regulator's page links a register of approved children's services (limited hours and occasional care under Victorian law) as a spreadsheet labelled December 2026. The file was not opened, so its rows are not counted.",
+          "source_url": "https://www.vecra.vic.gov.au/childrens-services-regulated-under-victorian-law",
+          "source_type": "official_register",
+          "retrieved": "2026-12-22",
+          "verify": false
+        },
+        {
+          "claim": "Tasmania lists its licensed child care services (outside the NQF, under the Child Care Act 2001) by region on a web page. A helper counted 16 entries; not re-counted.",
+          "source_url": "https://educationandcare.tas.gov.au/families-and-communities/licensed-child-care-services/",
+          "source_type": "official_register",
+          "retrieved": "2026-12-22",
+          "verify": false
+        },
+        {
+          "claim": "The ACT lists the services that continue to operate under the Children and Young People Act 2008 in a web table, last updated 28 July 2026. A helper counted 11 entries; not re-counted.",
+          "source_url": "https://www.act.gov.au/open/services-under-the-children-and-young-people-act",
+          "source_type": "official_register",
+          "retrieved": "2026-12-22",
+          "verify": false
+        },
+        {
+          "claim": "SA ESB's residual services page says nine Community Child Care Fund Restricted services came under South Australian law from 1 December 2025 and links no list of residual services.",
           "source_url": "https://esb.sa.gov.au/early-childhood/residual-services",
           "source_type": "official_report",
-          "retrieved": "2026-10-29",
-          "verify": true
+          "retrieved": "2026-12-22",
+          "verify": false
+        },
+        {
+          "claim": "The WA regulator's legislation page says a small number of services, such as occasional care and mobile services, are covered by WA law, and has no list or register of them.",
+          "source_url": "https://www.wa.gov.au/organisation/department-of-communities/education-and-care-regulatory-unit-legislation",
+          "source_type": "official_report",
+          "retrieved": "2026-12-22",
+          "verify": false
+        },
+        {
+          "claim": "The NSW regulator's data page gives 6,233 approved early learning services in NSW and 6,162 approved under the NQF at 30 September 2026, with no list or count of state-law services. The difference is not a published count of services outside the NQF.",
+          "source_url": "https://www.nsw.gov.au/departments-and-agencies/early-learning-commission/regulatory-data/applications-and-approvals",
+          "source_type": "official_report",
+          "retrieved": "2026-12-22",
+          "verify": false
+        },
+        {
+          "claim": "The data behind a StartingBlocks service page carries set wording for services outside the NQF: the service does not operate under the National Quality Framework, is not assessed against the National Quality Standard, may be subject to other regulatory systems, and the reader should contact the provider. It names no instrument or regulator. No page for such a service was read, so coverage is not known.",
+          "source_url": "https://www.startingblocks.gov.au/find-child-care",
+          "source_type": "official_register",
+          "retrieved": "2026-12-22",
+          "verify": false
         }
       ],
       "open_questions": [
-        "Is there an official source for 473 and 142 (Senate Estimates QoN, October 2026 Education Ministers communique)?",
-        "Do NSW, Victoria, WA, SA, Tasmania, ACT, NT or the Commonwealth (CCCFR) publish any list of non-NQF services?",
-        "How many rows does the Queensland QEC register hold and under what licence?"
+        "Is there an official source for 473 and 142? The October 2026 estimates record, the July and November 2026 Education Ministers communiques and the Australian Government response of 29 October 2026 could not be read (the hosts refuse automated readers); a person would need to save them.",
+        "Do the NSW, WA, SA and NT regulators hold a list of state-law services that they publish or would release? Asking is the owner's step.",
+        "How many rows do the Queensland and Victorian registers hold? Neither file could be opened within robots rules.",
+        "Which services outside the NQF does StartingBlocks list, and how many? Its wording for them was read; no such service's page was.",
+        "Is there any public list of Commonwealth-funded services outside the NQF (CCCFR)?"
       ],
-      "next_action": "register-auditor: check each non-Queensland regulator for a non-NQF licence register; source-researcher: search Senate Estimates QoN and the October 2026 communique for 473 or 142. If no lists exist, validate on official absence; if they do, treat as aggregation.",
-      "last_reviewed": "2026-10-29"
+      "next_action": "Owner: decide whether to save by hand the estimates record, the two communiques and the government response, and whether to ask the NSW, WA, SA and NT regulators for their lists. No build work until then: joining the four published lists would add new named records and needs the owner's go. Evidence in research/2026-12-22-gap-004-non-nqf-lists.md.",
+      "last_reviewed": "2026-12-22"
     },
     {
       "id": "GAP-005",
@@ -282,11 +333,74 @@
     {
       "id": "GAP-006",
       "title": "Rating age is not surfaced as a risk signal",
-      "description": "StartingBlocks shows the last regulator visit date but not how old the rating is relative to the sector, so an old rating looks as strong as a recent one. The ingredients are public: the ACECQA register CSV carries RatingsIssued (month and year only) and Last Visit Date, so this is a presentation and analysis gap rather than missing data.",
-      "status": "hypothesis",
-      "confidence": "Low",
+      "description": "Rejected on 2026-12-22. The hypothesis read: StartingBlocks shows the last regulator visit date but not how old the rating is relative to the sector, so an old rating looks as strong as a recent one. Tested against the pages: a StartingBlocks service page shows the month and year the current and the previous rating were issued (two pages read), and this project's site shows the same date, so the age of a rating is shown. A target of an assessment and rating visit on average every three years is also listed, in a state regulator's communique, among the actions that followed the Education Ministers Meeting of August 2025. The part that still holds is narrower: nothing beside a rating compares its age with the sector or flags an old one, and no current national spread of rating age was found. ACECQA's Annual Performance Report 2025 does not give one; its online Snapshot was not read.",
+      "status": "rejected",
+      "confidence": "Medium",
       "tractability": "aggregation",
       "evidence": [
+        {
+          "claim": "A StartingBlocks service page shows 'Quality rating issued' with a month and year for the overall rating and for the previous overall rating, beside 'Last visited by regulatory authority'. Two service pages read; no flag for an old rating and no comparison with other services.",
+          "source_url": "https://www.startingblocks.gov.au/find-child-care",
+          "source_type": "official_register",
+          "retrieved": "2026-12-22",
+          "verify": false
+        },
+        {
+          "claim": "The Tasmanian regulator's stakeholder communique of September 2025 lists, among actions following the Education Ministers Meeting of August 2025, that all services are to have an assessment and rating visit on average every three years, with higher frequencies for services rated Working Towards. The ministers' own communique was not read.",
+          "source_url": "https://publicdocumentcentre.education.tas.gov.au/library/Shared%20Documents/ECU-SRG-Communique-September-2025.pdf",
+          "source_type": "official_report",
+          "retrieved": "2026-12-22",
+          "verify": false
+        },
+        {
+          "claim": "The South Australian regulator says its plan works towards every service being assessed and rated at least every three years.",
+          "source_url": "https://www.esb.sa.gov.au/news/update-2024-25-assessment-and-rating",
+          "source_type": "official_report",
+          "retrieved": "2026-12-22",
+          "verify": false
+        },
+        {
+          "claim": "The NSW independent review of May 2025 publishes, in Table 12, how long NSW services had been rated Working Towards: 41% of 407 had held that rating for 42 months or more at the end of 2024.",
+          "source_url": "https://education.nsw.gov.au/content/dam/main-education/about-us/strategies-and-reports/media/documents/Final_Report_-_Early_Childhood_Education_and_Care_Regulation_in_NSW_Independent_Review_-_May_2025.pdf",
+          "source_type": "official_report",
+          "retrieved": "2026-12-22",
+          "verify": false
+        },
+        {
+          "claim": "The Report on Government Services 2026 says 92.8% of NQF approved services had a quality rating at 30 June 2025 and 24.5% were assessed or reassessed in the previous 12 months (table 3A.29). It gives no time since last rating.",
+          "source_url": "https://www.pc.gov.au/ongoing/report-on-government-services/child-care-education-and-training/early-childhood-education-and-care/",
+          "source_type": "official_report",
+          "retrieved": "2026-12-22",
+          "verify": false
+        },
+        {
+          "claim": "ACECQA's NQF Annual Performance Report 2025 (64 pages, text searched on 2026-12-22) has no figure or table giving time since a service's last rating or the time between assessments. It reports ratings by the financial year awarded (Figure 5) and outcomes at reassessment (Table 1).",
+          "source_url": "https://www.acecqa.gov.au/sites/default/files/2025-12/2025-NQF-Annual-Performance-Report.pdf",
+          "source_type": "official_report",
+          "retrieved": "2026-12-22",
+          "verify": false
+        },
+        {
+          "claim": "The Productivity Commission's 2024 inquiry report finds the time between quality assessments unacceptably long (finding 8.1) and recommends regulators publish the average time between reassessments (recommendation 8.1). Read by a helper; not re-checked.",
+          "source_url": "https://assets.pc.gov.au/inquiries/completed/childhood/report/childhood-volume1-report.pdf",
+          "source_type": "official_report",
+          "retrieved": "2026-12-22",
+          "verify": true
+        },
+        {
+          "claim": "NSW Legislative Council Report 55 (May 2026), Recommendation 14, calls for assessment and rating of every service at least every three years. Read by a helper; not re-checked. The NSW Government response was not read.",
+          "source_url": "https://files.parliament.nsw.gov.au/fileapi/ParlFiles/GetArtifact?serverRelativeUrl=%2Flcdocs%2Finquiries%2F3098%2FReport+No.+55+-+PC3+-+ECEC+-+20+May+2026+-+FINAL.pdf",
+          "source_type": "parliamentary",
+          "retrieved": "2026-12-22",
+          "verify": true
+        },
+        {
+          "claim": "The services file of the National Registers carries RatingsIssued (month and year), PreviousRatingsIssued and Last Visit Date, so rating age can be counted to the month. Confirmed in the snapshot of 2026-12-16: 17,169 of 18,226 services carry an issue month.",
+          "source_url": "https://www.acecqa.gov.au/sites/default/files/national-registers/services/Education-services-au-export.csv",
+          "source_type": "official_register",
+          "retrieved": "2026-12-22",
+          "verify": false
+        },
         {
           "claim": "StartingBlocks added the last regulatory authority visit date in September 2025.",
           "source_url": "https://www.acecqa.gov.au/latest-news/more-compliance-information-families-startingblocksgovau",
@@ -299,29 +413,15 @@
           "source_type": "official_report",
           "retrieved": "2026-10-29",
           "verify": false
-        },
-        {
-          "claim": "The ACECQA services CSV carries RatingsIssued (month and year, for example Jan 2026), PreviousRatingsIssued and Last Visit Date, so rating age is derivable to month precision.",
-          "source_url": "https://www.acecqa.gov.au/sites/default/files/national-registers/services/Education-services-au-export.csv",
-          "source_type": "official_register",
-          "retrieved": "2026-10-29",
-          "verify": false
-        },
-        {
-          "claim": "Trade press reports that NSW LC Report 55 called for mandatory assessment and rating of every service at least every three years, which suggests old ratings are a recognised concern.",
-          "source_url": "https://thesector.com.au/article/nsw-parliamentary-inquiry-ecec-sector-major-reform-warning",
-          "source_type": "media",
-          "retrieved": "2026-10-29",
-          "verify": true
         }
       ],
       "open_questions": [
-        "Does a StartingBlocks service page show the rating issued date?",
-        "What is the distribution of time since last rating, by state, in a nocache snapshot of the register CSV?",
-        "Does the NQF Snapshot already report time since last assessment?"
+        "Does ACECQA's online Snapshot publish time since last rating for all rated services? It was not read: it answered 403 to a helper and its robots.txt is contradictory. The Annual Performance Report 2025 does not.",
+        "Is progress against the three-year average target reported anywhere?",
+        "Owner: should this project show or publish rating age figures of its own? A table by state would be a finding of the project's own and a use of the National Registers beyond the three the permission names."
       ],
-      "next_action": "register-auditor: have a human check whether StartingBlocks shows the rating date; if it does, reject this gap. Otherwise compute the rating age distribution internally from one nocache snapshot (no republication) once Phase 2 starts.",
-      "last_reviewed": "2026-10-29"
+      "next_action": "None for the gap as written. If the owner wants a rating age view, a person first checks ACECQA's online Snapshot; a new, narrower gap is opened only if it does not already publish it. Evidence in research/2026-12-22-gap-006-rating-age.md.",
+      "last_reviewed": "2026-12-22"
     },
     {
       "id": "GAP-007",
