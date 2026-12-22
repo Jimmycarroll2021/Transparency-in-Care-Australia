@@ -11,3 +11,6 @@ legal review is done and approved.
 - Run: `npm install && npm run dev`, then open http://localhost:3000.
 - Static build: `npm run build` writes `out/`, which any static host can serve.
 - Deploy: `npm run build`, then `npx wrangler pages deploy out --project-name transparencyincare`.
+- Icon and share card: `src/app/icon.svg` and `src/app/share-card.svg` are the sources. `src/app/favicon.ico`,
+  `src/app/apple-icon.png` and `public/img/share-card.png` are pictures of them, drawn in headless Chromium with the
+  site's own fonts. Redraw the pictures when a source changes.

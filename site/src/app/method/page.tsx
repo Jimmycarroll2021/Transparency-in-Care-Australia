@@ -3,11 +3,16 @@ import { Doc, Out, Section } from "../doc";
 import { fmtDate, registerStale } from "../../lib/data";
 import { mappedServicesWithActions, meta, namesWithheld, registerCount, type RegisterCount } from "../../lib/build-data";
 import { REGISTERS } from "../../lib/registers";
+import { shareCard } from "../../lib/config";
+
+const title = "Method | Transparency in Care Australia";
+const description = "Where every rating and enforcement action on this site comes from, how each is matched to a service, and what is missing.";
 
 export const metadata: Metadata = {
-  title: "Method | Transparency in Care Australia",
-  description: "Where every rating and enforcement action on this site comes from, how each is matched to a service, and what is missing.",
+  title,
+  description,
   alternates: { canonical: "/method" },
+  ...shareCard(title, description, "/method"),
 };
 
 const n = (x: number) => x.toLocaleString("en-AU");

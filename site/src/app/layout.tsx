@@ -2,30 +2,22 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Inter_Tight, JetBrains_Mono, Public_Sans } from "next/font/google";
 import "./globals.css";
+import { shareCard } from "../lib/config";
 
 const sans = Public_Sans({ variable: "--font-public-sans", subsets: ["latin"] });
 const display = Inter_Tight({ variable: "--font-display-face", subsets: ["latin"] });
 const mono = JetBrains_Mono({ variable: "--font-mono-face", subsets: ["latin"] });
 
+const description = "Approved children's education and care services in Australia on one map, with the enforcement actions found in regulators' published registers.";
+
+// The icons are the image files beside this one.
 export const metadata: Metadata = {
   title: "Transparency in Care Australia",
-  description: "Approved children's education and care services in Australia on one map, with the enforcement actions found in regulators' published registers.",
+  description,
   metadataBase: new URL("https://transparencyincare.org"),
   alternates: { canonical: "/" },
   robots: { index: true, follow: true },
-  openGraph: {
-    type: "website",
-    url: "/",
-    siteName: "Transparency in Care Australia",
-    title: "Transparency in Care Australia",
-    description: "Approved children's education and care services in Australia on one map, with the enforcement actions found in regulators' published registers.",
-    locale: "en_AU",
-  },
-  twitter: {
-    card: "summary",
-    title: "Transparency in Care Australia",
-    description: "Approved children's education and care services in Australia on one map, with the enforcement actions found in regulators' published registers.",
-  },
+  ...shareCard("Transparency in Care Australia", description, "/"),
 };
 
 const structuredData = {
