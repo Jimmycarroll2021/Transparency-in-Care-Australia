@@ -19,7 +19,7 @@ from scrapers import parse_qld_enforcement as candidate
 
 ROOT = Path(__file__).resolve().parent.parent
 # PR #10: a fixed base, the PR #8 merge (the tied blocklist rule, before the allowlist).
-BASE_SHA = "2ea37278b9e845689299a4073e741accc4418ffc"
+BASE_SHA = "c4b861edc0429a02edcce3d41baed086645a7fef"
 HEADER = (
     "<tr><th><p>Provider or individual name</p><p>Service name</p></th>"
     "<th>Date of action</th><th>Details</th><th>Breaches (if applicable)</th></tr>"
