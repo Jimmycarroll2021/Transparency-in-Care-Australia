@@ -7,6 +7,8 @@ Inputs (all already reproducible from the pipeline):
 - data/processed/provider-profile.csv: provider legal names (null where withheld).
 - data/processed/provider-group-heads-msr.csv and provider-group-edges-msr.csv: corporate groups
   from the Modern Slavery Statements Register (ABN matches only).
+- data/national-registers-checked.txt: the UTC date of the newest daily run whose download of the
+  National Registers was accepted, changed or not. Only the daily job writes it.
 - data/raw/abs-boundaries/: ABS ASGS 2021 states, suburbs and suburb points (CC BY 4.0).
 
 Placement: a service is drawn at the ABS centre point of its suburb, spread in a small sunflower
@@ -20,11 +22,14 @@ Outputs:
 - site/public/data/services.json  one compact row per placed service
 - site/public/data/actions.json   published enforcement actions per service approval number
 - site/public/data/providers.json provider names, service counts and group keys
-- data/processed/site-data.provenance.json  every input file with its sha256
+- data/processed/site-data.provenance.json  every input file with its sha256, but for the check
+  date, which the daily job also moves without a rebuild
 
 Coordinates are Albers equal-area (GDA94 Australian Albers parameters) in units of 100 m.
 
-Usage: python3 scrapers/build_site_data.py
+Usage: python3 scrapers/build_site_data.py [--check-date-only]
+
+--check-date-only puts the recorded check date in meta.json and leaves everything else as it is.
 """
 
 from __future__ import annotations
@@ -49,6 +54,7 @@ SB_LINKS = PROCESSED_DIR / "startingblocks-links.csv"
 # Records taken off the site while a correction is checked: record_id, withheld_on, reason.
 # The reason never names a person. See docs/ops/CORRECTIONS-RUNBOOK.md.
 WITHHELD = PROJECT_ROOT / "data" / "withheld-records.csv"
+REGISTERS_CHECKED = PROJECT_ROOT / "data" / "national-registers-checked.txt"
 ABS_DIR = RAW_DIR / "abs-boundaries"
 
 STATE_CODES = {
@@ -284,6 +290,27 @@ def to_int(value: str | None) -> int:
         return int(value or 0)
     except ValueError:
         return 0
+
+
+def ratings_checked(path: Path, ratings: str | None) -> str | None:
+    """The date the National Registers were last checked, from the committed record. No record means
+    null, never a guess. A copy saved after the recorded check (by hand) is itself a check."""
+    if ratings is None or not path.exists():
+        return None
+    return max(date.fromisoformat(path.read_text(encoding="utf-8").strip()).isoformat(), ratings)
+
+
+def dump(name: str, obj) -> None:
+    (SITE_DATA / name).write_text(json.dumps(obj, separators=(",", ":"), ensure_ascii=False))
+
+
+def record_check_date() -> int:
+    """For a day when the registers had not changed: move the check date in meta.json only."""
+    meta = json.loads((SITE_DATA / "meta.json").read_text())
+    captured = meta["captured"]
+    captured["ratings_checked"] = ratings_checked(REGISTERS_CHECKED, captured["ratings"])
+    dump("meta.json", meta)
+    return 0
 
 
 def main() -> int:
@@ -551,9 +578,6 @@ def main() -> int:
             )
 
     # 6. Write
-    def dump(name: str, obj) -> None:
-        (SITE_DATA / name).write_text(json.dumps(obj, separators=(",", ":"), ensure_ascii=False))
-
     service_fields = [
         "se",
         "n",
@@ -602,7 +626,12 @@ def main() -> int:
         (PROCESSED_DIR / "acecqa-services-latest.provenance.json").read_text()
     )
     stamp = re.search(r"(\d{4}-\d{2}-\d{2})T\d{4}Z", " ".join(services_prov.get("raw_inputs", [])))
-    captured = {"ratings": stamp.group(1) if stamp else None, "registers": registers}
+    ratings = stamp.group(1) if stamp else None
+    captured = {
+        "ratings": ratings,
+        "ratings_checked": ratings_checked(REGISTERS_CHECKED, ratings),
+        "registers": registers,
+    }
     coverage = {}
     for r in by_service:
         if r["coverage_note"] and r["state"] and r["state"] not in coverage:
@@ -692,4 +721,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(record_check_date() if sys.argv[1:] == ["--check-date-only"] else main())
