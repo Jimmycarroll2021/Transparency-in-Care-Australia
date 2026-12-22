@@ -13,6 +13,7 @@ Samples are picked from the data files at run time, so new data cannot break the
 from __future__ import annotations
 
 import functools
+import html
 import http.server
 import json
 import os
@@ -102,7 +103,7 @@ def _open_service(page, base: str, row: dict):
     box = page.get_by_placeholder("Search a service, suburb or provider")
     box.wait_for(timeout=30_000)
     box.fill(row["se"])
-    page.get_by_role("listbox").get_by_role("button").first.click()
+    page.get_by_role("list", name="Search results").get_by_role("button").first.click()
     detail = page.get_by_label("Service detail")
     detail.wait_for(timeout=10_000)
     return detail
@@ -368,3 +369,327 @@ def test_the_state_table_says_which_state_registers_are_not_collected(site, brow
         assert "not evidence of safety" in text
     finally:
         page.close()
+
+
+# ---- Accessibility: the WCAG 2.1 AA rules a machine can check, on every state a reader can reach.
+
+AXE = ROOT / "site" / "node_modules" / "axe-core" / "axe.min.js"
+WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]
+SEARCH = "Search a service, suburb or provider"
+
+# Text with too little contrast against what is painted behind it, taking the map as the page
+# colour. axe cannot judge text on the see-through panels, so it is measured here: 4.5 to 1, or
+# 3 to 1 for large text. Colours are read through a canvas, whatever notation the browser reports.
+LOW_CONTRAST = r"""
+() => {
+  const pen = Object.assign(document.createElement('canvas'), {width: 1, height: 1}).getContext('2d', {willReadFrequently: true});
+  const rgba = c => { pen.clearRect(0, 0, 1, 1); pen.fillStyle = c; pen.fillRect(0, 0, 1, 1); const d = pen.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+  const mix = (under, top, a) => [0, 1, 2].map(i => under[i] * (1 - a) + top[i] * a);
+  const light = c => c.map(v => v / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const page = rgba(getComputedStyle(document.body).backgroundColor);
+  const ratio = (el, colour) => {
+    const chain = []; for (let n = el; n; n = n.parentElement) chain.unshift(n);
+    let under = page; const faded = [];
+    for (const n of chain) {
+      const cs = getComputedStyle(n); if (Number(cs.opacity) < 1) faded.push([under, Number(cs.opacity)]);
+      const bg = rgba(cs.backgroundColor); under = mix(under, bg, bg[3]);
+    }
+    const ink = rgba(colour); let text = mix(under, ink, ink[3]);
+    for (const [base, a] of faded.reverse()) { under = mix(base, under, a); text = mix(base, text, a); }
+    const [hi, lo] = [light(text), light(under)].sort((a, b) => b - a);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  const scope = document.querySelector('dialog[open]') || document.body;
+  const low = []; const seen = new Set();
+  const walk = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+  for (let t; (t = walk.nextNode()); ) {
+    const el = t.parentElement;
+    if (!t.nodeValue.trim() || seen.has(el) || !el.getClientRects().length || el.closest('.sr-only, script, style')) continue;
+    seen.add(el);
+    const cs = getComputedStyle(el); const px = parseFloat(cs.fontSize);
+    const need = px >= 24 || (px >= 18.66 && Number(cs.fontWeight) >= 700) ? 3 : 4.5;
+    const got = ratio(el, cs.color);
+    if (got < need) low.push(`contrast ${got.toFixed(2)} of ${need}: ${t.nodeValue.trim().slice(0, 40)}`);
+  }
+  for (const el of scope.querySelectorAll('input[placeholder]')) {
+    const got = ratio(el, getComputedStyle(el, '::placeholder').color);
+    if (got < 4.5) low.push(`contrast ${got.toFixed(2)} of 4.5: placeholder ${el.placeholder}`);
+  }
+  return low;
+}
+"""
+
+# Buttons, labelled controls and links that stand on their own line, smaller than 24 px either way.
+# (A link inside a sentence is exempt, and a checkbox is pressed through its label.)
+SMALL_TARGETS = r"""
+() => [...(document.querySelector('dialog[open]') || document.body).querySelectorAll('button, label, a')]
+  .filter(e => e.getClientRects().length && !e.closest('.sr-only') && !(e.tagName === 'A' && getComputedStyle(e).display === 'inline'))
+  .map(e => [e, e.getBoundingClientRect()])
+  .filter(([, r]) => r.width < 24 || r.height < 24)
+  .map(([e, r]) => `target ${Math.round(r.width)}x${Math.round(r.height)}: ${(e.innerText || e.getAttribute('aria-label') || '').trim().slice(0, 40)}`)
+"""
+
+
+def _luminance(colour: str) -> float:
+    parts = [int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    lin = [v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4 for v in parts]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def test_every_rating_colour_stands_out_from_the_page():
+    # The map draws each rating in its colour on the page colour, and the key shows the same
+    # colour: a mark a reader must tell from the page needs 3 to 1 against it.
+    src = (ROOT / "site" / "src" / "lib" / "data.ts").read_text()
+    block = src[src.index("export const RATING_COLOUR") :]
+    colours = dict(
+        re.findall(r'^\s*(\d):\s*"(#[0-9a-f]{6})"', block[: block.index("};")], flags=re.M)
+    )
+    css = (ROOT / "site" / "src" / "app" / "globals.css").read_text()
+    page = _luminance(re.search(r"--night:\s*(#[0-9a-f]{6})", css).group(1))
+    assert sorted(colours) == ["0", "1", "2", "3", "4", "5"]
+    low = {r: c for r, c in colours.items() if (_luminance(c) + 0.05) / (page + 0.05) < 3}
+    assert not low, low
+
+
+def _record_with_actions(data: dict) -> dict:
+    """A named service with actions; one with an action outside the window if there is one."""
+    rows = [
+        r
+        for r in data["rows"]
+        if r["n"] and r["x"] is not None and r["live"] and data["actions"].get(r["se"])
+    ]
+    if not rows:
+        pytest.fail("no service in the site data has an action")
+    return max(rows, key=lambda r: r["at"] > r["a"])
+
+
+def _map_loaded(page, base: str):
+    page.goto(base)
+    page.get_by_placeholder(SEARCH).wait_for(timeout=30_000)
+    page.get_by_text("Loading the register").wait_for(state="detached", timeout=30_000)
+
+
+def _reader_states(page, base: str, data: dict, view: str):
+    """Walk the page through each state a reader can put it in, naming each as it is reached."""
+    _map_loaded(page, base)
+    yield "map"
+    page.get_by_role("button", name=re.compile("About this site")).first.click()
+    page.get_by_role("dialog").wait_for()
+    yield "about"
+    page.keyboard.press("Escape")
+    if view == "phone":
+        page.get_by_role("button", name=re.compile("Key and numbers")).click()
+    yield "key and numbers"
+    page.get_by_role("button", name="NQS rating").click()
+    yield "ratings"
+    if view == "phone":
+        page.get_by_role("button", name=re.compile("Show map")).click()
+    with_actions = _record_with_actions(data)
+    page.get_by_placeholder(SEARCH).fill(with_actions["sub"])
+    page.get_by_role("list", name="Search results").wait_for()
+    yield "search results"
+    _open_service(page, base, with_actions)
+    yield "record with actions"
+    _open_service(page, base, _pick(data, lambda r, acts: r["at"] == 0 and not acts))
+    yield "record without actions"
+    page.goto(base + "method.html")
+    yield "method"
+    page.goto(base + "corrections.html")
+    yield "corrections"
+
+
+@pytest.mark.parametrize("view", sorted(VIEWPORTS))
+def test_every_state_of_every_page_passes_the_accessibility_rules(site, browser, data, view):
+    if not AXE.exists():
+        _missing("axe-core is not installed (run `npm ci` in site/)")
+    # Reduced motion, so nothing is measured half way through fading in.
+    page = browser.new_page(viewport=VIEWPORTS[view], reduced_motion="reduce")
+    problems = {}
+    try:
+        for state in _reader_states(page, site, data, view):
+            page.add_script_tag(path=str(AXE))
+            broken = page.evaluate(
+                "tags => axe.run(document, {runOnly: {type: 'tag', values: tags},"
+                " resultTypes: ['violations']}).then(r => r.violations)",
+                WCAG,
+            )
+            found = [f"{rule['id']}: {node['target']}" for rule in broken for node in rule["nodes"]]
+            found += page.evaluate(LOW_CONTRAST) + page.evaluate(SMALL_TARGETS)
+            if found:
+                problems[state] = found
+    finally:
+        page.close()
+    assert not problems, problems
+
+
+def _focus() -> str:
+    """Where the keyboard is: the element's tag and name, and its focus ring."""
+    return (
+        "(() => { const e = document.activeElement; if (e === document.body) return null;"
+        " const cs = getComputedStyle(e);"
+        " return [e.tagName, (e.getAttribute('aria-label') || e.innerText || e.id).trim(),"
+        " cs.outlineStyle, parseFloat(cs.outlineWidth)]; })()"
+    )
+
+
+def test_the_map_page_works_from_the_keyboard_alone(site, browser, data):
+    state = _load("states.json")[0]
+    row = _pick(data, lambda r, acts: True)
+    page = browser.new_page(viewport=VIEWPORTS["desktop"], reduced_motion="reduce")
+    try:
+        _map_loaded(page, site)
+        # Tab reaches the map, the search box and every state, and each stop shows a focus ring.
+        stops = []
+        for _ in range(80):
+            page.keyboard.press("Tab")
+            stop = page.evaluate(_focus())
+            if stop is None:
+                break
+            stops.append(stop)
+        assert not [s for s in stops if s[2] == "none" or s[3] < 2], "a stop has no focus ring"
+        tags = [s[0] for s in stops]
+        assert "CANVAS" in tags and "INPUT" in tags
+        assert sum("on the map" in s[1] for s in stops) == len(_load("states.json"))
+
+        # About: the keyboard goes into the dialog, stays there, and Escape hands it back.
+        opener = page.get_by_role("button", name=re.compile("About this site")).first
+        opener.focus()
+        page.keyboard.press("Enter")
+        page.get_by_role("dialog").wait_for()
+        inside = (
+            "document.activeElement === document.body || !!document.activeElement.closest('dialog')"
+        )
+        assert page.evaluate("!!document.activeElement.closest('dialog')")
+        for _ in range(8):
+            page.keyboard.press("Tab")
+            assert page.evaluate(inside), "the keyboard left the open dialog"
+        page.keyboard.press("Escape")
+        assert page.get_by_role("dialog").count() == 0
+        assert opener.evaluate("e => e === document.activeElement")
+
+        # A state from the table, then back: the keyboard is never dropped.
+        page.get_by_role("button", name=re.compile(f"^{state['code']}: show")).focus()
+        page.keyboard.press("Enter")
+        assert page.evaluate(_focus())[:2] == ["H2", state["name"].upper()]
+        page.get_by_role("button", name="← Australia").focus()
+        page.keyboard.press("Enter")
+        assert page.evaluate(_focus())[0] == "CANVAS"
+        page.get_by_role("heading", name="Australia").wait_for()
+
+        # The map itself: a key moves it, and Enter at the national view opens the state under the mark.
+        canvas = page.locator("canvas")
+        page.keyboard.press("+")
+        page.wait_for_timeout(300)
+        before = canvas.screenshot()
+        page.keyboard.press("ArrowRight")
+        page.wait_for_timeout(300)
+        assert canvas.screenshot() != before, "an arrow key did not move the map"
+        page.keyboard.press("-")
+        page.keyboard.press("ArrowLeft")
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(300)
+        assert page.get_by_role("heading", name="Australia", exact=True).count() == 0
+
+        # Search: results are announced, a record takes the keyboard, and Escape gives it back to the map.
+        box = page.get_by_placeholder(SEARCH)
+        box.focus()
+        page.keyboard.type(row["se"])
+        page.get_by_role("list", name="Search results").wait_for()
+        assert "1 match shown" in page.get_by_role("status").inner_text()
+        page.keyboard.press("Tab")
+        page.keyboard.press("Enter")
+        page.get_by_label("Service detail").wait_for()
+        assert page.evaluate(_focus())[:2] == ["ASIDE", "Service detail"]
+        page.keyboard.press("Escape")
+        assert page.get_by_label("Service detail").count() == 0
+        assert page.evaluate(_focus())[0] == "CANVAS"
+    finally:
+        page.close()
+
+
+@pytest.mark.parametrize("name", ["", "method.html", "corrections.html"])
+def test_nothing_is_out_of_reach_on_a_very_small_screen(site, browser, name):
+    # 320 by 256 px is a 1280 by 1024 screen zoomed to 400%, the size the reflow rule is judged at.
+    page = browser.new_page(viewport={"width": 320, "height": 256}, reduced_motion="reduce")
+    try:
+        if name:
+            page.goto(site + name)
+        else:
+            _map_loaded(page, site)
+            # Scroll as a reader does, with the wheel over the title; a script could scroll
+            # a box the reader cannot.
+            page.mouse.move(160, 60)
+            page.mouse.wheel(0, 2000)
+            page.wait_for_timeout(300)
+            for control in (
+                page.get_by_placeholder(SEARCH),
+                page.get_by_role("button", name="About this site"),
+                page.get_by_role("button", name=re.compile("Key and numbers")),
+            ):
+                box = control.bounding_box()
+                assert box["y"] >= 0 and box["y"] + box["height"] <= 256, (
+                    "a control cannot be reached"
+                )
+        wide = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+        assert wide <= 0, "the page scrolls sideways"
+    finally:
+        page.close()
+
+
+# ---- Icons, and what a shared link shows.
+
+SHARED = {
+    "index.html": "https://transparencyincare.org",
+    "method.html": "https://transparencyincare.org/method",
+    "corrections.html": "https://transparencyincare.org/corrections",
+}
+
+
+def _png_size(path: Path) -> tuple[int, int]:
+    head = path.read_bytes()[:24]
+    assert head[:8] == b"\x89PNG\r\n\x1a\n", f"{path.name} is not a PNG"
+    return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
+
+
+@pytest.mark.parametrize("name", sorted(SHARED))
+def test_each_page_has_its_icons_and_a_share_card_under_its_own_address(name):
+    if not (OUT / name).exists():
+        _missing("site/out is not built (run `npm run build` in site/)")
+    text = (OUT / name).read_text(encoding="utf-8")
+    head = text[: text.index("</head>")]
+
+    def meta(key: str) -> str:
+        found = re.search(rf'<meta (?:property|name)="{re.escape(key)}" content="([^"]*)"', head)
+        assert found, f"{key} is missing"
+        return html.unescape(found.group(1))
+
+    def link(rel: str, kind: str) -> Path:
+        found = re.search(rf'<link rel="{rel}" href="/([^"?]+)[^>]*type="{re.escape(kind)}"', head)
+        assert found, f"{rel} {kind} is missing"
+        return OUT / found.group(1)
+
+    # The card names this page, not the home page.
+    canonical = re.search(r'<link rel="canonical" href="([^"]*)"', head).group(1)
+    assert meta("og:url") == canonical == SHARED[name]
+    title = html.unescape(re.search(r"<title>([^<]*)</title>", head).group(1))
+    assert meta("og:title") == meta("twitter:title") == title
+    assert meta("og:description") == meta("twitter:description") == meta("description")
+    assert meta("twitter:card") == "summary_large_image"
+
+    # One picture, 1200 by 630, with words for readers who cannot see it.
+    image = urlparse(meta("og:image"))
+    assert meta("twitter:image") == meta("og:image")
+    assert (image.scheme, image.hostname) == ("https", "transparencyincare.org")
+    size = _png_size(OUT / image.path.lstrip("/"))
+    assert size == (1200, 630) == (int(meta("og:image:width")), int(meta("og:image:height")))
+    assert meta("og:image:alt") == meta("twitter:image:alt")
+
+    # Icons: the file browsers ask for by name, a drawing, and one for a phone's home screen.
+    assert (OUT / "favicon.ico").read_bytes()[:4] == b"\x00\x00\x01\x00"
+    assert link("icon", "image/x-icon") == OUT / "favicon.ico"
+    assert link("icon", "image/svg+xml").read_text(encoding="utf-8").startswith("<svg")
+    assert _png_size(link("apple-touch-icon", "image/png")) == (180, 180)
+
+    # The words describe a public record; none of them scores or ranks a service.
+    words = " ".join([title, meta("description"), meta("og:image:alt")]).lower()
+    assert not [w for w in ("risk", "score", "rank", "unsafe", "danger") if w in words]

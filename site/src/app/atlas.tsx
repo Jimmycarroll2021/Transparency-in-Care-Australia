@@ -25,6 +25,7 @@ const LABEL_K = 0.55; // zoom at which suburb names show
 const CELL = 60; // spatial grid cell, in 100 m units
 const MD = 768; // Tailwind md breakpoint: below it the layout is the phone layout
 const TOP_BAR = 150; // phones: space above the map until the title, search and toolbar are measured
+const AIM = 14; // keyboard: radius of the aiming mark, and how near a service must be for Enter to open it
 
 type Mode = "enforcement" | "rating";
 type Camera = { cx: number; cy: number; k: number };
@@ -86,6 +87,8 @@ export function Atlas() {
   const headerRef = useRef<HTMLElement>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
   const topBar = useRef(TOP_BAR); // phones: bottom of the title, search and toolbar, measured
+  const aim = useRef(false); // the map is being moved by keyboard: draw the mark that Enter opens
+  const numbersRef = useRef<HTMLHeadingElement>(null);
 
   // Mutable render state, read by the animation loop.
   const cam = useRef<Camera>({ cx: 0, cy: 0, k: 0.02 });
@@ -158,6 +161,12 @@ export function Atlas() {
   };
 
   const nodeRadius = (k: number) => clamp(0.9 + k * 3.2, 1.1, 6);
+
+  // Keyboard: the middle of the part of the map the panels leave clear.
+  const aimPoint = () => {
+    const { w, h } = size.current;
+    return w >= MD ? ([(380 + w) / 2, h / 2] as const) : ([w / 2, (topBar.current + h) / 2] as const);
+  };
 
   // Find the nearest visible service within 10 px of a screen point.
   const pick = useCallback(
@@ -249,7 +258,7 @@ export function Atlas() {
           }
           if (c.k >= LABEL_K) {
             ctx.font = `10px var(--font-mono-face), ui-monospace, monospace`;
-            ctx.fillStyle = `rgba(${CHALK}, 0.42)`;
+            ctx.fillStyle = `rgba(${CHALK}, 0.55)`;
             ctx.textAlign = "center";
             const taken = new Set<string>();
             for (const sub of subs) {
@@ -313,11 +322,11 @@ export function Atlas() {
               ctx.fill();
             }
           } else {
-            ctx.fillStyle = `rgba(${CHALK}, ${alpha * 0.32})`;
+            ctx.fillStyle = `rgba(${CHALK}, ${alpha * 0.4})`;
             ctx.fillRect(x - r * 0.7, y - r * 0.7, r * 1.4, r * 1.4);
           }
         } else {
-          ctx.globalAlpha = alpha * (s.r ? 0.95 : 0.6);
+          ctx.globalAlpha = alpha;
           ctx.fillStyle = RATING_COLOUR[s.r] ?? RATING_COLOUR[0]!;
           ctx.beginPath();
           ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -448,6 +457,18 @@ export function Atlas() {
         ctx.arc(x, y, r + 4, 0, Math.PI * 2);
         ctx.stroke();
       }
+      if (aim.current) {
+        const [x, y] = aimPoint();
+        ctx.strokeStyle = `rgba(${CHALK}, 0.9)`;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(x, y, AIM, 0, Math.PI * 2);
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+          ctx.moveTo(x + dx * AIM, y + dy * AIM);
+          ctx.lineTo(x + dx * (AIM + 8), y + dy * (AIM + 8));
+        }
+        ctx.stroke();
+      }
       frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
@@ -461,6 +482,13 @@ export function Atlas() {
   useEffect(() => {
     dirty.current = true;
   }, [mode, filter, focus]);
+
+  // Escape puts the hover card away without moving the pointer.
+  useEffect(() => {
+    const away = (e: KeyboardEvent) => e.key === "Escape" && setHover(null);
+    window.addEventListener("keydown", away);
+    return () => window.removeEventListener("keydown", away);
+  }, []);
 
   // ---- Input: wheel zoom, drag pan, pinch, hover, click.
   const drag = useRef<{ x: number; y: number; moved: boolean; pointers: Map<number, { x: number; y: number }>; pinch?: number } | null>(null);
@@ -554,12 +582,15 @@ export function Atlas() {
       return;
     }
     const rect = canvasRef.current!.getBoundingClientRect();
-    const sx = e.clientX - rect.left;
-    const sy = e.clientY - rect.top;
     // A finger cannot single out one of thousands of national-view nodes: on touch, a tap at
     // that zoom opens the state instead, and nodes are tapped once zoomed in.
     const touchNational = e.pointerType !== "mouse" && cam.current.k < SUBURB_K;
-    const s = touchNational ? null : pick(sx, sy, e.pointerType === "mouse" ? 10 : 22);
+    openAt(e.clientX - rect.left, e.clientY - rect.top, touchNational ? 0 : e.pointerType === "mouse" ? 10 : 22);
+  };
+
+  // Open the service within `px` of a screen point, or else the state there.
+  const openAt = (sx: number, sy: number, px: number) => {
+    const s = pick(sx, sy, px);
     if (s) {
       setSelected(s);
       setPanelOpen(false);
@@ -572,11 +603,30 @@ export function Atlas() {
     } else setSelected(null);
   };
 
+  // Keyboard: arrows move the map, plus and minus zoom, Enter opens what is under the mark.
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const [ax, ay] = aimPoint();
+    const c = cam.current;
+    const step = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, [number, number]>)[e.key];
+    if (step) {
+      cam.current = { ...c, cx: c.cx + (step[0] * 80) / c.k, cy: c.cy + (step[1] * 80) / c.k };
+      flight.current = null;
+      dirty.current = true;
+    } else if (e.key === "+" || e.key === "=") zoomAt(ax, ay, 1.5);
+    else if (e.key === "-") zoomAt(ax, ay, 1 / 1.5);
+    else if (e.key === "Enter") openAt(ax, ay, c.k < SUBURB_K ? 0 : AIM); // as for touch: a state first, then a service
+    else return;
+    e.preventDefault();
+    aim.current = true;
+    if (e.key !== "Enter") syncFocus();
+  };
+
   const goHome = () => {
     if (!bounds) return;
     setFocus(null);
     setSelected(null);
     flyTo(fitCamera(bounds));
+    canvasRef.current?.focus(); // the button that was pressed goes with the state
   };
 
   const goTo = (s: Service) => {
@@ -633,10 +683,14 @@ export function Atlas() {
     <div className="relative h-dvh w-full overflow-hidden bg-night text-chalk">
       <canvas
         ref={canvasRef}
-        className="absolute inset-0 h-full w-full touch-none"
+        className="absolute inset-0 h-full w-full touch-none -outline-offset-2"
         style={{ cursor: hover?.s ? "pointer" : hover?.state ? "zoom-in" : "grab" }}
-        role="img"
-        aria-label="Map of Australia. Each point is an approved children's education and care service, placed in its suburb. Use the search box to find a service."
+        tabIndex={0}
+        role="application"
+        aria-label="Map of Australia. Each point is an approved children's education and care service, placed in its suburb. Arrow keys move the map, plus and minus zoom, and Enter opens the service or state under the centre mark. The search box finds a service by name."
+        onKeyDown={onKeyDown}
+        onFocus={(e) => (aim.current = e.currentTarget.matches(":focus-visible"))}
+        onBlur={() => (aim.current = false)}
         onWheel={onWheel}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -646,8 +700,8 @@ export function Atlas() {
 
       {/* Left panel */}
       <aside
-        className={`pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-col gap-3 p-3 md:inset-y-0 md:right-auto md:w-full md:max-w-[380px] md:gap-5 md:overflow-y-auto md:p-7 md:pointer-events-auto ${
-          panelOpen ? "max-md:bottom-0 max-md:bg-night/90 max-md:backdrop-blur max-md:pointer-events-auto" : ""
+        className={`pointer-events-none absolute inset-0 z-10 flex flex-col gap-3 overflow-y-auto p-3 md:right-auto md:w-full md:max-w-[380px] md:gap-5 md:bg-night/90 md:p-7 md:backdrop-blur md:pointer-events-auto ${
+          panelOpen ? "max-md:bg-night/90 max-md:backdrop-blur max-md:pointer-events-auto" : ""
         }`}
       >
         <header ref={headerRef} className="pointer-events-auto enter max-md:rounded-md max-md:bg-night/85 max-md:px-3 max-md:py-2.5 max-md:backdrop-blur">
@@ -658,7 +712,7 @@ export function Atlas() {
           <p className="mt-1.5 text-[13px] leading-snug text-chalk/85 md:mt-2 md:text-[14px] md:text-mist">
             Approved childcare services across Australia on one map, with the enforcement actions this site has found in regulators&apos; published registers.
           </p>
-          <button onClick={() => setAbout(true)} className="mt-2 hidden font-mono text-[11px] text-ember hover:underline md:inline">
+          <button onClick={() => setAbout(true)} className="mt-1 hidden py-1 font-mono text-[11px] text-ember hover:underline md:inline">
             About this site →
           </button>
           {/* Phones: the full key is folded away, so the header says what each mark means. Shown once
@@ -703,14 +757,23 @@ export function Atlas() {
               if (e.key === "Escape") setQuery("");
             }}
             placeholder="Search a service, suburb or provider"
-            className="w-full rounded-md border border-edge bg-night/80 px-3 py-2.5 font-mono text-[12px] text-chalk backdrop-blur placeholder:text-mist/70 focus:border-ember focus:outline-none"
+            className="w-full rounded-md border border-mist/70 bg-night/80 px-3 py-2.5 font-mono text-[12px] text-chalk backdrop-blur placeholder:text-mist focus:border-ember"
             autoComplete="off"
           />
+          <p role="status" className="sr-only">
+            {query.trim().length < 2
+              ? ""
+              : results.length === 0
+                ? "No service found."
+                : results.length === 8
+                  ? "First 8 matches shown. Type more to narrow them."
+                  : `${results.length} ${results.length === 1 ? "match" : "matches"} shown.`}
+          </p>
           {results.length > 0 && (
-            <ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-md border border-edge bg-night/95 backdrop-blur" role="listbox">
+            <ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-md border border-edge bg-night/95 backdrop-blur" aria-label="Search results">
               {results.map((s) => (
                 <li key={s.se}>
-                  <button className="block w-full px-3 py-2 text-left hover:bg-edge focus:bg-edge focus:outline-none" onClick={() => goTo(s)}>
+                  <button className="block w-full px-3 py-2 text-left -outline-offset-2 hover:bg-edge focus:bg-edge" onClick={() => goTo(s)}>
                     <span className="block truncate text-[13px]">{s.n ?? "Name withheld"}</span>
                     <span className="block font-mono text-[10px] text-mist">
                       {s.se} · {s.sub} {s.st}
@@ -744,16 +807,15 @@ export function Atlas() {
           )}
         </div>
 
-        <div className={`flex flex-col gap-3 md:gap-5 ${panelOpen ? "max-md:min-h-0 max-md:flex-1 max-md:overflow-y-auto" : "max-md:hidden"}`}>
+        <div className={`flex flex-col gap-3 md:gap-5 ${panelOpen ? "max-md:min-h-[50dvh] max-md:flex-1 max-md:overflow-y-auto" : "max-md:hidden"}`}>
         <section className="pointer-events-auto enter rounded-md border border-edge bg-night/70 p-4 backdrop-blur" style={{ ["--delay" as string]: "0.3s" }}>
           <div className="flex items-center justify-between">
-            <p className="font-mono text-[11px] tracking-[0.14em] text-mist uppercase">Indicator</p>
-            <div className="flex rounded border border-edge p-0.5 font-mono text-[11px]" role="radiogroup" aria-label="Indicator">
+            <h2 className="font-mono text-[11px] tracking-[0.14em] text-mist uppercase">Indicator</h2>
+            <div className="flex rounded border border-edge p-0.5 font-mono text-[11px]" role="group" aria-label="Indicator">
               {(["enforcement", "rating"] as Mode[]).map((m) => (
                 <button
                   key={m}
-                  role="radio"
-                  aria-checked={mode === m}
+                  aria-pressed={mode === m}
                   onClick={() => setMode(m)}
                   className={`rounded-sm px-2.5 py-1 capitalize ${mode === m ? "bg-chalk text-night" : "text-mist hover:text-chalk"}`}
                 >
@@ -772,7 +834,7 @@ export function Atlas() {
                 <span className="inline-block h-2.5 w-2.5 rounded-full border" style={{ borderColor: `rgb(${EMBER})` }} /> Matched by name only, not confirmed
               </li>
               <li className="flex items-center gap-2">
-                <span className="inline-block h-2 w-2" style={{ background: `rgba(${CHALK},0.35)` }} /> No action published in the window
+                <span className="inline-block h-2 w-2" style={{ background: `rgba(${CHALK},0.4)` }} /> No action published in the window
               </li>
               <li className="flex items-center gap-2 text-mist">
                 <span className="inline-block h-2.5 w-2.5 rounded-full border border-ember/60" /> Pulsing: latest action in the final 12 months of the window
@@ -792,7 +854,7 @@ export function Atlas() {
             </ul>
           )}
 
-          <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 border-t border-edge pt-3 text-[12px] text-mist">
+          <div className="mt-4 flex flex-wrap gap-x-4 border-t border-edge pt-2 text-[12px] text-mist">
             {(
               [
                 ["centre", "Centre-based care"],
@@ -800,7 +862,7 @@ export function Atlas() {
                 ["flaggedOnly", "Only services with actions"],
               ] as [keyof Filter, string][]
             ).map(([key, label]) => (
-              <label key={key} className="flex cursor-pointer items-center gap-1.5">
+              <label key={key} className="flex cursor-pointer items-center gap-1.5 py-1">
                 <input
                   type="checkbox"
                   checked={filter[key]}
@@ -815,7 +877,9 @@ export function Atlas() {
 
         {totals && (
           <section className="pointer-events-auto enter rounded-md border border-edge bg-night/70 p-4 backdrop-blur" style={{ ["--delay" as string]: "0.45s" }}>
-            <p className="font-mono text-[11px] tracking-[0.14em] text-mist uppercase">{focusState ? focusState.name : "Australia"}</p>
+            <h2 ref={numbersRef} tabIndex={-1} className="font-mono text-[11px] tracking-[0.14em] text-mist uppercase">
+              {focusState ? focusState.name : "Australia"}
+            </h2>
             <p className="mt-2 font-display text-[30px] leading-none font-semibold tabular-nums">
               {totals.flagged.toLocaleString()}
               <span className="text-[16px] font-normal text-mist"> of {totals.services.toLocaleString()} services</span>
@@ -837,8 +901,17 @@ export function Atlas() {
                 </thead>
                 <tbody className="tabular-nums">
                   {data.states.map((st) => (
-                    <tr key={st.code} className="cursor-pointer hover:text-ember" onClick={() => (setFocus(st.code), flyTo(fitCamera(stateBoxes[st.code]!)))}>
-                      <td>{st.code}</td>
+                    <tr
+                      key={st.code}
+                      className="cursor-pointer hover:text-ember"
+                      // The table goes once a state is chosen: the keyboard moves to the heading that now names the state.
+                      onClick={() => (setFocus(st.code), flyTo(fitCamera(stateBoxes[st.code]!)), numbersRef.current?.focus())}
+                    >
+                      <td>
+                        <button className="min-w-6 py-1 pr-2 text-left" aria-label={`${st.code}: show ${st.name} on the map`}>
+                          {st.code}
+                        </button>
+                      </td>
                       <td className="text-right">{st.services.toLocaleString()}</td>
                       <td className="text-right">{st.withActionsWindow.toLocaleString()}</td>
                       <td className="text-right">{st.services ? ((100 * st.withActionsWindow) / st.services).toFixed(1) : "0.0"}%</td>
@@ -873,11 +946,11 @@ export function Atlas() {
 
         <div className="pointer-events-auto mt-auto flex gap-3 pb-2 font-mono text-[11px] text-mist">
           {focus && (
-            <button onClick={goHome} className="hidden hover:text-chalk md:inline">
+            <button onClick={goHome} className="hidden py-1 hover:text-chalk md:inline">
               ← Australia
             </button>
           )}
-          <button onClick={() => setAbout(true)} className="hidden hover:text-chalk md:inline">
+          <button onClick={() => setAbout(true)} className="hidden py-1 hover:text-chalk md:inline">
             About this site
           </button>
           <a href="/method" className="py-1 hover:text-chalk">
@@ -910,7 +983,10 @@ export function Atlas() {
           data={data}
           winText={winText}
           siblings={(selected.pr && byProvider.get(selected.pr)?.length) || 1}
-          onClose={() => setSelected(null)}
+          onClose={() => {
+            setSelected(null);
+            canvasRef.current?.focus();
+          }}
         />
       )}
 
@@ -977,13 +1053,19 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
   const acts = data.actions[s.se] ?? [];
   const provider = s.pr ? data.providers[s.pr] : undefined;
   const group = s.g ? data.groups[s.g] : undefined;
+  // Opening a record moves the keyboard and the screen reader to it.
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => panel.current?.focus(), [s]);
   return (
     <aside
-      className="absolute inset-x-0 bottom-0 z-20 max-h-[62dvh] overflow-y-auto rounded-t-xl border-t border-edge bg-night/95 p-5 backdrop-blur md:inset-x-auto md:inset-y-0 md:right-0 md:max-h-none md:w-full md:max-w-[400px] md:rounded-none md:border-t-0 md:border-l md:p-6"
+      ref={panel}
+      tabIndex={-1}
+      onKeyDown={(e) => e.key === "Escape" && onClose()}
+      className="absolute inset-x-0 bottom-0 z-20 max-h-[62dvh] overflow-y-auto rounded-t-xl border-t border-edge bg-night/95 p-5 -outline-offset-2 backdrop-blur md:inset-x-auto md:inset-y-0 md:right-0 md:max-h-none md:w-full md:max-w-[400px] md:rounded-none md:border-t-0 md:border-l md:p-6"
       aria-label="Service detail"
     >
       <div className="mx-auto -mt-2 mb-3 h-1 w-10 rounded-full bg-edge md:hidden" aria-hidden="true" />
-      <button onClick={onClose} className="float-right font-mono text-[11px] text-mist hover:text-chalk" aria-label="Close detail">
+      <button onClick={onClose} className="float-right -mt-1.5 -mr-2 px-2 py-1.5 font-mono text-[11px] text-mist hover:text-chalk" aria-label="Close detail">
         Close ✕
       </button>
       <p className="font-mono text-[11px] tracking-[0.14em] text-mist uppercase">{s.t ?? "Approved service"}</p>
@@ -1031,7 +1113,7 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
           {acts.map((a, i) => (
             <li
               key={i}
-              className={`rounded border border-edge p-2.5 text-[12px] ${inWindow(a[0], data.meta.window) ? "" : "opacity-60"}`}
+              className={`rounded border border-edge p-2.5 text-[12px] ${inWindow(a[0], data.meta.window) ? "" : "opacity-80"}`}
             >
               <p className="flex justify-between gap-2">
                 <span>{ACTION_LABEL[a[1]] ?? a[1]}</span>
@@ -1055,7 +1137,7 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
                 </p>
               )}
               {a[4] && (
-                <a href={a[4]} target="_blank" rel="noreferrer" className="mt-1 inline-block text-[11px] text-ember underline-offset-2 hover:underline">
+                <a href={a[4]} target="_blank" rel="noreferrer" className="inline-block py-1 text-[11px] text-ember underline-offset-2 hover:underline">
                   Primary record ↗
                 </a>
               )}
@@ -1079,7 +1161,7 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
         {group && (
           <p className="mt-2 text-[12px] text-mist">
             Part of the {group.name ?? "corporate"} group (ABN {group.abn}) in the{" "}
-            <a href={group.statement} target="_blank" rel="noreferrer" className="text-ember hover:underline">
+            <a href={group.statement} target="_blank" rel="noreferrer" className="text-ember underline underline-offset-2 hover:no-underline">
               Modern Slavery Statements Register ↗
             </a>
             , {group.period}.
@@ -1087,17 +1169,17 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
         )}
       </section>
 
-      <section className="mt-6 space-y-1.5 border-t border-edge pt-4 text-[12px]">
+      <section className="mt-6 border-t border-edge pt-3 text-[12px]">
         {s.sb ? (
           <>
-            <a href={`${STARTINGBLOCKS}/${s.sb}`} target="_blank" rel="noreferrer" className="block text-ember hover:underline">
+            <a href={`${STARTINGBLOCKS}/${s.sb}`} target="_blank" rel="noreferrer" className="block py-1 text-ember hover:underline">
               This service on StartingBlocks.gov.au ↗
             </a>
             <p className="text-[11px] text-mist">The authoritative record. Linked by service name; check the approval number {s.se} on that page.</p>
           </>
         ) : (
           <>
-            <a href={STARTINGBLOCKS} target="_blank" rel="noreferrer" className="block text-ember hover:underline">
+            <a href={STARTINGBLOCKS} target="_blank" rel="noreferrer" className="block py-1 text-ember hover:underline">
               Find this service on StartingBlocks.gov.au ↗
             </a>
             <p className="text-[11px] text-mist">The authoritative record. Search for {s.n ? `"${s.n}"` : "the service"} in {s.sub} {s.pc ?? ""}.</p>
@@ -1105,11 +1187,11 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
         )}
         <a
           href={CORRECTIONS_EMAIL ? `mailto:${CORRECTIONS_EMAIL}?subject=${encodeURIComponent(`Correction or reply: ${s.se}`)}` : "#corrections"}
-          className="block pt-2 text-mist hover:text-chalk"
+          className="mt-2 block py-1 text-mist hover:text-chalk"
         >
           Corrections and right of reply{CORRECTIONS_EMAIL ? ` (${CORRECTIONS_EMAIL})` : ""}
         </a>
-        <a href="/corrections" className="block text-mist hover:text-chalk">
+        <a href="/corrections" className="block py-1 text-mist hover:text-chalk">
           How corrections work
         </a>
       </section>
@@ -1120,126 +1202,134 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
 function About({ data, winText, onClose }: { data: AtlasData; winText: string; onClose: () => void }) {
   const m = data.meta;
   const former = m.services_placed - m.services_placed_in_register;
+  // A modal dialog: the browser keeps the keyboard inside it, closes it on Escape and hands focus back.
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!dialog.current?.open) dialog.current?.showModal();
+  }, []);
   return (
-    <div className="absolute inset-0 z-40 grid place-items-center bg-night/80 p-4 backdrop-blur" role="dialog" aria-modal="true" aria-label="About this site">
-      <div className="max-h-[85dvh] w-full max-w-[640px] overflow-y-auto rounded-md border border-edge bg-night p-5 text-[13px] leading-relaxed text-chalk/90 md:p-7">
-        <button onClick={onClose} className="float-right font-mono text-[11px] text-mist hover:text-chalk">
-          Close ✕
-        </button>
-        <h2 className="font-display text-[22px] font-semibold">About this site</h2>
-        <p className="mt-3">
-          Transparency in Care is an independent, non-commercial, public-interest website. It is not run by a government agency or a regulator, and it sells
-          nothing.
-        </p>
+    <dialog
+      ref={dialog}
+      onClose={onClose}
+      aria-label="About this site"
+      className="m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-[640px] overflow-y-auto rounded-md border border-edge bg-night p-5 text-[13px] leading-relaxed text-chalk/90 backdrop:bg-night/80 backdrop:backdrop-blur md:p-7"
+    >
+      <button onClick={() => dialog.current?.close()} className="float-right -mt-1.5 -mr-2 px-2 py-1.5 font-mono text-[11px] text-mist hover:text-chalk">
+        Close ✕
+      </button>
+      <h2 className="font-display text-[22px] font-semibold">About this site</h2>
+      <p className="mt-3">
+        Transparency in Care is an independent, non-commercial, public-interest website. It is not run by a government agency or a regulator, and it sells
+        nothing.
+      </p>
 
-        <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">What it shows</h3>
-        <p className="mt-2">
-          Children&apos;s education and care services approved under the National Quality Framework, such as long day care and family day care, as listed on
-          the National Registers. {m.services_placed_in_register.toLocaleString()} of {m.services_in_register.toLocaleString()} are on the map (see Sources and
-          method). For each service it shows the enforcement actions found in the registers listed under When each source was captured, its National Quality
-          Standard rating, and a link to its StartingBlocks.gov.au page where one matches its name, otherwise to the StartingBlocks search.
-        </p>
+      <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">What it shows</h3>
+      <p className="mt-2">
+        Children&apos;s education and care services approved under the National Quality Framework, such as long day care and family day care, as listed on
+        the National Registers. {m.services_placed_in_register.toLocaleString()} of {m.services_in_register.toLocaleString()} are on the map (see Sources and
+        method). For each service it shows the enforcement actions found in the registers listed under When each source was captured, its National Quality
+        Standard rating, and a link to its StartingBlocks.gov.au page where one matches its name, otherwise to the StartingBlocks search.
+      </p>
 
-        <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">Why it exists</h3>
-        <p className="mt-2">
-          Regulators publish selected enforcement actions on their own websites, each in its own format. This site brings together the records from the registers
-          it collects, with links to the regulators&apos; own records, so a parent, a journalist or a researcher can check a service quickly.
-        </p>
+      <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">Why it exists</h3>
+      <p className="mt-2">
+        Regulators publish selected enforcement actions on their own websites, each in its own format. This site brings together the records from the registers
+        it collects, with links to the regulators&apos; own records, so a parent, a journalist or a researcher can check a service quickly.
+      </p>
 
-        <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">How to read the map</h3>
-        <ul className="mt-2 list-disc space-y-1 pl-5">
-          <li>Solid orange: at least one enforcement action issued {winText}, matched to the service by its approval number.</li>
-          <li>Orange ring: matched by name only, so not confirmed.</li>
-          <li>
-            Grey: no action issued in that time in the registers this site collects. Some registers and years are not collected: see the note for each state.
-          </li>
-          <li>Tap or click a service to see it, each action with a link to the regulator&apos;s record, and its rating. Search finds a service, suburb, provider or approval number.</li>
-        </ul>
+      <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">How to read the map</h3>
+      <ul className="mt-2 list-disc space-y-1 pl-5">
+        <li>Solid orange: at least one enforcement action issued {winText}, matched to the service by its approval number.</li>
+        <li>Orange ring: matched by name only, so not confirmed.</li>
+        <li>
+          Grey: no action issued in that time in the registers this site collects. Some registers and years are not collected: see the note for each state.
+        </li>
+        <li>Tap or click a service to see it, each action with a link to the regulator&apos;s record, and its rating. Search finds a service, suburb, provider or approval number.</li>
+      </ul>
 
-        <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">What it does not tell you</h3>
-        <p className="mt-2">
-          A grey mark is not evidence that a service is safe. Regulators publish different things, for different lengths of time, so differences between states
-          can reflect what is published rather than how services perform, and counts are not comparable between states. Each action is shown under a common type
-          name, with a link to the regulator&apos;s record for its exact wording. A compliance notice, a prosecution and a conviction are different things.
-        </p>
+      <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">What it does not tell you</h3>
+      <p className="mt-2">
+        A grey mark is not evidence that a service is safe. Regulators publish different things, for different lengths of time, so differences between states
+        can reflect what is published rather than how services perform, and counts are not comparable between states. Each action is shown under a common type
+        name, with a link to the regulator&apos;s record for its exact wording. A compliance notice, a prosecution and a conviction are different things.
+      </p>
 
-        <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">Sources and method</h3>
-        <p className="mt-2">
-          Each point is a service, placed at the centre of its suburb. Street addresses are never shown: family day care can
-          operate from a home. {(m.services_in_register - m.services_placed_in_register).toLocaleString()} services on the register have a suburb that does not
-          match an ABS suburb name and are not drawn.
-          {former > 0 && ` ${former.toLocaleString()} services on the map are named by an enforcement register but are no longer on the National Registers.`}{" "}
-          {m.actions_accounting.on_mapped_services.toLocaleString()} of the {m.actions_read.toLocaleString()} published actions read are listed on a service here;
-          the <a href="/method#accounting" className="text-ember hover:underline">method page</a> accounts for the rest.
-        </p>
-        <p className="mt-3">
-          Enforcement actions are those published by six state regulatory authorities and the Australian Government Department of Education. Counts and
-          flags use the issue date (for the Australian Government register, the date of effect): an action counts when it was issued {winText}. Older actions still on a register are listed in a service&apos;s detail but not
-          counted.
-          Each is matched to a service by its service approval number where the register prints one, otherwise by name, and name matches are shown separately.
-          Links to StartingBlocks.gov.au, the authoritative record for each service, are made by service name where exactly one StartingBlocks page carries that
-          name; otherwise the link opens the StartingBlocks search.
-          Registers differ in what they publish and for how long, so counts are not comparable between states.
-        </p>
-        <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">When each source was captured</h3>
-        <ul className="mt-2 space-y-0.5 text-mist">
-          <li>NQS ratings and approved services (National Registers): {fmtDate(data.meta.captured.ratings)}</li>
-          {Object.entries(data.meta.captured.registers)
-            .sort()
-            .map(([j, d]) => (
-              <li key={j}>
-                {JURISDICTION_LABEL[j] ?? j} enforcement register: {fmtDate(d)}
-                {registerStale(data.meta, j) && <span className="text-ember"> · not refreshed since</span>}
-              </li>
-            ))}
-        </ul>
-        <p className="mt-2 text-mist">
-          A register&apos;s date is when this site last saved a copy of it. A register marked not refreshed since could not be read again after that
-          date, so actions the regulator has added since are missing here, and an action it has since changed or removed may still be shown. Check the
-          regulator&apos;s own record before relying on an entry from such a register.
-        </p>
-        <p className="mt-2 text-mist">
-          Enforcement registers for the Australian Capital Territory and the Northern Territory are not collected yet. Services there show their ratings and
-          any Australian Government action only.
-        </p>
-        {(data.meta.actions_withheld ?? 0) > 0 && (
-          <p className="mt-2 text-mist">
-            Published actions withheld from this site while a correction is checked: {data.meta.actions_withheld}. A withheld action is not listed or
-            counted here. The regulator&apos;s own register remains the record.
-          </p>
-        )}
-        <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">Attribution</h3>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-mist">
-          {data.meta.attribution.map((a) => (
-            <li key={a}>{a}</li>
+      <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">Sources and method</h3>
+      <p className="mt-2">
+        Each point is a service, placed at the centre of its suburb. Street addresses are never shown: family day care can
+        operate from a home. {(m.services_in_register - m.services_placed_in_register).toLocaleString()} services on the register have a suburb that does not
+        match an ABS suburb name and are not drawn.
+        {former > 0 && ` ${former.toLocaleString()} services on the map are named by an enforcement register but are no longer on the National Registers.`}{" "}
+        {m.actions_accounting.on_mapped_services.toLocaleString()} of the {m.actions_read.toLocaleString()} published actions read are listed on a service here;
+        the <a href="/method#accounting" className="text-ember underline underline-offset-2 hover:no-underline">method page</a> accounts for the rest.
+      </p>
+      <p className="mt-3">
+        Enforcement actions are those published by six state regulatory authorities and the Australian Government Department of Education. Counts and
+        flags use the issue date (for the Australian Government register, the date of effect): an action counts when it was issued {winText}. Older actions still on a register are listed in a service&apos;s detail but not
+        counted.
+        Each is matched to a service by its service approval number where the register prints one, otherwise by name, and name matches are shown separately.
+        Links to StartingBlocks.gov.au, the authoritative record for each service, are made by service name where exactly one StartingBlocks page carries that
+        name; otherwise the link opens the StartingBlocks search.
+        Registers differ in what they publish and for how long, so counts are not comparable between states.
+      </p>
+      <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">When each source was captured</h3>
+      <ul className="mt-2 space-y-0.5 text-mist">
+        <li>NQS ratings and approved services (National Registers): {fmtDate(data.meta.captured.ratings)}</li>
+        {Object.entries(data.meta.captured.registers)
+          .sort()
+          .map(([j, d]) => (
+            <li key={j}>
+              {JURISDICTION_LABEL[j] ?? j} enforcement register: {fmtDate(d)}
+              {registerStale(data.meta, j) && <span className="text-ember"> · not refreshed since</span>}
+            </li>
           ))}
-        </ul>
-        <h3 id="corrections" className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">
-          Corrections and right of reply
-        </h3>
+      </ul>
+      <p className="mt-2 text-mist">
+        A register&apos;s date is when this site last saved a copy of it. A register marked not refreshed since could not be read again after that
+        date, so actions the regulator has added since are missing here, and an action it has since changed or removed may still be shown. Check the
+        regulator&apos;s own record before relying on an entry from such a register.
+      </p>
+      <p className="mt-2 text-mist">
+        Enforcement registers for the Australian Capital Territory and the Northern Territory are not collected yet. Services there show their ratings and
+        any Australian Government action only.
+      </p>
+      {(data.meta.actions_withheld ?? 0) > 0 && (
         <p className="mt-2 text-mist">
-          Providers can ask for a correction or send a reply. We aim to answer within 48 hours. Every fact here comes from a published record, so a correction usually means a matching
-          error or a record the regulator has since changed or withdrawn: tell us the service or provider approval number and what is wrong.{" "}
-          {CORRECTIONS_EMAIL ? (
-            <>
-              Email{" "}
-              <a href={`mailto:${CORRECTIONS_EMAIL}?subject=Correction%20or%20reply`} className="text-ember hover:underline">
-                {CORRECTIONS_EMAIL}
-              </a>
-              .
-            </>
-          ) : (
-            "[Contact to be confirmed before launch.]"
-          )}{" "}
-          <a href="/corrections" className="text-ember hover:underline">
-            How corrections work, and those made so far
-          </a>
-          .
+          Published actions withheld from this site while a correction is checked: {data.meta.actions_withheld}. A withheld action is not listed or
+          counted here. The regulator&apos;s own register remains the record.
         </p>
-        <p className="mt-5 font-mono text-[11px] text-mist">
-          An independent, non-commercial project. Not affiliated with any government agency or regulator.
-        </p>
-      </div>
-    </div>
+      )}
+      <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">Attribution</h3>
+      <ul className="mt-2 list-disc space-y-1 pl-5 text-mist">
+        {data.meta.attribution.map((a) => (
+          <li key={a}>{a}</li>
+        ))}
+      </ul>
+      <h3 id="corrections" className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">
+        Corrections and right of reply
+      </h3>
+      <p className="mt-2 text-mist">
+        Providers can ask for a correction or send a reply. We aim to answer within 48 hours. Every fact here comes from a published record, so a correction usually means a matching
+        error or a record the regulator has since changed or withdrawn: tell us the service or provider approval number and what is wrong.{" "}
+        {CORRECTIONS_EMAIL ? (
+          <>
+            Email{" "}
+            <a href={`mailto:${CORRECTIONS_EMAIL}?subject=Correction%20or%20reply`} className="text-ember underline underline-offset-2 hover:no-underline">
+              {CORRECTIONS_EMAIL}
+            </a>
+            .
+          </>
+        ) : (
+          "[Contact to be confirmed before launch.]"
+        )}{" "}
+        <a href="/corrections" className="text-ember underline underline-offset-2 hover:no-underline">
+          How corrections work, and those made so far
+        </a>
+        .
+      </p>
+      <p className="mt-5 font-mono text-[11px] text-mist">
+        An independent, non-commercial project. Not affiliated with any government agency or regulator.
+      </p>
+    </dialog>
   );
 }

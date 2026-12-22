@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Transparency in Care Australia</title>
+  <rect width="64" height="64" rx="12" fill="#0b0b0c"/>
+  <circle cx="25" cy="32" r="14" fill="none" stroke="#efece6" stroke-width="5"/>
+  <circle cx="39" cy="32" r="14" fill="none" stroke="#efece6" stroke-width="5"/>
+  <path d="M32 19.876A14 14 0 0 1 32 44.124A14 14 0 0 1 32 19.876Z" fill="#efece6"/>
+</svg>

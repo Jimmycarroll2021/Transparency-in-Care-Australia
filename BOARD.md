@@ -3,20 +3,18 @@
 The one status file. Updated with every change. Owner decisions live in `NEEDS_JIMMY.md`.
 
 ## Status (2026-12-22)
-- Live: transparencyincare.org serves the data build of 2026-12-18 from `main` (the served data file matched `main` byte for byte on 2026-12-21 UTC); home, method and corrections pages answering. Ratings 2026-12-16: the daily job has run green on schedule every day from the 17th to the 20th and found the National Registers files unchanged since that snapshot. The weekly job last ran on schedule on 2026-12-15 (green); the runs due on 2026-12-21 UTC had not started at 23:23 UTC. Issue #25 is kept by the weekly job and is still open.
+- Live: transparencyincare.org serves the data build of 2026-12-18 from `main` (the served data file matched `main` byte for byte on 2026-12-21 UTC); home, method and corrections pages answering. Ratings 2026-12-16: the daily job has run green on schedule every day from the 17th to the 20th and found the National Registers files unchanged since that snapshot. The weekly job last ran on schedule on 2026-12-15 (green); the runs due on 2026-12-21 UTC had not started at 00:32 UTC on the 22nd (both jobs are still switched on). Issue #25 is kept by the weekly job and is still open.
 - Gates: `main` refuses any change unless the `checks` and `site` jobs pass (ruleset on 2026-12-17). The scheduled jobs publish with their own key and build and browser-check the site first (#42). The unattended loop and its limits are in `AUTONOMY.md` (#56).
-- Merged: public-output audit (this change); #57 board and owner list brought up to 2026-12-22; #56 unattended loop and project permission settings; #54 journalist brief refreshed to the 2026-12-18 build; #53 Tasmanian name-rule item closed with no change; #52 `AUTONOMY.md`; #51 `CLAUDE.md` rewritten by the owner; #50 the agent merges once the release gates pass; #47 WA import; #46 NSW import. #55 (backlog plan of 2026-12-20) closed unmerged: superseded by #56 and #57.
+- Merged: icons, share card and accessibility (this change); #58 public-output audit; #57 board and owner list brought up to 2026-12-22; #56 unattended loop and project permission settings; #54 journalist brief refreshed to the 2026-12-18 build; #53 Tasmanian name-rule item closed with no change; #52 `AUTONOMY.md`; #51 `CLAUDE.md` rewritten by the owner; #50 the agent merges once the release gates pass; #47 WA import; #46 NSW import. #55 (backlog plan of 2026-12-20) closed unmerged: superseded by #56 and #57.
 - Waiting on Jim: see `NEEDS_JIMMY.md` (first: push the rewritten history that removes the address; then the Commonwealth hand save). No pull request is open.
-- Next: confirm the daily and weekly runs due 2026-12-21 UTC (item 1 under "Now"), then launch basics (item 2).
+- Next: confirm the daily and weekly runs due 2026-12-21 UTC (item 1 under "Now"), then join forensics (item 2).
 
 ## Now (ordered, 2026-12-22)
 1. Confirm the daily and weekly runs due 2026-12-21 UTC. If the site data changes, re-check `docs/media-brief.md` and the drafted emails against it.
-2. Launch basics: the site has no favicon and no social preview image (both checked 2026-12-21). Site change, so the phone and desktop preview audit applies.
-3. Accessibility: check the site against the WCAG 2.1 AA target; no test covers it yet.
-4. Join forensics: the rows marked `other` and `ambiguous_name` in `data/processed/enforcement-join-report.json`. Parser or fixture bugs only; no match-rule change.
-5. ACT register: collector, parser, fixtures and tests to an open pull request. No ACT finding is published without the owner's go.
-6. NT register and NSW Early Learning Commission: dated research notes. Then test GAP-004 and GAP-006.
-7. Rebuild the address-removal copy against the final `main`, so the owner's push script accepts it.
+2. Join forensics: the rows marked `other` and `ambiguous_name` in `data/processed/enforcement-join-report.json`. Parser or fixture bugs only; no match-rule change.
+3. ACT register: collector, parser, fixtures and tests to an open pull request. No ACT finding is published without the owner's go.
+4. NT register and NSW Early Learning Commission: dated research notes. Then test GAP-004 and GAP-006.
+5. Rebuild the address-removal copy against the final `main`, so the owner's push script accepts it.
 
 ## Register freshness (from `site/public/data/meta.json`, ratings captured 2026-12-16)
 | Register | Last captured | State |
@@ -45,6 +43,8 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - [x] Site gate in CI: type check, static build, browser check (#30). Corrections runbook (#31).
 - [x] One board; `PROGRESS.md` retired; review checklists and the release definition in `CLAUDE.md`.
 - [x] Registers not refreshed are labelled; ACT and NT gap stated (#28).
+- [x] Icons and share card (2026-12-22): `/favicon.ico`, a drawn icon, a phone icon and one 1200 by 630 card; each page is shared under its own title and address.
+- [x] Accessibility checked against WCAG 2.1 AA (2026-12-22): the rules a machine can check now run on every state of the three pages at both sizes, with keyboard, contrast, small-screen and target-size tests (`tests/test_site_smoke.py`). A person using a screen reader has not tried the site.
 - [x] Public outputs audited 2026-12-22: wording, capture-date and register-link rules are now tests (`tests/test_public_wording.py`).
 - [x] Collectors fail closed (#26). Action labels corrected (#24).
 
@@ -92,3 +92,6 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - 2026-12-22: not checked by machine: the Commonwealth register page, the ACECQA National Registers page and the NT page linked from `llms.txt` answer 403 to this project's reader, so their links were not confirmed. The six state register pages, the ACT register page and StartingBlocks answered 200.
 - 2026-12-22: the reworded join notes in `data/processed/enforcement-actions-all.csv` were replaced in place (51 cells, no other byte), because a rebuild on this machine would drop the ten Commonwealth rows (owner list, item 7c). Until the next scheduled rebuild, `site-data.provenance.json` records that file's earlier checksum. The site data does not read the note column.
 - 2026-12-22: follow-up from the review, not changed here: "Services there show their ratings and any Australian Government action only" is true of actions listed on an ACT or NT service, but a service record also shows a count of its provider's actions, which for some providers includes actions from other states' registers. The sentence was already on the site; new wording is the owner's.
+- 2026-12-22: keep. Launch basics and the accessibility check, in one site change. Icons and a share card added; the method and corrections pages used to be shared under the home page's title and address, now each has its own. Accessibility gaps found and fixed, each with a test that failed on the old build: the search list broke three ARIA rules; the About panel did not take the keyboard, hold it or close on Escape; choosing a search result, a state or "Australia" dropped the keyboard; the state table and the map could not be used from the keyboard at all (the map now takes arrows, plus, minus and Enter); two focus rings were switched off; the search hint, the dimmed cards for actions outside the window and suburb names were below 4.5 to 1; the search box edge, the no-action mark and the two darkest rating colours were below 3 to 1; map marks ran under unbacked text on wide screens; at 320 by 256 px (400% zoom) the search box and both buttons could not be reached; several controls were under 24 px. No figure, record, match rule or legal wording changed.
+- 2026-12-22: accessibility, not fixed or not checked: (1) nobody has tried the site with a real screen reader, and the machine rules cover only part of WCAG; (2) the hover card over the map follows the pointer, so it cannot itself be hovered; Escape now puts it away and everything in it is in the record panel; (3) search shows the first 8 matches only, so a suburb with more needs a name or approval number to narrow it; (4) in the ratings view the map tells ratings apart by shade alone, with the words in the key, the hover card and the record; (5) the 24 px target size is a WCAG 2.2 rule, kept here as a floor although the target is 2.1.
+- 2026-12-22: the share card picture is a drawing of `site/src/app/share-card.svg`. The tests read the words in the drawing's source and the size of the picture, not the picture itself: redraw it whenever the source changes (`site/README.md`).

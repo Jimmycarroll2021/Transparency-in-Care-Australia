@@ -27,6 +27,14 @@ body {
   font-family: var(--font-sans), "Liberation Sans", sans-serif;
 }
 
+/* One keyboard focus ring everywhere. In the base layer, so a utility class can move it inside a clipped box. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--ember);
+    outline-offset: 2px;
+  }
+}
+
 @keyframes rise {
   from {
     opacity: 0;

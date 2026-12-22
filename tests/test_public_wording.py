@@ -27,7 +27,10 @@ ROOT = Path(__file__).resolve().parent.parent
 SLIP = re.compile(r"ACECQA(?:'s|\u2019s)?\s+(?:ratings?|approvals?|services?|providers?)\b", re.I)
 DASH = re.compile("[\u2012-\u2015]")
 
-SITE_SOURCE = sorted((ROOT / "site" / "src").rglob("*.ts*"))
+# The site's code, and the drawing the share card is made from.
+SITE_SOURCE = sorted(
+    p for p in (ROOT / "site" / "src").rglob("*") if p.suffix in {".ts", ".tsx", ".svg"}
+)
 PUBLIC_TEXT = sorted(p for p in (ROOT / "site" / "public").iterdir() if p.is_file())
 WRITTEN = [ROOT / "docs" / "media-brief.md", ROOT / "README.md"]
 SUMMARIES = sorted((ROOT / "data" / "processed").glob("*.json")) + sorted(
@@ -140,6 +143,8 @@ def test_the_register_counts_written_as_words_match_the_register_list():
     assert f"published by {words[len(states)]} state regulatory authorities" in atlas
 
 
-@pytest.mark.parametrize("name", ["site/public/llms.txt", "docs/media-brief.md"])
+@pytest.mark.parametrize(
+    "name", ["site/public/llms.txt", "docs/media-brief.md", "site/src/app/share-card.svg"]
+)
 def test_the_written_summaries_say_no_action_is_not_evidence(name):
     assert "is not evidence" in (ROOT / name).read_text(encoding="utf-8")
