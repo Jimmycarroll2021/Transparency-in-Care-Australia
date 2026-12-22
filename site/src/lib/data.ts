@@ -50,7 +50,8 @@ export type Group = { name: string | null; abn: string; statement: string; perio
 export type Meta = {
   built_at: string;
   window: { start: string; end: string } | null;
-  captured: { ratings: string | null; registers: Record<string, string> };
+  /** ratings: the day the copy in use was saved. ratings_checked: the last successful daily check, changed or not. */
+  captured: { ratings: string | null; ratings_checked: string | null; registers: Record<string, string> };
   services_in_register: number; // on the current National Registers
   services_placed_in_register: number; // of those, on the map
   services_placed: number; // on the map, including services no longer on the register

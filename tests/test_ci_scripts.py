@@ -10,6 +10,7 @@ import os
 import shutil
 import subprocess
 import sys
+import textwrap
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -457,6 +458,104 @@ def test_a_scheduled_job_builds_and_checks_the_site_before_it_commits(name):
     assert text.index("npm run typecheck") < build < tests < commit
     assert 'SITE_SMOKE_REQUIRED: "1"' in text[tests:commit]
     assert "pytest -q\n" in text[tests:commit]
+
+
+# The date the National Registers were last checked. The daily job records it when the download was
+# accepted, changed or not, and publishes it through the same site gate.
+
+CHECKED = "data/national-registers-checked.txt"
+
+
+def daily_step(name: str) -> str:
+    """One step of the daily job, as written in the workflow."""
+    text = (WORKFLOWS / "snapshot-acecqa.yml").read_text(encoding="utf-8")
+    return text.split(f"\n      - name: {name}\n", 1)[1].split("\n      - ", 1)[0]
+
+
+def run_daily_step(hub: Hub, name: str, collector_exit: int = 0, **env: str):
+    """Run a step's own script as the runner does (bash -e), with a stand-in for python3."""
+    fake = hub.bin / "python3"
+    fake.write_text(f"#!/bin/sh\nexit {collector_exit}\n", encoding="utf-8")
+    fake.chmod(0o755)
+    script = daily_step(name).split("        run: |\n", 1)[1]
+    return subprocess.run(
+        ["bash", "-e", "-c", textwrap.dedent(script)],
+        cwd=hub.cwd,
+        env={
+            **os.environ,
+            **GIT_ENV,
+            "PATH": f"{hub.bin}{os.pathsep}{os.environ['PATH']}",
+            "GH_LOG": str(hub.log),
+            "GH_ISSUES": str(hub.issues),
+            "REPO": REPO,
+            "RUN_URL": RUN_URL,
+            "TITLE": TITLE,
+            **env,
+        },
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+@pytest.fixture
+def daily(hub):
+    """The daily job's checkout, with an earlier check on record."""
+    git(hub.cwd, "init", "-q", "-b", "main")
+    shutil.copytree(SCRIPTS, hub.cwd / ".github" / "scripts")
+    commit(hub.cwd, CHECKED, "2026-12-16\n", "start")
+    return hub
+
+
+@pytest.mark.parametrize("collector_exit", [0, 1, 2])
+def test_the_check_date_moves_only_when_the_download_was_accepted(daily, collector_exit):
+    before = datetime.now(UTC).date().isoformat()
+    done = run_daily_step(daily, "Snapshot ACECQA registers", collector_exit)
+    after = datetime.now(UTC).date().isoformat()
+
+    assert done.returncode == collector_exit
+    recorded = (daily.cwd / CHECKED).read_text().strip()
+    assert recorded in ({before, after} if collector_exit == 0 else {"2026-12-16"})
+
+
+@pytest.mark.parametrize(
+    ("new", "recorded", "expected"),
+    [
+        ("false", "2026-12-17", {"rebuild": "false", "publish": "true"}),  # checked, no change
+        ("false", "2026-12-16", {"rebuild": "false", "publish": "false"}),  # nothing new to say
+        ("true", "2026-12-17", {"rebuild": "true", "publish": "true"}),
+    ],
+)
+def test_a_day_with_no_change_publishes_the_check_date_without_a_rebuild(
+    daily, tmp_path, new, recorded, expected
+):
+    (daily.cwd / CHECKED).write_text(f"{recorded}\n", encoding="utf-8")
+    output = tmp_path / "output"
+
+    done = run_daily_step(
+        daily, "Decide what to publish", NEW=new, ASKED="false", GITHUB_OUTPUT=str(output)
+    )
+
+    assert done.returncode == 0, done.stderr
+    assert dict(ln.split("=") for ln in output.read_text().splitlines()) == expected
+
+
+def test_the_check_date_is_published_only_through_the_site_gate():
+    text = (WORKFLOWS / "snapshot-acecqa.yml").read_text(encoding="utf-8")
+    publish = "if: steps.plan.outputs.publish == 'true'\n"
+    for name in (
+        "Build the site from the rebuilt data",
+        "Install the browser for the site check",
+        "Tests",
+        "Commit the rebuilt site data",
+    ):
+        assert publish in daily_step(name), name
+    node = text.split("- uses: actions/setup-node@v4\n", 1)[1]
+    assert node.lstrip().startswith(publish)
+    assert "build_site_data.py --check-date-only" in daily_step("Record the check date alone")
+    assert CHECKED in daily_step("Commit the rebuilt site data")
+    # Not with the snapshot, which is pushed before the gate has run.
+    assert CHECKED not in daily_step("Archive the snapshot")
 
 
 def test_the_browser_tool_version_is_pinned_in_one_place():

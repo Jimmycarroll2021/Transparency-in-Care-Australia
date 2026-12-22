@@ -51,9 +51,10 @@ own and stays under their terms (see the last limit below).
   the time before naming a provider.
 - **The Northern Territory is not collected yet.**
 - **The Australian Capital Territory register was first copied on 22 December 2026.** It holds 37
-  entries, dated 17 February to 21 September 2026; 26 are listed on 22 mapped services. The other 11
-  name a service that is not on the current National Registers, among them all four suspensions, so
-  none of those is listed on a service. The regulator says it updates the register quarterly, shows
+  entries, dated 17 February to 21 September 2026; 26 are listed on 22 mapped services. Of the other 11,
+  ten name a service that is not on the current National Registers, among them all four suspensions,
+  and one names a service that could not be placed on the map, so none of those is listed on a
+  service. The regulator says it updates the register quarterly, shows
   an entry for two years and does not list some action types one by one.
 - **Registers are saved copies, and the site shows each copy's date.** The Commonwealth register
   is a copy of 29 October 2026 and is overdue for a refresh. South Australia is a copy of

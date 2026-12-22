@@ -233,6 +233,45 @@ def test_about_shows_capture_dates_gaps_and_the_corrections_address(site, browse
         page.close()
 
 
+@pytest.mark.parametrize("checked", ["2099-01-02", None])
+def test_about_and_method_say_when_the_national_registers_were_last_checked(
+    site, browser, data, checked
+):
+    captured = data["meta"]["captured"]
+    meta = {**data["meta"], "captured": {**captured, "ratings_checked": checked}}
+    page = browser.new_page(viewport=VIEWPORTS["phone"])
+    try:
+        page.route(
+            "**/data/meta.json*",
+            lambda route: route.fulfill(content_type="application/json", body=json.dumps(meta)),
+        )
+        page.goto(site)
+        page.get_by_placeholder("Search a service, suburb or provider").wait_for(timeout=30_000)
+        page.get_by_role("button", name=re.compile("About this site")).first.click()
+        text = " ".join(page.get_by_role("dialog").inner_text().split())
+        saved = _shown_date(page, captured["ratings"])
+        line = "NQS ratings and approved services (National Registers): "
+        if checked:
+            assert (
+                f"{line}last checked {_shown_date(page, checked)}; the copy shown was saved {saved} "
+                "(a check that finds no new version saves no new copy)" in text
+            )
+        else:  # no check on record: the snapshot date alone, as before
+            assert f"{line}{saved}" in text
+            assert "last checked" not in text
+        # The method page is built from the committed meta.json.
+        page.goto(site + "method.html")
+        text = " ".join(page.locator("main").inner_text().split())
+        assert f"The copy used here was saved on {saved}." in text
+        built = captured["ratings_checked"]
+        assert ("last checked on" in text) == bool(built)
+        assert ("A check that finds no new version saves no new copy." in text) == bool(built)
+        if built:
+            assert f"National Registers were last checked on {_shown_date(page, built)}." in text
+    finally:
+        page.close()
+
+
 def test_about_states_how_many_actions_are_withheld(site, browser, data):
     # The committed list is usually empty, so serve the real meta.json with a count of 3.
     meta = {**data["meta"], "actions_withheld": 3}
@@ -392,7 +431,7 @@ def test_the_map_links_to_the_method_and_corrections_pages(site, browser, data):
         page.goto(site)
         page.get_by_role("button", name="About this site").first.click()
         dialog = page.get_by_role("dialog")
-        for href in ("/method#accounting", "/corrections"):
+        for href in ("/method#accounting", "/corrections", "/about", "/privacy"):
             assert dialog.locator(f'a[href="{href}"]').count() == 1, href
     finally:
         page.close()
@@ -546,7 +585,7 @@ def _map_loaded(page, base: str):
 
 
 def _reader_states(page, base: str, data: dict, view: str):
-    """Walk the pages through eleven states a reader reaches, naming each as it is reached.
+    """Walk the pages through thirteen states a reader reaches, naming each as it is reached.
 
     Not walked: the card that follows the mouse over the map.
     """
@@ -580,6 +619,10 @@ def _reader_states(page, base: str, data: dict, view: str):
     yield "method"
     page.goto(base + "corrections.html")
     yield "corrections"
+    page.goto(base + "about.html")
+    yield "about page"
+    page.goto(base + "privacy.html")
+    yield "privacy page"
 
 
 @pytest.mark.parametrize("view", sorted(VIEWPORTS))
@@ -716,7 +759,9 @@ def test_the_map_page_works_from_the_keyboard_alone(site, browser, data):
         page.close()
 
 
-@pytest.mark.parametrize("name", ["", "method.html", "corrections.html"])
+@pytest.mark.parametrize(
+    "name", ["", "method.html", "corrections.html", "about.html", "privacy.html"]
+)
 def test_nothing_is_out_of_reach_on_a_very_small_screen(site, browser, name):
     # 320 by 256 px is a 1280 by 1024 screen zoomed to 400%, the size the reflow rule is judged at.
     page = browser.new_page(viewport={"width": 320, "height": 256}, reduced_motion="reduce")
@@ -751,6 +796,8 @@ SHARED = {
     "index.html": "https://transparencyincare.org",
     "method.html": "https://transparencyincare.org/method",
     "corrections.html": "https://transparencyincare.org/corrections",
+    "about.html": "https://transparencyincare.org/about",
+    "privacy.html": "https://transparencyincare.org/privacy",
 }
 
 
@@ -802,3 +849,120 @@ def test_each_page_has_its_icons_and_a_share_card_under_its_own_address(name):
     # The words describe a public record; none of them scores or ranks a service.
     words = " ".join([title, meta("description"), meta("og:image:alt")]).lower()
     assert not [w for w in ("risk", "score", "rank", "unsafe", "danger") if w in words]
+
+
+# ---- The About and Privacy pages.
+
+NAV = {
+    "/": "Map",
+    "/method": "Method",
+    "/corrections": "Corrections",
+    "/about": "About",
+    "/privacy": "Privacy",
+}
+
+
+def _page_text(page, base: str, name: str) -> str:
+    page.goto(base + name)
+    assert page.locator("h1").count() == 1
+    return " ".join(page.locator("main").inner_text().split())
+
+
+def test_the_about_page_says_what_the_project_is_and_is_not(site, browser):
+    page = browser.new_page(viewport=VIEWPORTS["phone"])
+    try:
+        text = _page_text(page, site, "about.html")
+        for said in (
+            "independent, non-commercial, public-interest website",
+            "not run by a government agency or a regulator",
+            "State and territory regulatory authorities approve services and rate them",
+            "not evidence that a service is safe",
+            "no scores and no rankings",
+            "Name withheld",
+            "We aim to answer within 48 hours",
+        ):
+            assert said in text, said
+        assert page.locator('main a[href="/corrections"]').count() >= 1
+        assert page.locator('main a[href="/privacy"]').count() >= 1
+    finally:
+        page.close()
+
+
+def test_the_privacy_page_says_what_is_and_is_not_received(site, browser):
+    page = browser.new_page(viewport=VIEWPORTS["phone"])
+    try:
+        text = _page_text(page, site, "privacy.html")
+        for said in (
+            "sets no cookies",
+            "no accounts and no forms",
+            # Cloudflare adds these to the live pages, so they are not in the build.
+            "Cloudflare Web Analytics",
+            "static.cloudflareinsights.com",
+            "a.nel.cloudflare.com",
+            "gives the project your address and whatever you write",
+            "Name withheld",
+            "We aim to answer within 48 hours",
+        ):
+            assert said in text, said
+        assert page.locator(f'main a[href^="mailto:{CORRECTIONS}"]').count() == 1
+        assert page.locator('main a[href="/corrections"]').count() >= 1
+        # The target is the corrections page's own words.
+        assert "We aim to answer within 48 hours" in _page_text(page, site, "corrections.html")
+    finally:
+        page.close()
+
+
+@pytest.mark.parametrize("name", sorted(set(SHARED) - {"index.html"}))
+def test_each_written_page_links_to_the_others_and_marks_itself(site, browser, name):
+    page = browser.new_page(viewport=VIEWPORTS["phone"])
+    try:
+        page.goto(site + name)
+        links = page.get_by_role("navigation", name="Site").get_by_role("link")
+        shown = {a.get_attribute("href"): a.inner_text() for a in links.all()}
+        assert shown == NAV
+        current = [
+            a.get_attribute("href")
+            for a in links.all()
+            if a.get_attribute("aria-current") == "page"
+        ]
+        assert current == ["/" + name.removesuffix(".html")]
+        assert all((OUT / f"{href.strip('/') or 'index'}.html").exists() for href in NAV)
+    finally:
+        page.close()
+
+
+@pytest.mark.parametrize("name", ["sitemap.xml", "llms.txt"])
+def test_every_page_is_in_the_lists_given_to_search_engines(name):
+    text = (ROOT / "site" / "public" / name).read_text(encoding="utf-8")
+    missing = [url for url in SHARED.values() if not re.search(rf"{re.escape(url)}/?[<)]", text)]
+    assert not missing, missing
+
+
+@pytest.mark.parametrize("view", sorted(VIEWPORTS))
+def test_the_site_contacts_only_the_hosts_the_privacy_page_names_and_stores_nothing(
+    site, browser, data, view
+):
+    # This reads the build. What Cloudflare adds to the live pages has to be checked there.
+    typed = "no such service qqq"
+    context = browser.new_context(viewport=VIEWPORTS[view])
+    page = context.new_page()
+    sent = []
+    context.on("request", lambda req: sent.append((req.url, req.post_data or "")))
+    try:
+        named = _page_text(page, site, "privacy.html")
+        for name in sorted(set(SHARED) - {"index.html"}):
+            page.goto(site + name, wait_until="networkidle")
+        _open_service(page, site, _record_with_actions(data))
+        page.keyboard.press("Escape")
+        page.get_by_placeholder(SEARCH).fill(typed)
+        page.get_by_role("status").filter(has_text="No service found").wait_for()
+        page.wait_for_load_state("networkidle")
+        hosts = {urlparse(url).hostname for url, _ in sent if url.startswith("http")}
+        assert urlparse(site).hostname in hosts
+        assert not {h for h in hosts - {urlparse(site).hostname} if h not in named}, hosts
+        assert not [url for url, body in sent if "qqq" in url + body], "a search was sent"
+        assert context.cookies() == []
+        assert page.evaluate("localStorage.length + sessionStorage.length") == 0
+        assert page.evaluate("indexedDB.databases().then(d => d.length)") == 0
+    finally:
+        context.close()

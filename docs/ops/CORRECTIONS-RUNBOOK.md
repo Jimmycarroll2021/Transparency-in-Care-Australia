@@ -4,7 +4,7 @@ What to do when someone says a record on transparencyincare.org is wrong, and ho
 release off the site. The serious failure for this project is a wrong enforcement record shown
 against a named provider or service, so this path is treated as urgent.
 
-Status of this runbook (2026-12-12): written, not yet rehearsed. The remaining gap is listed at the end.
+Status of this runbook (2026-12-22): written; the revert route of the rollback was rehearsed on a preview, the rest has not been run. The remaining gap is listed at the end.
 
 ## Who does what
 
@@ -39,9 +39,12 @@ Answer within 48 hours of the email arriving (Jim, 2026-12-15). The site says so
    - **D. Accurate.** The site shows what the register shows today.
    - **E. Reply, not a correction.** The provider accepts the record and wants its response noted.
 4. Save the evidence with a script, never by hand:
-   `python3 scrapers/save_consent_evidence.py --source correction-<SE or PR number> --input FILE --sender-role "ROLE"`.
-   The full copy stays in gitignored `data/evidence/private/`; the committed record carries no
-   personal details.
+   `python3 scrapers/save_consent_evidence.py --source correction --kind correction --input FILE --sender-role "ROLE"`.
+   The full copy stays in gitignored `data/evidence/private/`. The committed record carries the
+   date, the sender's role and a checksum of that copy: nothing the sender wrote, and not which
+   record it is about (before 2026-12-22 the script would also have committed the sender's
+   address, the subject and the wording, under the approval number; no correction had been
+   saved). The fix itself is public and can name the approval number, as section 3 says.
 
 ## 3. Fix (agent prepares and merges)
 
@@ -78,6 +81,10 @@ a few minutes.
 
 **Option 1, revert the merge (preferred; keeps git and the site in step).**
 1. On GitHub, open the merged pull request and press **Revert**. This opens a new pull request.
+   If a later change touched the same lines the revert conflicts (in the rehearsal of 2026-12-22
+   it did, in `BOARD.md` and `docs/decisions.md` only). Then do it from a clone: on a new branch
+   off `main` run `git revert -m 1 <merge commit>`, settle the conflicts, push the branch and
+   open the pull request. The button itself was not tried in the rehearsal.
 2. Wait for its checks, then merge it. Cloudflare Pages rebuilds `main`.
 3. Check the live site shows the earlier state.
 
@@ -113,5 +120,7 @@ lists and counts; it does not change any saved register copy.
 
 ## Gaps (2026-12-12)
 
-1. **Rollback not rehearsed.** Neither option has been run on this project. Timings are
-   estimates until Jim rehearses option 2 once on a harmless deployment.
+1. **Rollback half rehearsed.** Option 1 was rehearsed on 2026-12-22 on a preview, up to and not
+   including the merge: 12 minutes 22 seconds from starting the revert to all checks green
+   (`research/2026-12-22-rollback-rehearsal.md`). The merge, the publish after it and option 2
+   have not been run; option 2 is Jim's, once, on a harmless deployment.

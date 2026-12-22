@@ -9,6 +9,8 @@ export function Doc({ title, lead, children }: { title: string; lead: ReactNode;
           ["/", "Map"],
           ["/method", "Method"],
           ["/corrections", "Corrections"],
+          ["/about", "About"],
+          ["/privacy", "Privacy"],
         ].map(([href, label]) => (
           <a key={href} href={href} aria-current={label === title ? "page" : undefined} className="py-2 text-ember underline-offset-4 hover:underline aria-[current=page]:text-chalk">
             {label}

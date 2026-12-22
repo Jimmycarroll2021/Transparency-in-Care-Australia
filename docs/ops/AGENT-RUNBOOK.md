@@ -64,7 +64,8 @@ Scheduled jobs. Both commit to `main`, so both publish:
   `BOARD.md` says whether it is on.
 - `.github/workflows/snapshot-acecqa.yml`, daily: snapshots the National Registers. When they
   changed, it rebuilds the join and site data (ratings at most a day old). On a day with no change
-  it commits nothing. A download with under 95% of the rows of the last snapshot is refused and
+  it commits only the date the registers were last checked (`data/national-registers-checked.txt`
+  and `meta.json`), after the same site gate. A download with under 95% of the rows of the last snapshot is refused and
   nothing is rebuilt; `--accept-shrink` overrides it, only after checking the live register.
 - `.github/workflows/refresh-site.yml`, weekly: re-reads the state registers, then rebuilds.
 - Each job keeps one open issue while it is failing: later failures are comments, the next good
@@ -153,7 +154,7 @@ scrapers/             Collection scripts (Phase 2 onward)
 
 ## Commands
 
-- Save a licence or consent reply as evidence: `python3 scrapers/save_consent_evidence.py --source S --input FILE --sender-role "ROLE"` (full copy to gitignored `data/evidence/private/`, committed JSON record with its sha256 and the body verbatim)
+- Save a licence or consent reply as evidence: `python3 scrapers/save_consent_evidence.py --source S --kind consent --input FILE --sender-role "ROLE"` (full copy to gitignored `data/evidence/private/`, committed JSON record with its sha256 and the body verbatim)
 - Validate the gap ledger: `python3 .claude/hooks/validate_ledger.py data/gap-ledger.json`
 - Test the hooks: `bash .claude/hooks/test_hooks.sh` (covers `protect_raw.py`, `post_edit.py` and `hard-stops.sh`)
 - Snapshot ACECQA registers: `python3 scrapers/snapshot_acecqa_registers.py` (`--no-fetch` rebuilds the tables from the newest snapshot; a download with under 95% of the last snapshot's rows exits 2 and writes nothing unless `--accept-shrink` is given)

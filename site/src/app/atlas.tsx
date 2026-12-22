@@ -946,7 +946,7 @@ export function Atlas() {
           </section>
         )}
 
-        <div className="pointer-events-auto mt-auto flex gap-3 pb-2 font-mono text-[11px] text-mist">
+        <div className="pointer-events-auto mt-auto flex flex-wrap gap-x-3 pb-2 font-mono text-[11px] text-mist">
           {focus && (
             <button onClick={goHome} className="hidden py-1 hover:text-chalk md:inline">
               ← Australia
@@ -960,6 +960,12 @@ export function Atlas() {
           </a>
           <a href="/corrections" className="py-1 hover:text-chalk">
             Corrections
+          </a>
+          <a href="/about" className="py-1 hover:text-chalk">
+            About
+          </a>
+          <a href="/privacy" className="py-1 hover:text-chalk">
+            Privacy
           </a>
         </div>
         </div>
@@ -1277,7 +1283,12 @@ function About({ data, winText, onClose }: { data: AtlasData; winText: string; o
       </p>
       <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">When each source was captured</h3>
       <ul className="mt-2 space-y-0.5 text-mist">
-        <li>NQS ratings and approved services (National Registers): {fmtDate(data.meta.captured.ratings)}</li>
+        <li>
+          NQS ratings and approved services (National Registers):{" "}
+          {data.meta.captured.ratings_checked
+            ? `last checked ${fmtDate(data.meta.captured.ratings_checked)}; the copy shown was saved ${fmtDate(data.meta.captured.ratings)} (a check that finds no new version saves no new copy)`
+            : fmtDate(data.meta.captured.ratings)}
+        </li>
         {Object.entries(data.meta.captured.registers)
           .sort()
           .map(([j, d]) => (
@@ -1329,6 +1340,17 @@ function About({ data, winText, onClose }: { data: AtlasData; winText: string; o
         )}{" "}
         <a href="/corrections" className="text-ember underline underline-offset-2 hover:no-underline">
           How corrections work, and those made so far
+        </a>
+        .
+      </p>
+      <p className="mt-3 text-mist">
+        More{" "}
+        <a href="/about" className="text-ember underline underline-offset-2 hover:no-underline">
+          about the project
+        </a>
+        , and what happens to{" "}
+        <a href="/privacy" className="text-ember underline underline-offset-2 hover:no-underline">
+          visitors&apos; information
         </a>
         .
       </p>
