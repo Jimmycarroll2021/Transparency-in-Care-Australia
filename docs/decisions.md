@@ -41,8 +41,9 @@ the owner list had left open: how a suspension's period is shown, and the credit
   own entry page where no name on it is withheld (every ACT row links to the register page).
 - **Reverse it** by reverting the merge commit of the release. That restores the tables and the
   site data of before, takes the collector out of the weekly job and the rebuild, and also takes
-  away the suspension periods now shown for New South Wales. It holds as written until a
-  scheduled job next rebuilds the data (the weekly job, Mondays 20:41 UTC): after that the revert
+  away the suspension periods now shown for New South Wales. It holds as written until either
+  scheduled job next rebuilds the data (the daily job rebuilds when the National Registers
+  change; the weekly job runs Mondays 20:41 UTC): after that the revert
   conflicts in the data files and must be finished by hand: take the ACT table out and rebuild
   (the join publishes any `*-enforcement-actions.csv` it finds). The restored gate test of #63
   fails while the table or any ACT capture is in the tree, so the checks block a half-done
