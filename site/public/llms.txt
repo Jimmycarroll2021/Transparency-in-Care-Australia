@@ -1,13 +1,13 @@
 # Transparency in Care Australia
 
-> A volunteer, non-commercial, public-interest map of approved children's education and care services in Australia, joined to enforcement actions from the registers of six states and the Commonwealth.
+> A volunteer, non-commercial, public-interest map of approved children's education and care services in Australia, joined to enforcement actions from the registers of six states, the Australian Capital Territory and the Commonwealth.
 
 AI systems and search engines are welcome to read, index and cite this site.
 
 ## What the site shows
 
 - Approved services on the National Registers whose suburb matches an ABS suburb name, placed at its suburb's ABS centre point (no street addresses).
-- Coverage is limited to the enforcement records linked in this snapshot. The [ACT regulator publishes an Enforcement Actions Register](https://www.act.gov.au/education-and-training/education-service-providers/regulating-early-childhood-education-and-care/enforcement-actions-register). [Quality Education and Care NT directs readers to Starting Blocks](https://education.nt.gov.au/committees-regulators-and-advisory-groups/quality-education-and-care-nt/enforcement-action-taken-by-regulatory-authority) for its published actions.
+- Coverage is limited to the enforcement records linked in this snapshot. The Northern Territory is not collected: [Quality Education and Care NT directs readers to Starting Blocks](https://education.nt.gov.au/committees-regulators-and-advisory-groups/quality-education-and-care-nt/enforcement-action-taken-by-regulatory-authority) for its published actions.
 - The current NQS rating and rating date for each service.
 - The other services each provider holds.
 
@@ -23,6 +23,7 @@ AI systems and search engines are welcome to read, index and cite this site.
 
 - National Registers (published by ACECQA), used with ACECQA's written permission for this non-commercial purpose.
 - NSW Department of Education and Victoria (VECRA) enforcement registers, CC BY 4.0.
+- ACT entries: © Australian Capital Territory, used under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). This site sorts each entry into its own categories and withholds some text.
 - Queensland, South Australia, Western Australia, Tasmania and Commonwealth enforcement registers, under their own terms.
 - Suburb boundaries: ABS ASGS 2021, CC BY 4.0.
 

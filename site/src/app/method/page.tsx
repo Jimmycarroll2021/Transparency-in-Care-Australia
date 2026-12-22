@@ -59,7 +59,7 @@ export default function Method() {
         </p>
       </Section>
 
-      <Section id="registers" title="Actions come from seven enforcement registers">
+      <Section id="registers" title="Actions come from eight enforcement registers">
         <p>
           Regulators publish different things for different lengths of time, so these numbers cannot be compared. Each is the number of actions listed on mapped
           services, whatever their date.
@@ -82,11 +82,12 @@ export default function Method() {
                   Copy saved {fmtDate(day)}
                   {registerStale(meta, r.code) && <span className="text-ember">, not refreshed since</span>}. {r.how}
                 </p>
+                {r.credit && <p className="mt-1 text-[15px] [overflow-wrap:anywhere] text-mist">{r.credit}</p>}
               </li>
             );
           })}
         </ul>
-        <p>The Australian Capital Territory and the Northern Territory are not collected yet.</p>
+        <p>The Northern Territory is not collected yet.</p>
       </Section>
 
       <Section id="matching" title="An action is matched by approval number where one is printed">
@@ -137,6 +138,11 @@ export default function Method() {
         <p>
           Each action carries a common type name, so that registers with different wording can be read together. The regulator&apos;s record, linked beside it, has
           the exact wording. A compliance notice, a prosecution and a conviction are different things.
+        </p>
+        <p>
+          A suspension is listed under its issue date. Where this site has read its period from the register, the record shows it as printed: a start and an end date, or for the
+          Australian Capital Territory a length and a start date, from which this site works out no end date. Where no period was read, the record says so. No
+          record here says whether a suspension is still in force.
         </p>
         <p className="border-l-2 border-ember pl-4 text-chalk">
           No action listed is not evidence that a service is safe. It means only that none was found in the registers collected here.

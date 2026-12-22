@@ -462,6 +462,12 @@ def main() -> int:
             1 if a["match_confidence"] in KEY_MATCHES else 0,
             a["source_document"] or a["source_register"] or None,
         ]
+        if a["action_type"] == "approval_suspended" and (a["start_date"] or a["end_date"]):
+            # The period as the register prints it, so that a suspension that has ended does
+            # not read as open-ended: start, end, and (ACT) a length where no end is printed.
+            rec.append(
+                [a["start_date"] or None, a["end_date"] or None, a["suspension_length"] or None]
+            )
         se = a["acecqa_service_approval_number"]
         if not se and a["join_key_kind"] == "service_key_unlisted":
             # The printed key names a service no longer in the current register: it joins to
@@ -638,7 +644,8 @@ def main() -> int:
         "action_types": ACTION_TYPES,
         "attribution": [
             "Service and provider approvals, NQS ratings: issued by state and territory regulatory authorities (the Excellent rating is awarded by ACECQA), published in the National Registers. Source: Australian Children's Education and Care Quality Authority (ACECQA), used with permission.",
-            "Enforcement actions: published by the regulatory authorities of New South Wales, Victoria, Queensland, South Australia, Western Australia and Tasmania, and the Australian Government Department of Education.",
+            "Enforcement actions: published by the regulatory authorities of New South Wales, Victoria, Queensland, South Australia, Western Australia, Tasmania and the Australian Capital Territory, and the Australian Government Department of Education.",
+            "ACT entries: © Australian Capital Territory, used under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). This site sorts each entry into its own categories and withholds some text.",
             "Boundaries: Australian Bureau of Statistics, ASGS Edition 3, CC BY 4.0.",
             "Corporate groups: Modern Slavery Statements Register, matched by ABN only.",
         ],
