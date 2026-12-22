@@ -414,6 +414,11 @@ LABELS = {
 }
 _LABEL_ALT = "|".join(sorted((re.escape(k) for k in LABELS), key=len, reverse=True))
 LABEL_LINE = re.compile(rf"^(?P<label>{_LABEL_ALT})\s*(?::\s*(?P<value>.*)|\s*)$", re.IGNORECASE)
+# The provider label printed with no colon, the name and number after it on the same line
+# (one entry on the 2022-23 page, 2026-12-15). The line must end with the provider's number.
+PROVIDER_NO_COLON = re.compile(
+    r"^(?P<label>approved provider)\s+(?P<value>\S.*\bPR[\s_-]*\d+\)?)$", re.IGNORECASE
+)
 
 SE_TOKEN = re.compile(r"\(?\bSE[\s_-]*\d+\b\)?", re.IGNORECASE)
 PR_TOKEN = re.compile(r"\(?\bPR[\s_-]*\d+\b\)?", re.IGNORECASE)
@@ -463,13 +468,51 @@ def split_sections(body: Tag) -> list[tuple[str, str]]:
     return [(h, "".join(parts)) for h, parts in sections]
 
 
+def label_of(line: str) -> re.Match | None:
+    folded = fold_dashes(line)
+    return LABEL_LINE.match(folded) or PROVIDER_NO_COLON.match(folded)
+
+
+def split_entries(heading: str, lines: list[str]) -> list[tuple[str, list[str]]]:
+    """[(heading, lines)] for one section: one entry, or two when the page prints a second
+    entry inside it.
+
+    On the 2022-23 page (2026-12-15) the heading of one entry was typed onto the end of the last
+    line of the entry above it, so both entries sat under one heading and the second was read as
+    the outcome of the first. The second entry starts where the address or provider label is
+    printed a second time. Its heading is only the last service number printed before that line:
+    the name beside it runs on from other text and is not taken.
+
+    The section is split only when the first part has an action, a service number is printed
+    before the second part, and the second part has a provider and an action of its own. A row
+    with no provider of its own would never be withheld, so it could print the street of a
+    person's home; a first part with no action would be a row for an action nobody took.
+    """
+    seen: set[str] = set()
+    for i, line in enumerate(lines):
+        m = label_of(line)
+        if not m:
+            continue
+        name = LABELS[m["label"].lower()]
+        if name in seen and name in {"address", "provider"}:
+            number = next(
+                filter(None, (first_token(ln, SE_TOKEN) for ln in reversed(lines[:i]))), ""
+            )
+            acted, own = {"action", "type"}, split_fields(lines[i:])
+            if number and seen & acted and own.get("provider") and own.keys() & acted:
+                return [(heading, lines[:i]), (number, lines[i:])]
+            break
+        seen.add(name)
+    return [(heading, lines)]
+
+
 def split_fields(lines: list[str]) -> dict[str, list[str]]:
     """Group lines under their label. Only the first occurrence of each field counts as a label."""
     fields: dict[str, list[str]] = {}
     labels_seen: dict[str, str] = {}  # field -> printed label
     current: str | None = None
     for line in lines:
-        m = LABEL_LINE.match(fold_dashes(line))
+        m = label_of(line)
         if m:
             name = LABELS[m["label"].lower()]
             if name not in fields:
@@ -619,9 +662,8 @@ def clean_provider(joined: str) -> tuple[str | None, str | None, bool]:
     return (name or None), pr_raw, trust_dropped
 
 
-def parse_section(heading: str, html: str, *, page_is_current_format: bool = True) -> dict:
-    """One section to a row dict (without provenance columns). Person-level text is dropped."""
-    lines = lines_of(html)
+def parse_section(heading: str, lines: list[str], *, page_is_current_format: bool = True) -> dict:
+    """One entry to a row dict (without provenance columns). Person-level text is dropped."""
     f = split_fields(lines)
     notes: list[str] = []
 
@@ -640,6 +682,16 @@ def parse_section(heading: str, html: str, *, page_is_current_format: bool = Tru
 
     # Address: service address, else the provider's address (enforceable undertakings).
     address = clean(", ".join(f.get("address", []))) or None
+    # Two entries on the 2022-23 page print a number at the end of the address line: one the
+    # service's, with none in its heading, and one the provider's, with none beside the provider.
+    if se_raw is None and address and first_token(address, SE_TOKEN):
+        se_raw = first_token(address, SE_TOKEN)
+        address = clean(strip_tokens(address, SE_TOKEN)) or None
+        notes.append("service approval number printed after the address, not in the heading")
+    if pr_raw is None and address and first_token(address, PR_TOKEN):
+        pr_raw = first_token(address, PR_TOKEN)
+        address = clean(strip_tokens(address, PR_TOKEN)) or None
+        notes.append("provider approval number printed after the address, not beside the provider")
     if address is None and f.get("provider_address"):
         address = clean(", ".join(f["provider_address"])) or None
         notes.append("address is the approved provider's address (no service address printed)")
@@ -835,11 +887,23 @@ def parse_actions(
         log.warning("no body container in %s", source_document)
         return []
     rows: list[dict] = []
+    # heading, lines, printed text for the id, printed inside the entry above it
+    entries: list[tuple[str, list[str], str, bool]] = []
     for heading, section_html in split_sections(body):
         if not is_action_section(heading, section_html):
             continue
-        info = parse_section(heading, section_html)
+        first, *inside = split_entries(heading, lines_of(section_html))
+        # The first entry's id stays the hash of the whole printed section, as it always was.
+        entries.append((*first, BeautifulSoup(section_html, "lxml").get_text(" "), False))
+        entries += [(number, lines, " ".join(lines), True) for number, lines in inside]
+    for heading, lines, printed, inside_another in entries:
+        info = parse_section(heading, lines)
         notes = info.pop("notes")
+        if inside_another:
+            notes.append(
+                "entry printed inside the entry above it on the page, with no heading of its "
+                "own; service name not taken"
+            )
         # The record_id hashes the whole printed section (assign_record_ids). Duplicates are found
         # on the printed action facts instead, because the same action reprinted on another page
         # can carry an extra outcome sentence.
@@ -859,9 +923,7 @@ def parse_actions(
             "record_id": None,  # set below from non-name facts (assign_record_ids)
             # In-memory only, never written: the printed action, names included, to find
             # the same action printed twice (on one page or on two pages).
-            "_fingerprint": printed_fingerprint(
-                heading, BeautifulSoup(section_html, "lxml").get_text(" ")
-            ),
+            "_fingerprint": printed_fingerprint(heading, printed),
             # In-memory only, never written: the printed action facts (key, action text, date
             # as printed, reason), names included, so the same action on two pages is found.
             "_action_key": record_hash(
@@ -1055,10 +1117,14 @@ def _names_this_page(soup: BeautifulSoup, slug: str) -> str | None:
 
 
 def count_action_entries(body: Tag) -> int:
-    """The number of rows parse_actions gives for a page body: one per action section. Counted
-    without parsing the sections, so that judging a page notes no name in memory (parse_actions
-    notes each withheld subject, and reparse_offline collects those names)."""
-    return sum(1 for heading, html in split_sections(body) if is_action_section(heading, html))
+    """The number of rows parse_actions gives for a page body: one per entry of each action
+    section. Counted without parsing the entries, so that judging a page notes no name in memory
+    (parse_actions notes each withheld subject, and reparse_offline collects those names)."""
+    return sum(
+        len(split_entries(heading, lines_of(html)))
+        for heading, html in split_sections(body)
+        if is_action_section(heading, html)
+    )
 
 
 def judge_page(slug: str, html: str) -> tuple[str | None, int | None]:
