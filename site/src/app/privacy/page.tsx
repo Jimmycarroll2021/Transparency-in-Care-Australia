@@ -57,8 +57,8 @@ export default function Privacy() {
         <p>
           If you write about a record, your name, your address and your words are not put in the public repository. It keeps the date, your role (for example,
           a provider) and a checksum of the email, without saying which record you wrote about. Fixing a record is public, though: the change to the code or the
-          data can show which record was wrong, by its approval number. A reply from a regulator about permission to use its register is different: its wording
-          may be kept in the repository as evidence.
+          data can show which record was wrong, by its approval number. A reply from a regulator about permission to use its register is different: its sender
+          line and wording may be kept in the repository as evidence.
         </p>
         <p>
           The public list of corrections never names a service, a provider or a person. Please leave out the names and details of children, families and staff.

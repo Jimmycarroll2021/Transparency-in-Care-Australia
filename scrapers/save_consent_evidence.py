@@ -83,8 +83,8 @@ def main(argv: list[str] | None = None) -> int:
         help="consent: a permission reply, kept with its wording; correction: kept without it",
     )
     args = ap.parse_args(argv)
-    if args.kind == "correction" and args.source != "correction":
-        ap.error("save a correction with --source correction: its record does not name the record")
+    if (args.kind == "correction") != (args.source == "correction"):
+        ap.error("--source correction and --kind correction go together, and only together")
 
     raw = args.input.read_bytes()
     text = raw.decode("utf-8")
