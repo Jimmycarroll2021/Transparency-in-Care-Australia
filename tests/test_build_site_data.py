@@ -1,8 +1,13 @@
+import json
+
 import pytest
+from scrapers import build_site_data
 from scrapers.build_site_data import (
     drop_withheld,
     project,
+    ratings_checked,
     read_withheld,
+    record_check_date,
     simplify,
     suburb_key,
 )
@@ -76,3 +81,46 @@ def test_a_bad_date_or_a_repeated_id_stops_the_build(tmp_path, body):
     listed.write_text("record_id,withheld_on,reason\n" + body, encoding="utf-8")
     with pytest.raises(ValueError):
         read_withheld(listed)
+
+
+@pytest.mark.parametrize(
+    ("recorded", "ratings", "expected"),
+    [
+        ("2026-12-22\n", "2026-12-16", "2026-12-22"),  # checked since, and nothing had changed
+        ("2026-12-22\n", "2026-12-23", "2026-12-23"),  # a copy saved by hand since
+        ("2026-12-22\n", None, None),
+        (None, "2026-12-16", None),  # no record: the site shows only the snapshot date
+    ],
+)
+def test_the_check_date_comes_from_the_record_and_is_never_before_the_copy(
+    tmp_path, recorded, ratings, expected
+):
+    record = tmp_path / "checked.txt"
+    if recorded:
+        record.write_text(recorded, encoding="utf-8")
+    assert ratings_checked(record, ratings) == expected
+
+
+def test_a_check_date_that_is_not_a_date_stops_the_build(tmp_path):
+    record = tmp_path / "checked.txt"
+    record.write_text("yesterday\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        ratings_checked(record, "2026-12-16")
+
+
+def test_recording_a_check_changes_that_one_date_and_nothing_else(tmp_path, monkeypatch):
+    committed = (build_site_data.SITE_DATA / "meta.json").read_text(encoding="utf-8")
+    (tmp_path / "meta.json").write_text(committed, encoding="utf-8")
+    record = tmp_path / "checked.txt"
+    record.write_text("2099-01-02\n", encoding="utf-8")
+    monkeypatch.setattr(build_site_data, "SITE_DATA", tmp_path)
+    monkeypatch.setattr(build_site_data, "REGISTERS_CHECKED", record)
+
+    record_check_date()
+
+    before = json.loads(committed)["captured"]["ratings_checked"]
+    after = (tmp_path / "meta.json").read_text(encoding="utf-8")
+    assert after == committed.replace(
+        f'"ratings_checked":{json.dumps(before)}', '"ratings_checked":"2099-01-02"'
+    )
+    assert after != committed

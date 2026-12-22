@@ -1277,7 +1277,12 @@ function About({ data, winText, onClose }: { data: AtlasData; winText: string; o
       </p>
       <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">When each source was captured</h3>
       <ul className="mt-2 space-y-0.5 text-mist">
-        <li>NQS ratings and approved services (National Registers): {fmtDate(data.meta.captured.ratings)}</li>
+        <li>
+          NQS ratings and approved services (National Registers):{" "}
+          {data.meta.captured.ratings_checked
+            ? `last checked ${fmtDate(data.meta.captured.ratings_checked)}; the copy shown was saved ${fmtDate(data.meta.captured.ratings)}, the last time a check found a new version`
+            : fmtDate(data.meta.captured.ratings)}
+        </li>
         {Object.entries(data.meta.captured.registers)
           .sort()
           .map(([j, d]) => (

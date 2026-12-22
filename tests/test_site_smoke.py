@@ -233,6 +233,44 @@ def test_about_shows_capture_dates_gaps_and_the_corrections_address(site, browse
         page.close()
 
 
+@pytest.mark.parametrize("checked", ["2099-01-02", None])
+def test_about_and_method_say_when_the_national_registers_were_last_checked(
+    site, browser, data, checked
+):
+    captured = data["meta"]["captured"]
+    meta = {**data["meta"], "captured": {**captured, "ratings_checked": checked}}
+    page = browser.new_page(viewport=VIEWPORTS["phone"])
+    try:
+        page.route(
+            "**/data/meta.json*",
+            lambda route: route.fulfill(content_type="application/json", body=json.dumps(meta)),
+        )
+        page.goto(site)
+        page.get_by_placeholder("Search a service, suburb or provider").wait_for(timeout=30_000)
+        page.get_by_role("button", name=re.compile("About this site")).first.click()
+        text = " ".join(page.get_by_role("dialog").inner_text().split())
+        saved = _shown_date(page, captured["ratings"])
+        line = "NQS ratings and approved services (National Registers): "
+        if checked:
+            assert (
+                f"{line}last checked {_shown_date(page, checked)}; the copy shown was saved {saved}, "
+                "the last time a check found a new version" in text
+            )
+        else:  # no check on record: the snapshot date alone, as before
+            assert f"{line}{saved}" in text
+            assert "last checked" not in text
+        # The method page is built from the committed meta.json.
+        page.goto(site + "method.html")
+        text = " ".join(page.locator("main").inner_text().split())
+        assert f"The copy used here was saved on {saved}" in text
+        built = captured["ratings_checked"]
+        assert ("last checked on" in text) == bool(built)
+        if built:
+            assert f"National Registers were last checked on {_shown_date(page, built)}." in text
+    finally:
+        page.close()
+
+
 def test_about_states_how_many_actions_are_withheld(site, browser, data):
     # The committed list is usually empty, so serve the real meta.json with a count of 3.
     meta = {**data["meta"], "actions_withheld": 3}
