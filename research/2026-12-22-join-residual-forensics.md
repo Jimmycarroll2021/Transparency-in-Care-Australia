@@ -70,7 +70,7 @@ Counts are distinct numbers in the snapshots each parser used for the 2026-12-18
 | South Australia | 455 | 347 | 4 |
 | Tasmania | 4 | 10 | 4 |
 | Victoria | 167 | 243 | 0 |
-| Western Australia | 948 | 710 | 7 |
+| Western Australia | 948 | 711 | 7 |
 
 The Commonwealth and Queensland registers print no approval numbers at all. So none of their rows
 marked `no_key_no_name_match` (99 and 20) has a number the parser missed. The 48 South Australian
@@ -85,7 +85,9 @@ registers print is accounted for below.
   contraventions, a compliance notice of 2 June 2026, outcome) as the outcome of the first. The
   action was missing from every table, and the note on the first entry carried the second entry's
   address and provider. Fixed: a section that prints the address or provider label twice is read
-  as two entries. The second takes its number only; its name runs on from other text and is not
+  as two entries, but only when a service number is printed before the second and the second has
+  a provider label and an action of its own (a row with no provider of its own would escape the
+  rule that withholds a person's name and street). The second takes its number only; its name runs on from other text and is not
   taken. It joins SE-00010164 by number, and the provider and postcode printed agree.
 - **Provider label printed without a colon.** The entry for SE-00010405 prints "Approved Provider"
   with no colon before the name and PR-40015618. The parser read that line as part of the address,
@@ -149,7 +151,10 @@ more named actions and would need a name match to reach a service, so it is left
 Every other register's rows and joins are unchanged. On the site, two South Australian services
 each gain one compliance notice: SE-00010164 (2 June 2026) and SE-40026404 (11 December 2025). No
 record id changed. Apart from these, the rebuild on this machine gave the same tables as the
-weekly job's build, byte for byte.
+weekly job's build, byte for byte. One label in `site/public/data/meta.json` differs:
+`startingblocks_links_from` reads "carried forward" where the weekly job's build read "sitemap",
+because this rebuild did not fetch the StartingBlocks sitemap again and used the 14,307 links the
+weekly job had just saved. The site does not show that label.
 
 ## Not checked
 

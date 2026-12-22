@@ -441,7 +441,7 @@ def test_same_action_on_two_pages_with_an_added_outcome_line_is_a_duplicate():
 
 
 # --- faults found on the 2026-12-15 pages (research/2026-12-22-join-residual-forensics.md) -------
-# The names are made up; each layout is one the register printed.
+# Every name and street is made up; each layout is one the register printed.
 
 LAYOUT_FIXTURE = """
 <html><body><div class="field--name-body">
@@ -464,13 +464,13 @@ Issue of Compliance Notice (Section 177 of the National Law) on 2 June 2026, req
 <ol><li>Replace the gate.</li></ol>
 <p><strong>Outcome</strong><br/>The Approved Provider replaced the gate</p>
 <h2>Little Sprouts Academy (SE-00044444)</h2>
-<p><strong>Address: </strong>10-18 Kylie Crescent, Ingle Farm SA 5098<br/>
-<strong>Approved Provider </strong>J.Z.D.K EXAMPLE PTY LIMITED (PR-40055555)</p>
+<p><strong>Address: </strong>10-18 Sample Crescent, Ingle Farm SA 5098<br/>
+<strong>Approved Provider </strong>A.B.C EXAMPLE PTY LIMITED (PR-40055555)</p>
 <p><strong>Action Taken:</strong><br/>
 Issue of Emergency Action Notice (Section 179 of the National Law) on 17 July 2025 requiring the following:</p>
 <ol><li>Supervise children.</li></ol>
-<h2>Riverbank Early Learning Centre Eighteenth Street</h2>
-<p><strong>Address: </strong>Lot 3 Eighteenth St, Renmark SA 5341(SE-40066666)<br/>
+<h2>Riverbank Early Learning Centre Example Street</h2>
+<p><strong>Address: </strong>Lot 9 Example St, Renmark SA 5341(SE-40066666)<br/>
 <strong>Approved Provider: </strong>Riverbank Care Pty Ltd (PR-00077777)</p>
 <p><strong>Action Taken:</strong><br/>
 Issue of Compliance Notice (Section 177 of the National Law) on 11 December 2025 requiring the following:</p>
@@ -516,8 +516,8 @@ def test_the_page_row_count_includes_an_entry_printed_inside_another():
 def test_provider_label_printed_without_a_colon_is_still_the_provider():
     row = by_service(rows_for(LAYOUT_FIXTURE), "Little Sprouts")
     assert row["provider_approval_number"] == "PR-40055555"
-    assert row["provider_name"] == "J.Z.D.K EXAMPLE PTY LIMITED"
-    assert row["address"] == "10-18 Kylie Crescent, Ingle Farm SA 5098"
+    assert row["provider_name"] == "A.B.C EXAMPLE PTY LIMITED"
+    assert row["address"] == "10-18 Sample Crescent, Ingle Farm SA 5098"
     assert (row["suburb"], row["postcode"]) == ("Ingle Farm", "5098")
 
 
@@ -525,7 +525,7 @@ def test_service_number_printed_after_the_address_is_read_and_leaves_the_address
     row = by_service(rows_for(LAYOUT_FIXTURE), "Riverbank")
     assert row["service_approval_number"] == "SE-40066666"
     assert row["service_approval_number_raw"] == "SE-40066666"
-    assert row["address"] == "Lot 3 Eighteenth St, Renmark SA 5341"
+    assert row["address"] == "Lot 9 Example St, Renmark SA 5341"
     assert (row["suburb"], row["postcode"]) == ("Renmark", "5341")
     assert "service approval number printed after the address" in row["notes"]
 
@@ -538,3 +538,48 @@ def test_provider_number_printed_after_the_address_is_read_and_leaves_the_addres
     assert row["address"] == "17 Example Cres MODBURY NORTH SA 5092"
     assert (row["suburb"], row["postcode"]) == ("MODBURY NORTH", "5092")
     assert "provider approval number printed after the address" in row["notes"]
+
+
+PERSON_SECTION = """
+<html><body><div class="field--name-body">
+<h2>Citizen Family Day Care (SE-00011111)</h2>
+<p><strong>Address:</strong> 5 Home Street, Elizabeth SA 5112<br/>
+<strong>Approved Provider:</strong> Jane Citizen (PR-00009999)</p>
+<p><strong>Action Taken:</strong><br/>
+Issue of Emergency Action Notice (Section 179 of the National Law) on 1 September 2026 requiring the following:</p>
+<ol><li>Supervise children at the venue (SE-00011111).</li></ol>
+{more}
+</div></body></html>
+"""
+
+
+@pytest.mark.parametrize(
+    "more",
+    [
+        "<p><strong>Address:</strong> 7 Second Street, Elizabeth SA 5112</p>",
+        "<p><strong>Address:</strong> 7 Second Street, Elizabeth SA 5112<br/>"
+        "<strong>Approved Provider:</strong> Jane Citizen (PR-00009999)</p>",
+        "<p><strong>Address:</strong> 7 Second Street, Elizabeth SA 5112</p>"
+        "<p><strong>Action Taken:</strong><br/>Issue of Compliance Notice on 2 September 2026</p>",
+    ],
+    ids=["address", "address and provider", "address and action"],
+)
+def test_a_label_printed_twice_is_not_a_second_entry_without_its_own_provider_and_action(more):
+    # Release review, 2026-12-22: a second row with no provider of its own would not be
+    # withheld, and would print the street of a person's home.
+    (row,) = rows_for(PERSON_SECTION.format(more=more))
+    assert row["provider_name"] is None and row["address"] is None
+    assert "Street" not in str(row)
+
+
+def test_an_entry_inside_a_persons_entry_is_withheld_by_its_own_provider():
+    more = (
+        "<p><strong>Address:</strong> 7 Second Street, Elizabeth SA 5112<br/>"
+        "<strong>Approved Provider:</strong> Jane Citizen (PR-00009999)</p>"
+        "<p><strong>Action Taken:</strong><br/>Issue of Compliance Notice on 2 September 2026</p>"
+    )
+    first, second = rows_for(PERSON_SECTION.format(more=more))
+    assert second["date_issued"] == "2026-09-02"
+    for row in (first, second):
+        assert row["provider_name"] is None and row["address"] is None
+        assert "Street" not in str(row)
