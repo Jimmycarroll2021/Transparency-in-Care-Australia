@@ -107,10 +107,12 @@ writes anyway, with fewer joins, and records the count in the join report. The A
 also needs the full ABR business-name lists from the local cache (`data/raw/abr-lookup/`) for
 ABNs whose business names were withheld; without the cache those rows fail closed (residual
 reason `abn_business_names_not_restorable`; no later name stage may join them), both scripts
-refuse to write, and `--allow-unrestored` is needed. PR #12 withholds 7 Commonwealth joins this
-way (2 former ABN entity joins and 5 former provider-name joins) until the ABR cache is rebuilt
-with `ABN_LOOKUP_GUID`, which the owner will provide: run `scrapers/abn_lookup.py` stage A, then
-`scrapers/reparse_offline.py`.
+refuse to write, and `--allow-unrestored` is needed. PR #12 withheld 7 Commonwealth joins this
+way (2 former ABN entity joins and 5 former provider-name joins). The cache was rebuilt on
+2026-12-22 (`scrapers/abn_lookup.py` stage A, then `scrapers/reparse_offline.py`): six of the seven
+are joined again and one is held for the owner. A rebuild with no cache, as the scheduled jobs run it, relies on
+`data/abn-entity-checks.csv`, where the join records the result of each full check for one ABR
+response (`docs/decisions.md`, 2026-12-22); a row with no fitting record still fails closed.
 
 **Collection** (full list in the `CLAUDE.md` commands section):
 
@@ -125,8 +127,8 @@ with `ABN_LOOKUP_GUID`, which the owner will provide: run `scrapers/abn_lookup.p
 **Secrets:** the ABN Lookup GUID is in the ABR email to the owner's personal address (registration
 reference ABNL33777). Put it in a local `.env` as `ABN_LOOKUP_GUID=...`. `.env` is gitignored;
 never commit it, log it or paste it into a chat. The raw ABR response cache
-(`data/raw/abr-lookup/`) is gitignored and was not carried over, so re-running stage B costs API
-calls. The committed `provider-abn.csv` and `abn-details.csv` are enough for the join.
+(`data/raw/abr-lookup/`) is gitignored. Its stage A part was rebuilt on gpu-box on 2026-12-22;
+the stage B part was not carried over, so re-running stage B costs API calls. The committed `provider-abn.csv` and `abn-details.csv` are enough for the join.
 
 ## 5. Open work, in priority order
 
