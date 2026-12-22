@@ -3,21 +3,21 @@
 The one status file. Updated with every change. Owner decisions live in `NEEDS_JIMMY.md`.
 
 ## Status (2026-12-22)
-- Live: transparencyincare.org serves the data build of 2026-12-22 from `main`; home, method and corrections pages answering. Ratings 2026-12-16: the daily job ran green on schedule on the 22nd (01:21 UTC) and found the National Registers files unchanged since that snapshot. The weekly job ran green on schedule on the 22nd (02:23 UTC) and refreshed Queensland and Victoria; South Australia stays the copy of 2026-12-15 and Tasmania that of 2026-12-17. The weekly job closed issue #25 on the 22nd and opened #60 in its place, because South Australia joined the registers it could not refresh (NSW, SA, WA, TAS, CTH); #60 is open.
+- Live: transparencyincare.org serves the data build of 2026-12-22 from `main`; home, method, corrections, about and privacy pages answering. The site says the National Registers were last checked 2026-12-22 and the copy shown was saved 2026-12-16. Ratings 2026-12-16: the daily job ran green on schedule on the 22nd (01:21 UTC) and found the National Registers files unchanged since that snapshot. The weekly job ran green on schedule on the 22nd (02:23 UTC) and refreshed Queensland and Victoria; South Australia stays the copy of 2026-12-15 and Tasmania that of 2026-12-17. The weekly job closed issue #25 on the 22nd and opened #60 in its place, because South Australia joined the registers it could not refresh (NSW, SA, WA, TAS, CTH); #60 is open.
 - Gates: `main` refuses any change unless the `checks` and `site` jobs pass (ruleset on 2026-12-17). The scheduled jobs publish with their own key and build and browser-check the site first (#42). The unattended loop and its limits are in `AUTONOMY.md` (#56).
 - Merged: #67 the ACT register published (owner approved 2026-12-22, `docs/decisions.md`); #63 the ACT collector; #66 Commonwealth ABN rows; #65 and #64 end-of-day closure; NT and NSW Early Learning Commission source notes, GAP-004 and GAP-006 tested (#62); #61 join residuals traced and six parser faults fixed; #59 icons, share card and accessibility; #58 public-output audit; #57 board and owner list brought up to 2026-12-22; #56 unattended loop and project permission settings; #54 journalist brief refreshed to the 2026-12-18 build; #53 Tasmanian name-rule item closed with no change; #52 `AUTONOMY.md`; #51 `CLAUDE.md` rewritten by the owner; #50 the agent merges once the release gates pass; #47 WA import; #46 NSW import. #55 (backlog plan of 2026-12-20) closed unmerged: superseded by #56 and #57.
-- Waiting on Jim: see `NEEDS_JIMMY.md` (first: push the rewritten history that removes the address; then the Commonwealth hand save). No pull request is held.
-- Next: "last checked" on the ratings register (item 1 under "Now").
+- Waiting on Jim: see `NEEDS_JIMMY.md` (first: push the rewritten history that removes the address; then the Commonwealth hand save; new: whether to turn Cloudflare Web Analytics off). No pull request is held.
+- Next: rebuild the address-removal copy when the owner says "ready to push" (item 1 under "Now").
 
 ## Now (ordered, 2026-12-22)
-1. Owner approvals of 2026-12-22 still to do (`docs/decisions.md`), in this order: "last checked" on the ratings register with its change to the daily job, the `/about` and `/privacy` pages, the rollback rehearsal, the figures in the email drafts once the counts settle, and the history push last, after every pull request is merged. The ACT release is done.
-2. Rebuild the address-removal copy against the final `main`, so the owner's push script accepts it.
-3. After any change to the site data, re-check `docs/media-brief.md` and the drafted emails against it (the weekly job changes the data and does not touch either).
+1. The history push, last of the owner approvals of 2026-12-22 (`docs/decisions.md`): rebuild the address-removal copy against the final `main` when the owner says "ready to push", so the push script accepts it. Since the "last checked" change the daily job commits to `main` every day, so the copy is rebuilt just before the push. Every other approval of that day is done.
+2. After any change to the site data, re-check `docs/media-brief.md` and the drafted emails against it (the weekly job changes the data and does not touch either).
+3. If the owner turns Cloudflare Web Analytics off: check the live pages in a browser, then change the privacy page and its test (`docs/decisions.md` says which lines).
 
 ## Register freshness (from `site/public/data/meta.json`, ratings captured 2026-12-16)
 | Register | Last captured | State |
 |---|---|---|
-| National Registers (ratings) | 2026-12-16 | Refreshes daily |
+| National Registers (ratings) | 2026-12-16 | Checked daily, last on 2026-12-22 (`captured.ratings_checked`); a quiet day now commits that date |
 | VIC | 2026-12-22 | Refreshes weekly |
 | QLD | 2026-12-22 | Refreshes weekly |
 | SA | 2026-12-15 | Refreshes weekly; the weekly job of 2026-12-22 kept this copy |
@@ -29,7 +29,9 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 | NT | not collected | The NT's actions appear per service on StartingBlocks (one page read 2026-12-22); both NT government hosts answer 403 to automated readers, robots.txt included, so the regulator's own pages were not requested |
 
 ## Track 1: Trust and site (now). Gate: zero harm
-- [ ] Rehearse the rollback once (Jim, on a harmless deployment).
+- [ ] Rehearse the Cloudflare dashboard rollback once (Jim, on a harmless deployment). The revert route was rehearsed on a preview on 2026-12-22, up to and not including the merge (`research/2026-12-22-rollback-rehearsal.md`).
+- [x] The site and the method page say when the National Registers were last checked as well as when the copy was saved (owner approved 2026-12-22).
+- [x] `/about` and `/privacy` pages (owner approved 2026-12-22). The privacy page says Cloudflare Web Analytics is on, because it is.
 - [x] Site gate in the two scheduled jobs; browser tool pinned (#42).
 - [x] A printed number is not enough on its own: the cause of the five wrong-service actions (#41).
 - [x] Name rule, one Tasmanian row: checked 2026-12-19, no change. The provider's legal name on the National Registers has no legal form or business word and the provider tables mark it a likely individual, so withholding is correct. The earlier note calling it an organisation had no evidence behind it.
@@ -49,7 +51,7 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 
 ## Track 2: Media launch (next). Gate: Track 1 green, registers fresh or labelled, corrections target set
 - [x] Method page, corrections page and the journalist brief (`docs/media-brief.md`), checked claim by claim against the registers (#35, #40).
-- [x] Emails drafted for the owner: eleven Gmail drafts without recipients (three access requests and eight outreach emails), the text also kept in `/mnt/ai/tica-intake/outreach/READY-TO-SEND.md`, links as plain addresses. The brief is current to the 2026-12-22 build with the Commonwealth joins of that day (2,432 actions), and the text file says the same. Since the ACT release the brief says 2,458 actions on 1,530 of 17,901 mapped services. The Gmail drafts said 2,429 when last read and were not touched; the owner has asked for them to be updated once the counts settle (`NEEDS_JIMMY.md` item 5).
+- [x] Emails drafted for the owner: eleven Gmail drafts without recipients (three access requests and eight outreach emails), the text also kept in `/mnt/ai/tica-intake/outreach/READY-TO-SEND.md`, links as plain addresses. The brief is current to the 2026-12-22 build with the Commonwealth joins of that day (2,432 actions), and the text file says the same. Since the ACT release the brief says 2,458 actions on 1,530 of 17,901 mapped services. The eight Gmail drafts that print a figure or a register list were brought to the same figures on 2026-12-22, changed in place with no recipient added and nothing sent (`NEEDS_JIMMY.md` item 5).
 - [ ] Jim sends: Four Corners, then The Parenthood, then wider media (hard stop: only Jim contacts anyone).
 
 ## Track 3: Graph and gaps (later). Gate: Jim approves the match rule

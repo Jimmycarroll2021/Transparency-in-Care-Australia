@@ -78,6 +78,10 @@ a few minutes.
 
 **Option 1, revert the merge (preferred; keeps git and the site in step).**
 1. On GitHub, open the merged pull request and press **Revert**. This opens a new pull request.
+   If a later change touched the same lines the revert conflicts (in the rehearsal of 2026-12-22
+   it did, in `BOARD.md` and `docs/decisions.md` only). Then do it from a clone: on a new branch
+   off `main` run `git revert -m 1 <merge commit>`, settle the conflicts, push the branch and
+   open the pull request. The button itself was not tried in the rehearsal.
 2. Wait for its checks, then merge it. Cloudflare Pages rebuilds `main`.
 3. Check the live site shows the earlier state.
 
@@ -113,5 +117,7 @@ lists and counts; it does not change any saved register copy.
 
 ## Gaps (2026-12-12)
 
-1. **Rollback not rehearsed.** Neither option has been run on this project. Timings are
-   estimates until Jim rehearses option 2 once on a harmless deployment.
+1. **Rollback half rehearsed.** Option 1 was rehearsed on 2026-12-22 on a preview, up to and not
+   including the merge: 12 minutes 22 seconds from starting the revert to all checks green
+   (`research/2026-12-22-rollback-rehearsal.md`). The merge, the publish after it and option 2
+   have not been run; option 2 is Jim's, once, on a harmless deployment.
