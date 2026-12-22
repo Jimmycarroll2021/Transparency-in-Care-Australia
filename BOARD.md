@@ -3,26 +3,25 @@
 The one status file. Updated with every change. Owner decisions live in `NEEDS_JIMMY.md`.
 
 ## Status (2026-12-22)
-- Live: transparencyincare.org serves the data build of 2026-12-18 from `main` (the served data file matched `main` byte for byte on 2026-12-21 UTC); home, method and corrections pages answering. Ratings 2026-12-16: the daily job has run green on schedule every day from the 17th to the 20th and found the National Registers files unchanged since that snapshot. The weekly job last ran on schedule on 2026-12-15 (green); the runs due on 2026-12-21 UTC had not started at 00:32 UTC on the 22nd (both jobs are still switched on). Issue #25 is kept by the weekly job and is still open.
+- Live: transparencyincare.org serves the data build of 2026-12-22 from `main`; home, method and corrections pages answering. Ratings 2026-12-16: the daily job ran green on schedule on the 22nd (01:21 UTC) and found the National Registers files unchanged since that snapshot. The weekly job ran green on schedule on the 22nd (02:23 UTC) and refreshed Queensland and Victoria; South Australia stays the copy of 2026-12-15 and Tasmania that of 2026-12-17. Issue #25 is kept by the weekly job and is still open.
 - Gates: `main` refuses any change unless the `checks` and `site` jobs pass (ruleset on 2026-12-17). The scheduled jobs publish with their own key and build and browser-check the site first (#42). The unattended loop and its limits are in `AUTONOMY.md` (#56).
-- Merged: icons, share card and accessibility (this change); #58 public-output audit; #57 board and owner list brought up to 2026-12-22; #56 unattended loop and project permission settings; #54 journalist brief refreshed to the 2026-12-18 build; #53 Tasmanian name-rule item closed with no change; #52 `AUTONOMY.md`; #51 `CLAUDE.md` rewritten by the owner; #50 the agent merges once the release gates pass; #47 WA import; #46 NSW import. #55 (backlog plan of 2026-12-20) closed unmerged: superseded by #56 and #57.
+- Merged: join residuals traced and six parser faults fixed (this change); #59 icons, share card and accessibility; #58 public-output audit; #57 board and owner list brought up to 2026-12-22; #56 unattended loop and project permission settings; #54 journalist brief refreshed to the 2026-12-18 build; #53 Tasmanian name-rule item closed with no change; #52 `AUTONOMY.md`; #51 `CLAUDE.md` rewritten by the owner; #50 the agent merges once the release gates pass; #47 WA import; #46 NSW import. #55 (backlog plan of 2026-12-20) closed unmerged: superseded by #56 and #57.
 - Waiting on Jim: see `NEEDS_JIMMY.md` (first: push the rewritten history that removes the address; then the Commonwealth hand save). No pull request is open.
-- Next: confirm the daily and weekly runs due 2026-12-21 UTC (item 1 under "Now"), then join forensics (item 2).
+- Next: the ACT register collector, parser and tests to an open pull request (item 1 under "Now").
 
 ## Now (ordered, 2026-12-22)
-1. Confirm the daily and weekly runs due 2026-12-21 UTC. If the site data changes, re-check `docs/media-brief.md` and the drafted emails against it.
-2. Join forensics: the rows marked `other` and `ambiguous_name` in `data/processed/enforcement-join-report.json`. Parser or fixture bugs only; no match-rule change.
-3. ACT register: collector, parser, fixtures and tests to an open pull request. No ACT finding is published without the owner's go.
-4. NT register and NSW Early Learning Commission: dated research notes. Then test GAP-004 and GAP-006.
-5. Rebuild the address-removal copy against the final `main`, so the owner's push script accepts it.
+1. ACT register: collector, parser, fixtures and tests to an open pull request. No ACT finding is published without the owner's go.
+2. NT register and NSW Early Learning Commission: dated research notes. Then test GAP-004 and GAP-006.
+3. Rebuild the address-removal copy against the final `main`, so the owner's push script accepts it.
+4. After any change to the site data, re-check `docs/media-brief.md` and the drafted emails against it (the weekly job changes the data and does not touch either).
 
 ## Register freshness (from `site/public/data/meta.json`, ratings captured 2026-12-16)
 | Register | Last captured | State |
 |---|---|---|
 | National Registers (ratings) | 2026-12-16 | Refreshes daily |
-| VIC | 2026-12-15 | Refreshes weekly |
-| QLD | 2026-12-15 | Refreshes weekly |
-| SA | 2026-12-15 | Refreshes weekly |
+| VIC | 2026-12-22 | Refreshes weekly |
+| QLD | 2026-12-22 | Refreshes weekly |
+| SA | 2026-12-15 | Refreshes weekly; the weekly job of 2026-12-22 kept this copy |
 | WA | 2026-12-18 | Imported from pages a scheduled Gemini task saves to Drive (owner decision 2026-12-18); the collector itself still does not read WA |
 | NSW | 2026-12-18 | Imported from files a scheduled Gemini task saves to Drive (owner decision 2026-12-18); the collector itself still does not fetch NSW |
 | TAS | 2026-12-17 | Read by hand 2026-12-17; the weekly job shows whether it can read it |
@@ -38,6 +37,7 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - [x] Containment test: withheld person names never appear in committed tables or published site data (#33).
 - [x] Name rule: a withheld name is withheld in every spelling (#34).
 - [ ] Preview audit on every site PR: phone and desktop screenshots, 5-line summary for Jim.
+- [x] Join residuals traced to the saved registers (2026-12-22): the seven rows marked `other` and `ambiguous_name` are register misprints or a name two services share; six parser faults found on the way are fixed (`research/2026-12-22-join-residual-forensics.md`).
 - [ ] Commonwealth: the 10 rows that lose their join on automated rebuilds (proposal, held for Jim's match-rule approval).
 - [x] Withhold a single record: `data/withheld-records.csv` (#32).
 - [x] Site gate in CI: type check, static build, browser check (#30). Corrections runbook (#31).
@@ -55,6 +55,7 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 
 ## Track 3: Graph and gaps (later). Gate: Jim approves the match rule
 - [ ] ACT enforcement actions register.
+- [ ] Owner calls from the join forensics of 2026-12-22 (nothing done; `research/2026-12-22-join-residual-forensics.md`): (a) a reviewed list of misprinted approval numbers, which would place six actions on their services; (b) the name rule withholds PR-00000702, a church body with 134 services; (c) Tasmania's four archived entries, which the parser does not read; (d) one South Australian notice issued to two services under one heading is listed on the first only.
 - [ ] NT: confirm what is published.
 - [ ] NSW Early Learning Commission as a possible NSW source.
 - [ ] Ownership graph: provider groups by shared ABN or ACN (entities only, never individuals).
@@ -95,3 +96,6 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - 2026-12-22: keep. Launch basics and the accessibility check, in one site change. Icons and a share card added; the method and corrections pages used to be shared under the home page's title and address, now each has its own. Accessibility gaps found and fixed. Each has a test that fails on the old build, except two that are drawn on the map and have none: the contrast of suburb names and of the no-action mark. The gaps: the search list broke three ARIA rules; the About panel did not take the keyboard, hold it or close on Escape; choosing a search result, a state or "Australia" dropped the keyboard; the state table and the map could not be used from the keyboard at all (the map now takes arrows, plus, minus and Enter); two focus rings were switched off; the search hint, the dimmed cards for actions outside the window and suburb names were below 4.5 to 1; the search box edge, the no-action mark and the two darkest rating colours were below 3 to 1; map marks ran under unbacked text on wide screens; at 320 by 256 px (400% zoom) the search box and both buttons could not be reached; several controls were under 24 px. No figure, record, match rule or legal wording changed.
 - 2026-12-22: accessibility, not fixed or not checked: (1) nobody has tried the site with a real screen reader, and the machine rules cover only part of WCAG; (2) the hover card over the map follows the pointer, so it cannot itself be hovered; Escape now puts it away, and what it shows is in the record panel (a service) or the state table (a state); (3) search shows the first 8 matches only, so a suburb with more needs a name or approval number to narrow it; (4) in the ratings view the map tells ratings apart by shade alone, with the words in the key, the hover card and the record; (5) the 24 px target size is a WCAG 2.2 rule, kept here as a floor although the target is 2.1; (6) the contrast test takes the map behind a panel as the page colour and requires a backing under text, it does not measure the marks actually under it.
 - 2026-12-22: the share card picture is a drawing of `site/src/app/share-card.svg`. The tests read the words in the drawing's source and the size of the picture, not the picture itself: redraw it whenever the source changes (`site/README.md`).
+- 2026-12-22: keep. Join forensics. Intake first: the Drive folder and its local copy hold nothing newer than the NSW and WA saves of 2026-12-18, and no Commonwealth, ACT, NT, consent or legal file, so nothing was imported. The seven residual rows (6 `other`, 1 `ambiguous_name`) were traced to the saved registers: six print a wrong or misprinted approval number and one prints a name two Queensland services share. None is a parser fault and none joins under the current rules; no rule was changed. A sweep of every approval number the registers print against what the parsers read found six faults, each fixed with a test that failed first. South Australia: an entry typed inside the entry above it had been read as that entry's outcome (one compliance notice was missing); a provider label without a colon; a service number and a provider number printed after the address. Western Australia: the columns for the printed number held the normalised one; a number printed with a long dash was not read. Against the weekly build of the same day: rows 3,620 to 3,621, joined 3,279 to 3,280, unmatched 341 and the residual counts unchanged. On the site two South Australian services each gain one compliance notice (actions on mapped services 2,429 to 2,431); nothing else on the site changes. The journalist brief is recomputed from that build.
+- 2026-12-22: join forensics, not done or not checked: the regulator PDF linked from the Queensland row was not read; whether a regulator has since corrected a misprint was not checked; the reason each of the 173 rows with no name match has none was not looked at, only whether a number was missed. The eleven drafted emails still say 2,429 actions and were not touched (`NEEDS_JIMMY.md` item 5).
+- 2026-12-22: the daily and weekly runs due 2026-12-21 UTC both ran on the 22nd, green (01:21 and 02:23 UTC). The weekly run added one Queensland row and new Victorian copies and published them; this change was rebuilt on top of it.
