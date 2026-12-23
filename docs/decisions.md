@@ -2,6 +2,35 @@
 
 Newest first. One entry per decision: what, why, and what it rests on.
 
+## 2026-12-23: Commonwealth register imported from the owner's save (owner instruction)
+
+Owner instruction of 2026-12-23: "import Commonwealth". Both register pages were saved from the
+owner's browser that day and passed every check a fetched page gets: 97 entries on the current
+page and 139 on the past page. The department prints "Last updated" 3 December 2026 on the first
+and 2 December 2026 on the second. The previous copy was of 2026-10-29 (149 and 87).
+- **What changed on the register.** 236 entries before and after. 52 moved from the current page
+  to the past page (37 of them with the printed location changed), 176 stayed where they were, 8
+  are gone and 7 are new. One entry that stayed is now printed twice and is counted once.
+- **The eight that are gone** are all conditions on approval, and are on neither page. Four had
+  ended by their printed end date; four had an end date still to come. The register gives no
+  reason, so none is assumed. The site shows what the register shows now, as for every register, so
+  the four of them it listed are no longer listed. Their absence is not a finding of any kind.
+- **The new entries.** Four are listed on a service: each has one candidate provider, one service
+  of that name under it, and the same suburb and state on the register and the National Registers.
+  Two are withheld as possible individuals and match nothing. The seventh is held, below.
+- **One entry held off the site (default, reversible).** Record `420f77e9c4930719` prints no type
+  of sanction. Another entry has the same service, provider, dates and wording and does print
+  one; only the suburb differs. It is probably the same action entered twice, and listing both
+  would show one service with two actions. It is in `data/withheld-records.csv`, so the site
+  counts it as withheld and does not list it; the project's tables keep it. The record id
+  depends on the page the entry is on, so the hold has to be renewed if the entry moves to the
+  past page. To show it, delete that line and rebuild the site data.
+- **ABNs.** All 43 printed ABNs were looked up again. None is new and every answer is
+  the same as on 2026-12-22, so `data/abn-entity-checks.csv` did not change.
+- **Reverse it** by reverting the merge commit of this change. That takes out the two saved pages
+  as well, so the site and every later rebuild show the copy of 2026-10-29 again. If a scheduled
+  job has committed on top, rebuild after the revert.
+
 ## 2026-12-22: "Last checked" on the ratings, the About and Privacy pages, and a rollback rehearsal (owner approved)
 
 Owner instructions of 2026-12-22: "last checked yes", "about page yes", the rollback rehearsal and

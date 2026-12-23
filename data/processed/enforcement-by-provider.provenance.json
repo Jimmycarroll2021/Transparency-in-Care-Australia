@@ -1,6 +1,6 @@
 {
   "output": "data/processed/enforcement-by-provider.csv",
-  "written_at": "2026-12-22T09:56:29.874184+00:00",
+  "written_at": "2026-12-23T03:44:13.461387+00:00",
   "rows": 10447,
   "schema": null,
   "raw_inputs": [
@@ -21,8 +21,8 @@
     "data/raw/acecqa-providers/2026-12-16T0855Z.csv.gz",
     "data/raw/acecqa-providers/2026-12-16T0855Z.csv.gz.meta.json",
     "data/raw/act-enforcement/2026-12-22T0951Z.json.gz",
-    "data/raw/cth-ccs-enforcement/2026-10-29T0749Z-current.html",
-    "data/raw/cth-ccs-enforcement/2026-10-29T0749Z-past.html",
+    "data/raw/cth-ccs-enforcement/2026-12-23T0341Z-current.html",
+    "data/raw/cth-ccs-enforcement/2026-12-23T0341Z-past.html",
     "data/raw/nsw-enforcement/2026-12-18T0313Z-q2-cancellations-providers-2025-2026.pdf",
     "data/raw/nsw-enforcement/2026-12-18T0313Z-q2-cancellations-services-2025-2026.pdf",
     "data/raw/nsw-enforcement/2026-12-18T0313Z-q2-involuntary-suspensions-2025-2026.pdf",
@@ -70,6 +70,8 @@
     "data/raw/vecra-enforcement/2026-12-22T0224Z-index.html",
     "data/raw/wa-enforcement/2026-12-18T0355Z.html",
     "data/processed/enforcement-actions-all.csv",
+    "data/raw/cth-ccs-enforcement/2026-10-29T0749Z-current.html",
+    "data/raw/cth-ccs-enforcement/2026-10-29T0749Z-past.html",
     "data/raw/qld-enforcement/2026-12-15T1509Z.html",
     "data/raw/vecra-enforcement/2026-12-09T1809Z-january-march-2026.html",
     "data/raw/vecra-enforcement/2026-12-09T1809Z-april-may-2026.html",
