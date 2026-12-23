@@ -20,7 +20,8 @@ and 2 December 2026 on the second. The previous copy was of 2026-10-29 (149 and 
   Two are withheld as possible individuals and match nothing. The seventh is held, below.
 - **One entry held off the site (default, reversible).** Record `420f77e9c4930719` prints no type
   of sanction. Another entry has the same service, provider, dates and wording and does print
-  one; only the suburb differs. It is probably the same action entered twice, and listing both
+  one; only the suburb differs: the held entry prints the one the
+  National Registers give for the service, the listed entry (`ae94ecf7c0ca2d42`) another. It is probably the same action entered twice, and listing both
   would show one service with two actions. It is in `data/withheld-records.csv`, so the site
   counts it as withheld and does not list it; the project's tables keep it. The record id
   depends on the page the entry is on, so the hold has to be renewed if the entry moves to the

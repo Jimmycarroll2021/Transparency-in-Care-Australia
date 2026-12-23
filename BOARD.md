@@ -47,6 +47,7 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - [x] Accessibility checked against WCAG 2.1 AA (2026-12-22): the rules a machine can check now run in eleven states of the three pages at both sizes, with keyboard, contrast, small-screen and target-size tests (`tests/test_site_smoke.py`). A person using a screen reader has not tried the site.
 - [x] Public outputs audited 2026-12-22: wording, capture-date and register-link rules are now tests (`tests/test_public_wording.py`).
 - [x] Collectors fail closed (#26). Action labels corrected (#24).
+- [ ] Wording, from the release review of #72: the site says a withheld action is held "while a correction is checked"; the one held now is a possible double entry, not a correction. "While a record is checked" would cover both.
 
 ## Track 2: Media launch (next). Gate: Track 1 green, registers fresh or labelled, corrections target set
 - [x] Method page, corrections page and the journalist brief (`docs/media-brief.md`), checked claim by claim against the registers (#35, #40).

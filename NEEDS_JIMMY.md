@@ -2,12 +2,13 @@
 
 One list, highest risk first. Nothing here blocks other work. Max 7 items.
 
-Received 2026-12-22: "last checked yes", "about page yes", "show 10 rows", "publish ACT", the rollback rehearsal and the email figures. All done (`docs/decisions.md`), the history push included: you pushed the rewritten history on 2026-12-22 (13:10 UTC), and what is left of that job is item 2. Received 2026-12-23: "import Commonwealth", done (`docs/decisions.md`). Two questions from that work, neither blocking anything. (1) The seventh Commonwealth row that matched a provider (record `18a70ac1526784f7`) is held: the register prints one provider name, and the ABN it prints belongs on the ABR to an organisation with another name, which is a provider on the National Registers. Say "join the seventh row" to show the action against that provider, or leave it held. (2) CECA, the ACT regulator, has not been told that its register is shown here; telling it is contact, so it is yours. Say "draft CECA note" for a draft to send.
+Received 2026-12-22: "last checked yes", "about page yes", "show 10 rows", "publish ACT", the rollback rehearsal and the email figures. All done (`docs/decisions.md`), the history push included: you pushed the rewritten history on 2026-12-22 (13:10 UTC), and what is left of that job is item 2. Received 2026-12-23: "import Commonwealth", done (`docs/decisions.md`). Two questions from the work of 2026-12-22, neither blocking anything. (1) The seventh Commonwealth row that matched a provider (record `18a70ac1526784f7`) is held: the register prints one provider name, and the ABN it prints belongs on the ABR to an organisation with another name, which is a provider on the National Registers. Say "join the seventh row" to show the action against that provider, or leave it held. (2) CECA, the ACT regulator, has not been told that its register is shown here; telling it is contact, so it is yours. Say "draft CECA note" for a draft to send.
 
 1. **Decide on one Commonwealth entry held off the site (2 min).** Why: in the import of
    2026-12-23, record `420f77e9c4930719` prints no type of sanction, and another entry has the
    same service, provider, dates and wording and does print one. It looks like one action entered
-   twice, so only the complete entry is listed. Next step: say "show the second entry" to list
+   twice, so only the complete entry is listed. The two print different suburbs: the held entry
+   prints the one the National Registers give for the service, the listed entry another. Next step: say "show the second entry" to list
    both, or leave it held. Safe meanwhile: the site counts it as withheld.
 2. **Finish the address removal on GitHub (5 min).** You confirmed on 2026-12-23 that both email
    privacy settings are on and that the clean-up request to GitHub Support is lodged. Next step:
