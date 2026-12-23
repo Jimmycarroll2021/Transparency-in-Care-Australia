@@ -1,0 +1,14 @@
+{
+  "source": "cth-ccs-enforcement",
+  "role": "current",
+  "url": "https://www.education.gov.au/early-childhood/providers/compliance-and-enforcement/enforcement-action-register",
+  "final_url": "https://www.education.gov.au/early-childhood/providers/compliance-and-enforcement/enforcement-action-register",
+  "status": 0,
+  "fetched_at": "2026-12-23T03:41:38.369477+00:00",
+  "content_type": "text/html; charset=utf-8 (saved from browser)",
+  "last_modified": null,
+  "etag": null,
+  "bytes": 510519,
+  "sha256": "49f12b402421ea99a7ab16424348444812dba2dcf753b5e30e890a810b16cd80",
+  "user_agent": "TransparencyInCareAustralia/0.1 (+https://transparencyincare.org; hello@transparencyincare.org)"
+}

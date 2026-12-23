@@ -1,6 +1,6 @@
 {
   "output": "data/processed/abn-details.csv",
-  "written_at": "2026-12-22T09:56:39.657392+00:00",
+  "written_at": "2026-12-23T03:44:22.468210+00:00",
   "rows": 43,
   "schema": null,
   "raw_inputs": [
@@ -28,7 +28,7 @@
     "excluded_individual": 0,
     "not_found": 0,
     "errors": 0,
-    "api_calls": 0,
-    "cache_hits": 43
+    "api_calls": 43,
+    "cache_hits": 0
   }
 }

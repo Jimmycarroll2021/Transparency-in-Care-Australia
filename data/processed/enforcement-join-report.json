@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T09:56:30.002707+00:00",
+  "generated_at": "2026-12-23T03:44:13.577482+00:00",
   "window": {
     "months": 24,
     "start": "2024-12-16",
@@ -34,8 +34,8 @@
     "data/raw/acecqa-providers/2026-12-16T0855Z.csv.gz",
     "data/raw/acecqa-providers/2026-12-16T0855Z.csv.gz.meta.json",
     "data/raw/act-enforcement/2026-12-22T0951Z.json.gz",
-    "data/raw/cth-ccs-enforcement/2026-10-29T0749Z-current.html",
-    "data/raw/cth-ccs-enforcement/2026-10-29T0749Z-past.html",
+    "data/raw/cth-ccs-enforcement/2026-12-23T0341Z-current.html",
+    "data/raw/cth-ccs-enforcement/2026-12-23T0341Z-past.html",
     "data/raw/nsw-enforcement/2026-12-18T0313Z-q2-cancellations-providers-2025-2026.pdf",
     "data/raw/nsw-enforcement/2026-12-18T0313Z-q2-cancellations-services-2025-2026.pdf",
     "data/raw/nsw-enforcement/2026-12-18T0313Z-q2-involuntary-suspensions-2025-2026.pdf",
@@ -83,6 +83,8 @@
     "data/raw/vecra-enforcement/2026-12-22T0224Z-index.html",
     "data/raw/wa-enforcement/2026-12-18T0355Z.html",
     "data/processed/enforcement-actions-all.csv",
+    "data/raw/cth-ccs-enforcement/2026-10-29T0749Z-current.html",
+    "data/raw/cth-ccs-enforcement/2026-10-29T0749Z-past.html",
     "data/raw/qld-enforcement/2026-12-15T1509Z.html",
     "data/raw/vecra-enforcement/2026-12-09T1809Z-january-march-2026.html",
     "data/raw/vecra-enforcement/2026-12-09T1809Z-april-may-2026.html",
@@ -208,21 +210,21 @@
   },
   "overall": {
     "rows_in": 3658,
-    "joined": 3323,
-    "joined_live_spine": 2754,
+    "joined": 3325,
+    "joined_live_spine": 2756,
     "joined_by_unlisted_key": 569,
     "unlisted_service_keys": 110,
     "unlisted_provider_keys": 415,
-    "unmatched": 335,
+    "unmatched": 333,
     "unmatched_residual": {
       "no_key_and_name_withheld": 151,
-      "no_key_no_name_match": 176,
+      "no_key_no_name_match": 174,
       "ambiguous_name": 1,
       "abn_business_names_not_restorable": 0,
       "other": 7
     },
-    "match_rate": 0.9084,
-    "match_rate_live_spine_only": 0.7529,
+    "match_rate": 0.909,
+    "match_rate_live_spine_only": 0.7534,
     "match_rate_note": "match_rate counts a row as joined when it joins to the live ACECQA spine or to an unlisted stub by printed key; match_rate_live_spine_only counts the live spine alone. The aim is that every row is joined by key, joined by unique name, or explicitly explained in unmatched_residual, not a 100 per cent match rate."
   },
   "unlisted_spine": {
@@ -279,34 +281,34 @@
       "joined_by_name": 0,
       "joined_by_name_and_suburb": 0,
       "joined_by_name_only": 0,
-      "joined_by_provider_name": 52,
+      "joined_by_provider_name": 54,
       "joined_by_provider_name_unpinned": 21,
-      "joined_by_provider_and_service_name": 31,
+      "joined_by_provider_and_service_name": 33,
       "joined_by_abn_entity": 6,
       "joined_by_abn_entity_pinned": 1,
       "joined_by_unlisted_key": 0,
       "joined_by_unlisted_key_service": 0,
       "joined_by_unlisted_key_provider": 0,
-      "unmatched": 178,
+      "unmatched": 176,
       "unmatched_residual": {
         "no_key_and_name_withheld": 75,
-        "no_key_no_name_match": 102,
+        "no_key_no_name_match": 100,
         "ambiguous_name": 0,
         "abn_business_names_not_restorable": 0,
         "other": 1
       },
       "unmatched_ambiguous_name": 0,
       "unmatched_ambiguous_provider_name": 0,
-      "duplicate_rows_not_counted": 0,
+      "duplicate_rows_not_counted": 1,
       "unmatched_reasons": {
         "no service or provider key printed": 75,
-        "no service or provider key printed; provider name: no provider in QLD with this normalised name": 7,
+        "no service or provider key printed; provider name: no provider in QLD with this normalised name": 5,
         "no service or provider key printed; provider name: no provider in VIC with this normalised name": 19,
         "no service or provider key printed; provider name: no provider in SA with this normalised name": 7,
         "no service or provider key printed; provider name: no provider in NSW with this normalised name": 13,
         "no service or provider key printed; provider name: no provider in ACT with this normalised name": 2,
-        "no service or provider key printed; ABN entity: no provider on the National Registers has the ABR entity or business name; provider name: no provider in VIC with this normalised name": 12,
-        "no service or provider key printed; ABN entity: no provider on the National Registers has the ABR entity or business name; provider name: no provider in NSW with this normalised name": 35,
+        "no service or provider key printed; ABN entity: no provider on the National Registers has the ABR entity or business name; provider name: no provider in NSW with this normalised name": 36,
+        "no service or provider key printed; ABN entity: no provider on the National Registers has the ABR entity or business name; provider name: no provider in VIC with this normalised name": 11,
         "no service or provider key printed; ABN entity: no provider on the National Registers has the ABR entity or business name; provider name: no provider in SA with this normalised name": 3,
         "no service or provider key printed; ABN entity: no provider on the National Registers has the ABR entity or business name; provider name: no provider in NT with this normalised name": 2,
         "no service or provider key printed; ABN entity: held for the owner: the register prints a provider name that differs from the ABR entity name": 1,
@@ -314,11 +316,19 @@
       },
       "unmatched_examples": [
         {
+          "record_id": "282fd9035672835a",
+          "action_type": "condition_imposed"
+        },
+        {
           "record_id": "8e11954f3ae45b0a",
           "action_type": "condition_imposed"
         },
         {
           "record_id": "de8c4c215034f951",
+          "action_type": "ccs_sanction"
+        },
+        {
+          "record_id": "2e6dcc0988d0e111",
           "action_type": "ccs_sanction"
         },
         {
@@ -344,18 +354,10 @@
         {
           "record_id": "e386da3b90f5ffb9",
           "action_type": "ccs_sanction"
-        },
-        {
-          "record_id": "43d247a499cd77e0",
-          "action_type": "ccs_sanction"
-        },
-        {
-          "record_id": "c3ed1156b9237856",
-          "action_type": "condition_imposed"
         }
       ],
-      "match_rate": 0.2458,
-      "match_rate_live_spine_only": 0.2458
+      "match_rate": 0.2542,
+      "match_rate_live_spine_only": 0.2542
     },
     "NSW": {
       "rows_in": 1736,
@@ -700,13 +702,13 @@
     }
   },
   "services_with_action_last_24_months": {
-    "count": 1328,
+    "count": 1327,
     "denominator_services": 18226,
     "note": "counts actions of any type that were joined to the service; only states whose registers are collected can contribute"
   },
   "providers_with_action_last_24_months": {
-    "count": 861,
-    "of_which_name_not_withheld": 727,
+    "count": 860,
+    "of_which_name_not_withheld": 726,
     "denominator_providers": 10032
   },
   "top_20_providers_by_actions_last_24_months": [
@@ -776,16 +778,16 @@
       "spine_status": "current",
       "legal_name": "TheirCare Pty Ltd",
       "entity_form": "company",
-      "actions_last_24_months": 47,
+      "actions_last_24_months": 46,
       "by_action_type_last_24_months": {
-        "condition_imposed": 7,
+        "condition_imposed": 6,
         "compliance_notice": 36,
         "emergency_action_notice": 3,
         "tribunal_proceedings": 1
       },
       "service_count": 503,
-      "actions_last_24_months_per_service": 0.0934,
-      "services_with_any_action_last_24_months": 30,
+      "actions_last_24_months_per_service": 0.0915,
+      "services_with_any_action_last_24_months": 29,
       "states_operated_in": "NSW|QLD|TAS|VIC|WA",
       "window": "2024-12-16 to 2026-12-15"
     },
@@ -1419,7 +1421,7 @@
     "data/processed/enforcement-by-service.csv",
     "data/processed/enforcement-by-provider.csv"
   ],
-  "joined_before_unlisted_stage": 2754,
+  "joined_before_unlisted_stage": 2756,
   "unrestored_withheld_service_names": 0,
   "abn_entity_rows_not_matched_business_names_not_restorable": 0
 }

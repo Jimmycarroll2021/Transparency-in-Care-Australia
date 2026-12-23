@@ -1,6 +1,6 @@
 # Transparency in Care Australia: a one-page brief for journalists
 
-Draft for the owner to send. Figures are from the site data built on 22 December 2026 and match the
+Draft for the owner to send. Figures are from the site data built on 23 December 2026 and match the
 site's own method page on that day. The live figures are at transparencyincare.org/method.
 
 ## What it is
@@ -17,12 +17,12 @@ own and stays under their terms (see the last limit below).
   suburb that could not be placed on the map and are not shown. The map also shows 27 services that
   an enforcement register names but the current National Registers do not.
 - 16,824 of those 17,901 mapped services have a published quality rating.
-- 2,458 published enforcement actions, of any date, on 1,530 of the 17,901 mapped services.
+- 2,458 published enforcement actions, of any date, on 1,529 of the 17,901 mapped services.
 - By register, in alphabetical order: Australian Capital Territory 26, Commonwealth 32, New South
   Wales 1,274, Queensland 13, South Australia 258, Tasmania 4, Victoria 122, Western Australia 729. These numbers reflect what each
   register publishes and for how long. They are not comparable.
-- The project's table holds 3,646 published actions in all. The 1,188 not listed on a service are accounted
-  for on the method page. Most name a provider no longer on the register, or could not be tied to
+- The project's table holds 3,645 published actions in all. The 1,187 not listed on a service are accounted
+  for on the method page. One is held back while a possible double entry is checked. Most name a provider no longer on the register, or could not be tied to
   one service or provider.
 - Each action shows a common type name (for example "compliance notice"), its date where the
   register gives one, and a link to the regulator's own record, which holds the exact wording.
@@ -56,10 +56,10 @@ own and stays under their terms (see the last limit below).
   and one names a service that could not be placed on the map, so none of those is listed on a
   service. The regulator says it updates the register quarterly, shows
   an entry for two years and does not list some action types one by one.
-- **Registers are saved copies, and the site shows each copy's date.** The Commonwealth register
-  is a copy of 29 October 2026 and is overdue for a refresh. South Australia is a copy of
+- **Registers are saved copies, and the site shows each copy's date.** South Australia is a copy of
   15 December 2026, Tasmania of 17 December 2026, New South Wales and Western Australia of
-  18 December 2026, and Queensland, Victoria and the Australian Capital Territory of 22 December 2026. The New South Wales and Western Australia copies are
+  18 December 2026, Queensland, Victoria and the Australian Capital Territory of 22 December 2026, and the Commonwealth of
+  23 December 2026. The New South Wales, Western Australia and Commonwealth copies are
   saved separately and imported, not refreshed automatically. An action a regulator has since added is
   missing, and one it has removed could still be listed. Always check the linked source.
 - **A compliance notice, a prosecution and a conviction are different things.** The site gives each
