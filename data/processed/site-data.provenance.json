@@ -1,6 +1,6 @@
 {
   "output": "site/public/data/",
-  "written_at": "2026-12-23T03:45:31.764564+00:00",
+  "written_at": "2026-12-23T23:47:34.652624+00:00",
   "inputs": [
     {
       "path": "data/raw/abs-boundaries/STE_GEN/2026-12-08T0633Z.geojson",
@@ -72,11 +72,11 @@
     },
     {
       "path": "data/processed/enforcement-by-service.csv",
-      "sha256": "7b5a4e319b5992dd907c805f9646e1797fd36d574e19457f353a35982ff99f6d"
+      "sha256": "634efadcfa2e92f223dffc26b8b23ec8fca380ea49d86db6f1cf008dd60d3027"
     },
     {
       "path": "data/processed/provider-profile.csv",
-      "sha256": "0149254119c5444c6dc34ef3960e2a13952aeff45d18ec03b8d296f9a9812a45"
+      "sha256": "2af8b7acfb1f4f59380c330c43242bfc639effdbb7f58202ba7c97232ad51e96"
     },
     {
       "path": "data/processed/provider-group-heads-msr.csv",
@@ -91,35 +91,35 @@
       "sha256": "a97fc3ade386abbf41baf1b69a0076a71735cbd5d90c3a5298911ffd93afe396"
     },
     {
-      "path": "data/raw/acecqa-services/2026-12-16T0855Z.csv.gz",
-      "sha256": "7e92976169303656851106d5908a9af9d22a35f2e7191024ad02ba8c6ebf0100"
+      "path": "data/raw/acecqa-services/2026-12-23T2343Z.csv.gz",
+      "sha256": "feb3973791e32d59bbb4ce8274a3f65508fd3d2014ec1541c10e855b6105e509"
     },
     {
       "path": "data/processed/enforcement-actions-all.csv",
-      "sha256": "9b77891b24d500bbe65c8aacfa343ab167e65c364932bce5c453c3618a7585b1"
+      "sha256": "82ffd6c259af59139ad03ba5f062d435ff7ad39418a613af904f8731973329b2"
     },
     {
       "path": "data/withheld-records.csv",
       "sha256": "e13fd1c3c6068394da66b05d9b324c9d83a4ca0749699cecf248ff18ffa7033d"
     }
   ],
-  "services_placed": 17901,
+  "services_placed": 17879,
   "services_unplaced": {
     "QLD": 208,
     "NT": 11,
     "VIC": 62,
-    "NSW": 53,
-    "ACT": 5,
+    "NSW": 54,
+    "ACT": 4,
     "TAS": 3,
-    "SA": 11,
+    "SA": 14,
     "WA": 37,
-    "(none)": 45
+    "(none)": 52
   },
   "duplicate_suburb_names_in_state": 142,
-  "startingblocks_linked": 14307,
+  "startingblocks_linked": 14251,
   "startingblocks_links_from": "carried forward",
-  "services_with_actions_not_placed": 94,
-  "actions_on_services_not_placed": 161,
+  "services_with_actions_not_placed": 102,
+  "actions_on_services_not_placed": 174,
   "actions_withheld": 1,
   "withheld_ids_not_in_the_data": []
 }
