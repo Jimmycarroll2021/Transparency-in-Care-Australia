@@ -116,7 +116,7 @@ lists and counts; it does not change any saved register copy.
 5. When the cause is fixed, delete the line in the same pull request as the fix. The list is
    for records under check only: a record that should stay off for good needs the fix (the join,
    the parser or a fresh register copy), because the site says these are withheld while a
-   correction is checked. The list survives the daily and weekly rebuilds.
+   record is checked. The list survives the daily and weekly rebuilds.
 
 ## Gaps (2026-12-12)
 

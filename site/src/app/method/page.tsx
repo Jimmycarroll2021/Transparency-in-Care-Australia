@@ -33,7 +33,7 @@ export default function Method() {
     [acc.provider_only_not_mapped, "name a provider that has no service on the map, most of them no longer on the National Registers; not shown"],
     [acc.not_tied, "could not be tied to one service or provider; not shown"],
     [acc.on_services_not_drawn, "belong to services that are not on the map; not shown"],
-    [acc.withheld, "withheld while a correction is checked; not shown"],
+    [acc.withheld, "withheld while a record is checked; not shown"],
   ];
   return (
     <Doc

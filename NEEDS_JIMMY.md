@@ -41,14 +41,16 @@ Received 2026-12-22: "last checked yes", "about page yes", "show 10 rows", "publ
    `docs/ops/CORRECTIONS-RUNBOOK.md`) was rehearsed on a preview on 2026-12-22 and took about
    12 minutes to green checks; the dashboard route (option 2) changes production, so it is yours
    and has never been run. Next step: follow option 2 on a harmless deployment.
-6. **Send the emails (20 min).** Why: the launch and the three access requests. The history push this waited on
-   is done; waiting for the answer in item 2 is still worth it, because the brief prints the repo link and the OpenAustralia email says the code is public. Eleven drafts
-   are in Gmail without recipients; the text is also kept in
-   `/mnt/ai/tica-intake/outreach/READY-TO-SEND.md`. Next step: add each address and send, in
-   this order: the three access requests (WA, NSW, Commonwealth; check the Commonwealth address
-   on the register page), Four Corners with `docs/media-brief.md` attached, The Parenthood, then
-   the rest. Check the figures against the method page on the day. The Gmail drafts and the text file were brought to the build of 2026-12-22 that day (2,458 actions, 17,901 mapped services, eight registers, the Northern Territory the only gap): eight drafts changed in place, no recipient added, nothing sent. The import of 2026-12-23 changed none of those figures, so the drafts stand as they are; the brief is updated, so attach the current one. The Canberra email is reworded because the ACT is now on the site, so read it before sending. Two drafts say corrections "are answered within 48 hours"; the site says "We aim to answer within 48 hours". The three long drafts of 2026-12-18 did not come up in a search of the drafts on 2026-12-22; delete them if they are still there. Save any regulator reply with
-   `scrapers/save_consent_evidence.py`.
+6. **Send the emails (20 min).** Why: the launch. The three access requests are done: you sent them on
+   2026-12-18. The other emails are in Gmail with addresses checked on
+   2026-12-29; the four that must not go out again say so in the subject line. Four Corners, ABC Canberra,
+   OpenAustralia and the NSW minister publish a web form and no address: the links and the text are in
+   `/mnt/ai/tica-intake/outreach/READY-TO-SEND.md`. Next step: once GitHub Support has answered (item 2,
+   because the brief and the OpenAustralia text point to the public repository), send from
+   hello@transparencyincare.org, in this order: Four Corners, The Parenthood, then the rest. Choose that
+   address in Gmail's From box, because the drafts open with your personal one. Attach the current
+   `docs/media-brief.md` where a form or outlet takes a file. Save any regulator reply with
+   `scrapers/save_consent_evidence.py`. Safe meanwhile: none of the launch emails has been sent.
 7. **Keep the monthly saves running (7 min a month).** Why: until a regulator answers
    an access request, saved files are the only route to the NSW, WA and Commonwealth registers. Next step: after each monthly run, save the two Commonwealth pages from your browser as you did on 2026-12-23 (next about late January), say "import" the same day and the
    agent imports all three as a pull request.
