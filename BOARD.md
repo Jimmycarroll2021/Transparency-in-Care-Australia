@@ -2,29 +2,29 @@
 
 The one status file. Updated with every change. Owner decisions live in `NEEDS_JIMMY.md`.
 
-## Status (2026-12-23)
-- Live: transparencyincare.org serves the data build of 2026-12-23 from `main` (the Commonwealth register is now the copy of 2026-12-23); home, method, corrections, about and privacy pages answering. The site says the National Registers were last checked 2026-12-22 and the copy shown was saved 2026-12-16. Ratings 2026-12-16: the daily job ran green on schedule on the 22nd (01:21 UTC) and found the National Registers files unchanged since that snapshot. The weekly job ran green on schedule on the 22nd (02:23 UTC) and refreshed Queensland and Victoria; South Australia stays the copy of 2026-12-15 and Tasmania that of 2026-12-17. The weekly job closed issue #25 on the 22nd and opened #60 in its place, because South Australia joined the registers it could not refresh (NSW, SA, WA, TAS, CTH); #60 is open.
+## Status (2026-12-29)
+- Live: transparencyincare.org serves the data build of 2026-12-29 from `main` (checked 2026-12-29: the live `meta.json` gives the same capture dates as `main`); home, method, corrections, about and privacy pages answering. Ratings 2026-12-23, last checked 2026-12-28: the daily job ran green on schedule every day from the 22nd to the 28th. The weekly job ran green on schedule on the 29th (03:12 UTC) and refreshed Victoria, Queensland and South Australia; the ACT and Tasmanian registers answered HTTP 403, so the ACT stays the copy of 2026-12-22 and Tasmania that of 2026-12-17. The weekly job closed issue #60 on the 29th and opened #73 in its place, because the set changed (NSW, WA, TAS, ACT); #73 is open.
 - Gates: `main` refuses any change unless the `checks` and `site` jobs pass (ruleset on 2026-12-17). The scheduled jobs publish with their own key and build and browser-check the site first (#42). The unattended loop and its limits are in `AUTONOMY.md` (#56). The owner pushed the rewritten history on 2026-12-22 (13:10 UTC); `main` is `2725dec`.
 - Merged: #72 the Commonwealth register import; #71 the history push recorded and one test repinned to the new history; #70 the "last checked" date, the `/about` and `/privacy` pages and the rollback rehearsal records (owner approved 2026-12-22, `docs/decisions.md`); #67 the ACT register published (owner approved 2026-12-22, `docs/decisions.md`); #63 the ACT collector; #66 Commonwealth ABN rows; #65 and #64 end-of-day closure; NT and NSW Early Learning Commission source notes, GAP-004 and GAP-006 tested (#62); #61 join residuals traced and six parser faults fixed; #59 icons, share card and accessibility; #58 public-output audit; #57 board and owner list brought up to 2026-12-22; #56 unattended loop and project permission settings; #54 journalist brief refreshed to the 2026-12-18 build; #53 Tasmanian name-rule item closed with no change; #52 `AUTONOMY.md`; #51 `CLAUDE.md` rewritten by the owner; #50 the agent merges once the release gates pass; #47 WA import; #46 NSW import. #55 (backlog plan of 2026-12-20) closed unmerged: superseded by #56 and #57.
 - Waiting on Jim: see `NEEDS_JIMMY.md` (first: one Commonwealth entry held off the site for a decision; then the private files' second copy; sending the emails; whether to turn Cloudflare Web Analytics off). No pull request is held.
-- Next: after the next change to the site data, re-check the journalist brief and the drafted emails against it (item 1 under "Now").
+- Next: the weekly job changed the site data on 2026-12-29, so re-check the journalist brief and the drafted emails against that build (item 1 under "Now").
 
 ## Now (ordered, 2026-12-23)
 1. After any change to the site data, re-check `docs/media-brief.md` and the drafted emails against it (the weekly job changes the data and does not touch either).
 2. If the owner turns Cloudflare Web Analytics off: check the live pages in a browser, then change the privacy page and its test (`docs/decisions.md` says which lines).
 
-## Register freshness (from `site/public/data/meta.json`, ratings captured 2026-12-16)
+## Register freshness (from `site/public/data/meta.json`, ratings captured 2026-12-23)
 | Register | Last captured | State |
 |---|---|---|
-| National Registers (ratings) | 2026-12-16 | Checked daily, last on 2026-12-22 (`captured.ratings_checked`); a quiet day now commits that date |
-| VIC | 2026-12-22 | Refreshes weekly |
-| QLD | 2026-12-22 | Refreshes weekly |
-| SA | 2026-12-15 | Refreshes weekly; the weekly job of 2026-12-22 kept this copy |
+| National Registers (ratings) | 2026-12-23 | Checked daily, last on 2026-12-28 (`captured.ratings_checked`); a quiet day now commits that date |
+| VIC | 2026-12-29 | Refreshes weekly |
+| QLD | 2026-12-29 | Refreshes weekly |
+| SA | 2026-12-29 | Refreshes weekly |
 | WA | 2026-12-18 | Imported from pages a scheduled Gemini task saves to Drive (owner decision 2026-12-18); the collector itself still does not read WA |
 | NSW | 2026-12-18 | Imported from files a scheduled Gemini task saves to Drive (owner decision 2026-12-18); the collector itself still does not fetch NSW |
-| TAS | 2026-12-17 | Read by hand 2026-12-17; the weekly job of 2026-12-22 could not refresh it (issue #60) and kept this copy |
+| TAS | 2026-12-17 | Read by hand 2026-12-17; the weekly job of 2026-12-29 got HTTP 403 (issue #73) and kept this copy |
 | CTH | 2026-12-23 | Imported from the owner's browser save of that day; next save about late January |
-| ACT | 2026-12-22 | Refreshes weekly (first copy 2026-12-22: 37 entries; the regulator says it updates the register quarterly) |
+| ACT | 2026-12-22 | Read weekly (first copy 2026-12-22: 37 entries; the regulator says it updates the register quarterly); the weekly job of 2026-12-29 got HTTP 403 (issue #73) and kept this copy |
 | NT | not collected | The NT's actions appear per service on StartingBlocks (one page read 2026-12-22); both NT government hosts answer 403 to automated readers, robots.txt included, so the regulator's own pages were not requested |
 
 ## Track 1: Trust and site (now). Gate: zero harm
@@ -69,8 +69,10 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 ## Blocked
 - Commonwealth register (copy of 2026-12-23): the next hand save, about late January (`NEEDS_JIMMY.md` item 7). The department's site refused automated readers again on 2026-12-20, and no download, dataset or feed was found.
 - NSW and WA refresh: the monthly saved files (`NEEDS_JIMMY.md` item 7).
+- ACT refresh: the register answered HTTP 403 to the weekly job on 2026-12-29 for the first time; the copy of 2026-12-22 is kept and labelled. Next: see whether the weekly run of 2027-01-05 is refused too before treating it as lasting.
 
 ## Log
+- 2026-12-29: board brought up to date from the job runs, issues #60 and #73, the weekly job's log and the live `meta.json`; no code or data change.
 - 2026-12-17: #36 merged. Daily job run by hand: it published with its key and the checks started on its commit. Ruleset switched on; job run again and it published through the rule. #41, #42, #43 opened, each passed by an independent reviewer, then merged on Jim's word and confirmed live.
 - 2026-12-17: #39 and #40 merged 2026-12-15 and confirmed live; daily job green on the 16th and 17th. #36 brought up to date with `main`.
 - 2026-12-15: Method and corrections pages built; register total, Tasmanian date, earlier-provider note and the journalist brief corrected after the source audit. Corrections target 48 hours.
