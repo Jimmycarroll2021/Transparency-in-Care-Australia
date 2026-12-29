@@ -1,0 +1,16 @@
+{
+  "source": "sa-enforcement",
+  "url": "https://www.esb.sa.gov.au/early-childhood/compliance-and-enforcement/current-compliance-action",
+  "final_url": "https://www.esb.sa.gov.au/early-childhood/compliance-and-enforcement/current-compliance-action",
+  "status": 200,
+  "fetched_at": "2026-12-29T03:14:30.617145+00:00",
+  "content_type": "text/html; charset=UTF-8",
+  "last_modified": null,
+  "etag": null,
+  "bytes": 124578,
+  "sha256": "9c665210d8edfd419b4c8dc6d68c9629ea675ec61bf67407b8845d5266e8076c",
+  "user_agent": "TransparencyInCareAustralia/0.1 (+https://transparencyincare.org; hello@transparencyincare.org)",
+  "page_slug": "current-compliance-action",
+  "licence_note": "ESB copyright and disclaimer page (https://www.esb.sa.gov.au/copyright-disclaimer) states: 'All rights reserved.'. Not openly licensed. Used under the project owner's statement of 2026-10-29 that consent was obtained from the data owner (CLAUDE.md, Current phase).",
+  "table_last_updated": "11 November 2026"
+}

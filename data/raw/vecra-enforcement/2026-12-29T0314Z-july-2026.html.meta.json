@@ -1,0 +1,14 @@
+{
+  "source": "vecra-enforcement",
+  "url": "https://www.vecra.vic.gov.au/enforcement-actions-july-2026",
+  "final_url": "https://www.vecra.vic.gov.au/enforcement-actions-july-2026",
+  "status": 200,
+  "fetched_at": "2026-12-29T03:14:10.197558+00:00",
+  "content_type": "text/html;charset=utf-8",
+  "last_modified": null,
+  "etag": null,
+  "bytes": 144111,
+  "sha256": "4d2501aaf9f6909a263a49a2c04f1c27637454f4353b2c215345a258befa32c8",
+  "user_agent": "TransparencyInCareAustralia/0.1 (+https://transparencyincare.org; hello@transparencyincare.org)",
+  "page_slug": "july-2026"
+}

@@ -1,0 +1,15 @@
+{
+  "source": "sa-enforcement",
+  "url": "https://www.esb.sa.gov.au/copyright-disclaimer",
+  "final_url": "https://www.esb.sa.gov.au/copyright-disclaimer",
+  "status": 200,
+  "fetched_at": "2026-12-29T03:14:28.195823+00:00",
+  "content_type": "text/html; charset=UTF-8",
+  "last_modified": null,
+  "etag": null,
+  "bytes": 50986,
+  "sha256": "d8502baf99fcc7d968af33674c4e0e0561d077fdb5973ff7fd9a855b987cd666",
+  "user_agent": "TransparencyInCareAustralia/0.1 (+https://transparencyincare.org; hello@transparencyincare.org)",
+  "page_slug": "copyright-disclaimer",
+  "licence_note": "ESB copyright and disclaimer page (https://www.esb.sa.gov.au/copyright-disclaimer) states: 'All rights reserved.'. Not openly licensed. Used under the project owner's statement of 2026-10-29 that consent was obtained from the data owner (CLAUDE.md, Current phase)."
+}

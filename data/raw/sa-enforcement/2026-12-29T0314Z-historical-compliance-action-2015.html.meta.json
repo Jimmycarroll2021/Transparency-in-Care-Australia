@@ -1,0 +1,16 @@
+{
+  "source": "sa-enforcement",
+  "url": "https://www.esb.sa.gov.au/historical-compliance-action-2015",
+  "final_url": "https://www.esb.sa.gov.au/historical-compliance-action-2015",
+  "status": 200,
+  "fetched_at": "2026-12-29T03:14:46.846877+00:00",
+  "content_type": "text/html; charset=UTF-8",
+  "last_modified": null,
+  "etag": null,
+  "bytes": 74097,
+  "sha256": "4a9cb6c19129d16ab31c669aecd1a7bacf40f8d1f6c82b9a1f07760973592d5b",
+  "user_agent": "TransparencyInCareAustralia/0.1 (+https://transparencyincare.org; hello@transparencyincare.org)",
+  "page_slug": "historical-compliance-action-2015",
+  "licence_note": "ESB copyright and disclaimer page (https://www.esb.sa.gov.au/copyright-disclaimer) states: 'All rights reserved.'. Not openly licensed. Used under the project owner's statement of 2026-10-29 that consent was obtained from the data owner (CLAUDE.md, Current phase).",
+  "discovered_from": "https://www.esb.sa.gov.au/historical-compliance-action-2015"
+}

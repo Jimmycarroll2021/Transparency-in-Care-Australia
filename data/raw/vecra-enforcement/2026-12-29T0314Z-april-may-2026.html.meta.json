@@ -1,0 +1,14 @@
+{
+  "source": "vecra-enforcement",
+  "url": "https://www.vecra.vic.gov.au/enforcement-actions-april-may-2026",
+  "final_url": "https://www.vecra.vic.gov.au/enforcement-actions-april-may-2026",
+  "status": 200,
+  "fetched_at": "2026-12-29T03:14:14.197733+00:00",
+  "content_type": "text/html;charset=utf-8",
+  "last_modified": null,
+  "etag": null,
+  "bytes": 212631,
+  "sha256": "f86ec0631a4d817bbf6bbc7b3d82f73af67050285480589d1622947e33f5665c",
+  "user_agent": "TransparencyInCareAustralia/0.1 (+https://transparencyincare.org; hello@transparencyincare.org)",
+  "page_slug": "april-may-2026"
+}
