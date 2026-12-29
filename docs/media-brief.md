@@ -52,8 +52,8 @@ own and stays under their terms (see the last limit below).
 - **The Northern Territory is not collected yet.**
 - **The Australian Capital Territory register was first copied on 22 December 2026.** It holds 37
   entries, dated 17 February to 21 September 2026; 32 are listed on 25 mapped services. Four of those
-  services are no longer on the National Registers, and the site says so on each. The other five entries,
-  one of them a suspension, also name a service that is no longer on the National Registers and are not
+  services are not on the current National Registers, and the site says so on each. The other five entries,
+  one of them a suspension, also name a service that is not on the current National Registers and are not
   listed on a service. The regulator says it updates the register quarterly, shows
   an entry for two years and does not list some action types one by one.
 - **Registers are saved copies, and the site shows each copy's date.** Tasmania is a copy of

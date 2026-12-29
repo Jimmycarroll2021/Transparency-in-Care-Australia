@@ -42,7 +42,7 @@ Received 2026-12-22: "last checked yes", "about page yes", "show 10 rows", "publ
    12 minutes to green checks; the dashboard route (option 2) changes production, so it is yours
    and has never been run. Next step: follow option 2 on a harmless deployment.
 6. **Send the emails (20 min).** Why: the launch. The three access requests are done: you sent them on
-   2026-12-18, and NSW answered on 2026-12-22. The other emails are in Gmail with addresses checked on
+   2026-12-18. The other emails are in Gmail with addresses checked on
    2026-12-29; the four that must not go out again say so in the subject line. Four Corners, ABC Canberra,
    OpenAustralia and the NSW minister publish a web form and no address: the links and the text are in
    `/mnt/ai/tica-intake/outreach/READY-TO-SEND.md`. Next step: once GitHub Support has answered (item 2,
