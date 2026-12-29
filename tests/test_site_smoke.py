@@ -225,7 +225,7 @@ def test_about_shows_capture_dates_gaps_and_the_corrections_address(site, browse
         assert len(marked) == len(_stale(data["meta"]))
         # The withheld line appears only when a record is withheld, and then with the count.
         withheld = data["meta"].get("actions_withheld", 0)
-        said = re.search(r"withheld from this site while a correction is checked: (\d+)", text)
+        said = re.search(r"withheld from this site while a record is checked: (\d+)", text)
         assert (int(said.group(1)) if said else 0) == withheld
         lowered = text.lower()
         assert "risk score" not in lowered and "ranking" not in lowered
@@ -285,7 +285,7 @@ def test_about_states_how_many_actions_are_withheld(site, browser, data):
         page.get_by_placeholder("Search a service, suburb or provider").wait_for(timeout=30_000)
         page.get_by_role("button", name=re.compile("About this site")).first.click()
         text = page.get_by_role("dialog").inner_text()
-        assert "withheld from this site while a correction is checked: 3." in text
+        assert "withheld from this site while a record is checked: 3." in text
     finally:
         page.close()
 

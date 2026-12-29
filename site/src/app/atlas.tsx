@@ -1309,7 +1309,7 @@ function About({ data, winText, onClose }: { data: AtlasData; winText: string; o
       </p>
       {(data.meta.actions_withheld ?? 0) > 0 && (
         <p className="mt-2 text-mist">
-          Published actions withheld from this site while a correction is checked: {data.meta.actions_withheld}. A withheld action is not listed or
+          Published actions withheld from this site while a record is checked: {data.meta.actions_withheld}. A withheld action is not listed or
           counted here. The regulator&apos;s own register remains the record.
         </p>
       )}

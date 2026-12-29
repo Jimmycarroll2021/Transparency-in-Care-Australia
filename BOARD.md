@@ -7,7 +7,7 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - Gates: `main` refuses any change unless the `checks` and `site` jobs pass (ruleset on 2026-12-17). The scheduled jobs publish with their own key and build and browser-check the site first (#42). The unattended loop and its limits are in `AUTONOMY.md` (#56). The owner pushed the rewritten history on 2026-12-22 (13:10 UTC); `main` was then `2725dec`.
 - Merged: #72 the Commonwealth register import; #71 the history push recorded and one test repinned to the new history; #70 the "last checked" date, the `/about` and `/privacy` pages and the rollback rehearsal records (owner approved 2026-12-22, `docs/decisions.md`); #67 the ACT register published (owner approved 2026-12-22, `docs/decisions.md`); #63 the ACT collector; #66 Commonwealth ABN rows; #65 and #64 end-of-day closure; NT and NSW Early Learning Commission source notes, GAP-004 and GAP-006 tested (#62); #61 join residuals traced and six parser faults fixed; #59 icons, share card and accessibility; #58 public-output audit; #57 board and owner list brought up to 2026-12-22; #56 unattended loop and project permission settings; #54 journalist brief refreshed to the 2026-12-18 build; #53 Tasmanian name-rule item closed with no change; #52 `AUTONOMY.md`; #51 `CLAUDE.md` rewritten by the owner; #50 the agent merges once the release gates pass; #47 WA import; #46 NSW import. #55 (backlog plan of 2026-12-20) closed unmerged: superseded by #56 and #57.
 - Waiting on Jim: see `NEEDS_JIMMY.md` (first: one Commonwealth entry held off the site for a decision; then the private files' second copy; sending the emails; whether to turn Cloudflare Web Analytics off). No pull request is held.
-- Next: the weekly job changed the site data on 2026-12-29, so re-check the journalist brief and the drafted emails against that build (item 1 under "Now").
+- Next: Jim sends the emails (`NEEDS_JIMMY.md` item 6). After the next weekly refresh, re-check the brief (item 1 under "Now").
 
 ## Now (ordered, 2026-12-23)
 1. After any change to the site data, re-check `docs/media-brief.md` and the drafted emails against it (the weekly job changes the data and does not touch either).
@@ -47,11 +47,12 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - [x] Accessibility checked against WCAG 2.1 AA (2026-12-22): the rules a machine can check now run in eleven states of the three pages at both sizes, with keyboard, contrast, small-screen and target-size tests (`tests/test_site_smoke.py`). A person using a screen reader has not tried the site.
 - [x] Public outputs audited 2026-12-22: wording, capture-date and register-link rules are now tests (`tests/test_public_wording.py`).
 - [x] Collectors fail closed (#26). Action labels corrected (#24).
-- [ ] Wording, from the release review of #72: the site says a withheld action is held "while a correction is checked"; the one held now is a possible double entry, not a correction. "While a record is checked" would cover both.
+- [x] Wording, from the release review of #72: the site said a withheld action is held "while a correction is checked"; the one held is a possible double entry, so it now says "while a record is checked" (2026-12-29).
 
 ## Track 2: Media launch (next). Gate: Track 1 green, registers fresh or labelled, corrections target set
 - [x] Method page, corrections page and the journalist brief (`docs/media-brief.md`), checked claim by claim against the registers (#35, #40).
 - [x] Emails drafted for the owner: eleven Gmail drafts without recipients (three access requests and eight outreach emails), the text also kept in `/mnt/ai/tica-intake/outreach/READY-TO-SEND.md`, links as plain addresses. The brief is current to the 2026-12-22 build with the Commonwealth joins of that day (2,432 actions), and the text file says the same. Since the ACT release the brief says 2,458 actions on 1,530 of 17,901 mapped services. The eight Gmail drafts that print a figure or a register list were brought to the same figures on 2026-12-22, changed in place with no recipient added and nothing sent (`NEEDS_JIMMY.md` item 5).
+- [x] Brief and emails brought to the build of 2026-12-29. The mailbox shows the three access requests were already sent on 2026-12-18; NSW answered on 2026-12-22, which changes nothing about how NSW is collected, and WA and the Commonwealth had not answered by 2026-12-29. Every other email is addressed in Gmail or, where the recipient publishes no address, has its web form named in the text file. The drafts now give rounded figures, so the daily refresh does not date them. Nothing sent.
 - [ ] Jim sends: Four Corners, then The Parenthood, then wider media (hard stop: only Jim contacts anyone).
 
 ## Track 3: Graph and gaps (later). Gate: Jim approves the match rule
@@ -72,6 +73,7 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - ACT refresh: the register answered HTTP 403 to the weekly job on 2026-12-29; the copy of 2026-12-22 is kept and labelled. Next: see whether the next weekly run (Monday 2027-01-04, 20:41 UTC) is refused too before treating it as lasting.
 
 ## Log
+- 2026-12-29: ACT actions listed rose with no new ACT copy, and the cause was traced: a provider left the National Registers between the copies of 2026-12-16 and 2026-12-23, so its three services are now shown as named by the enforcement register only, each marked as not on the current National Registers. No rule changed.
 - 2026-12-29: board brought up to date from the job runs, issues #60 and #73, the weekly job's log, the live `meta.json` and the five live pages (each answered 200); no code or data change.
 - 2026-12-17: #36 merged. Daily job run by hand: it published with its key and the checks started on its commit. Ruleset switched on; job run again and it published through the rule. #41, #42, #43 opened, each passed by an independent reviewer, then merged on Jim's word and confirmed live.
 - 2026-12-17: #39 and #40 merged 2026-12-15 and confirmed live; daily job green on the 16th and 17th. #36 brought up to date with `main`.
