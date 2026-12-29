@@ -1,18 +1,18 @@
 {
   "output": "data/processed/vecra-enforcement-monthly-counts.csv",
-  "written_at": "2026-12-23T23:45:42.487214+00:00",
+  "written_at": "2026-12-29T03:17:42.306600+00:00",
   "rows": 140,
   "schema": null,
   "raw_inputs": [
-    "data/raw/vecra-enforcement/2026-12-22T0225Z-january-march-2026.html",
-    "data/raw/vecra-enforcement/2026-12-22T0225Z-april-may-2026.html",
-    "data/raw/vecra-enforcement/2026-12-22T0225Z-june-2026.html",
-    "data/raw/vecra-enforcement/2026-12-22T0225Z-july-2026.html",
-    "data/raw/vecra-enforcement/2026-12-22T0225Z-august-2026.html",
-    "data/raw/vecra-enforcement/2026-12-22T0225Z-september-2026.html",
-    "data/raw/vecra-enforcement/2026-12-22T0225Z-october-2026.html",
-    "data/raw/vecra-enforcement/2026-12-22T0225Z-summary-table.html",
-    "data/raw/vecra-enforcement/2026-12-22T0224Z-index.html"
+    "data/raw/vecra-enforcement/2026-12-29T0314Z-january-march-2026.html",
+    "data/raw/vecra-enforcement/2026-12-29T0314Z-april-may-2026.html",
+    "data/raw/vecra-enforcement/2026-12-29T0314Z-june-2026.html",
+    "data/raw/vecra-enforcement/2026-12-29T0314Z-july-2026.html",
+    "data/raw/vecra-enforcement/2026-12-29T0314Z-august-2026.html",
+    "data/raw/vecra-enforcement/2026-12-29T0314Z-september-2026.html",
+    "data/raw/vecra-enforcement/2026-12-29T0314Z-october-2026.html",
+    "data/raw/vecra-enforcement/2026-12-29T0314Z-summary-table.html",
+    "data/raw/vecra-enforcement/2026-12-29T0314Z-index.html"
   ],
   "notes": "Summary table counts of all compliance actions by type per period, as printed. count_raw keeps the printed cell; a printed dash is read as 0 [Verify This]. Administrative actions (caution and compliance report letters) are counted here but their details are not published, so counts exceed published rows."
 }
