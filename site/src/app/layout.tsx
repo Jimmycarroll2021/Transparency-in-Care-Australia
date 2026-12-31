@@ -10,14 +10,14 @@ const mono = JetBrains_Mono({ variable: "--font-mono-face", subsets: ["latin"] }
 
 const description = "Approved children's education and care services in Australia on one map, with the enforcement actions found in regulators' published registers.";
 
-// The icons are the image files beside this one.
+const title = "Childcare service ratings and enforcement actions | Transparency in Care Australia";
+
+// The icons are the image files beside this one. The home page sets its own canonical address, so the 404 page names none.
 export const metadata: Metadata = {
-  title: "Transparency in Care Australia",
+  title,
   description,
   metadataBase: new URL("https://transparencyincare.org"),
-  alternates: { canonical: "/" },
-  robots: { index: true, follow: true },
-  ...shareCard("Transparency in Care Australia", description, "/"),
+  ...shareCard(title, description, "/"),
 };
 
 const structuredData = {
@@ -27,7 +27,14 @@ const structuredData = {
   url: "https://transparencyincare.org/",
   inLanguage: "en-AU",
   description: "A non-commercial, public-interest map of approved children's education and care services in Australia, joined to published regulator enforcement actions.",
-  publisher: { "@type": "Organization", name: "Transparency in Care Australia", email: "hello@transparencyincare.org" },
+  publisher: {
+    "@type": "Organization",
+    name: "Transparency in Care Australia",
+    url: "https://transparencyincare.org/",
+    logo: "https://transparencyincare.org/apple-icon.png",
+    email: "hello@transparencyincare.org",
+    sameAs: ["https://github.com/Jimmycarroll2021/Transparency-in-Care-Australia"],
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
