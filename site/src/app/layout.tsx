@@ -10,7 +10,7 @@ const mono = JetBrains_Mono({ variable: "--font-mono-face", subsets: ["latin"] }
 
 const description = "Approved children's education and care services in Australia on one map, with the enforcement actions found in regulators' published registers.";
 
-const title = "Childcare service ratings and enforcement actions | Transparency in Care Australia";
+const title = "Childcare ratings, regulators' enforcement | Transparency in Care";
 
 // The icons are the image files beside this one. The home page sets its own canonical address, so the 404 page names none.
 export const metadata: Metadata = {

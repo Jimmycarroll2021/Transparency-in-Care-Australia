@@ -950,9 +950,11 @@ def _head(name: str) -> str:
 
 def test_the_home_title_says_what_the_site_shows():
     # A search result leads with the title, so it names the subject and not only the project.
+    # At 65 characters or fewer a search result shows it whole, the project's name included.
     title = html.unescape(re.search(r"<title>([^<]*)</title>", _head("index.html")).group(1))
-    for said in ("childcare", "ratings", "enforcement actions"):
+    for said in ("childcare", "ratings", "regulators' enforcement"):
         assert said in title.lower(), said
+    assert title.endswith(" | Transparency in Care") and len(title) <= 65, title
 
 
 @pytest.mark.parametrize("name", ["about.html", "method.html"])
