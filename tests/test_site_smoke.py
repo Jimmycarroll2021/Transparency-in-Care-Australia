@@ -972,6 +972,8 @@ def test_the_missing_page_asks_only_not_to_be_indexed_and_names_no_canonical(nam
 
 
 def test_the_sitemap_lists_only_pages():
+    if not (OUT / "index.html").exists():
+        _missing("site/out is not built (run `npm run build` in site/)")
     text = (OUT / "sitemap.xml").read_text(encoding="utf-8")
     listed = [loc.rstrip("/") for loc in re.findall(r"<loc>([^<]+)</loc>", text)]
     assert sorted(listed) == sorted(SHARED.values())
