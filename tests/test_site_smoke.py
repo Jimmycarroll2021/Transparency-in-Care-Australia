@@ -938,6 +938,93 @@ def test_every_page_is_in_the_lists_given_to_search_engines(name):
     assert not missing, missing
 
 
+# ---- What search engines are told (audit of 2026-12-31).
+
+
+def _head(name: str) -> str:
+    if not (OUT / name).exists():
+        _missing("site/out is not built (run `npm run build` in site/)")
+    text = (OUT / name).read_text(encoding="utf-8")
+    return text[: text.index("</head>")]
+
+
+def test_the_home_title_says_what_the_site_shows():
+    # A search result leads with the title, so it names the subject and not only the project.
+    # At 65 characters or fewer a search result shows it whole, the project's name included.
+    title = html.unescape(re.search(r"<title>([^<]*)</title>", _head("index.html")).group(1))
+    for said in ("childcare", "ratings", "regulators' enforcement"):
+        assert said in title.lower(), said
+    assert title.endswith(" | Transparency in Care") and len(title) <= 65, title
+
+
+@pytest.mark.parametrize("name", ["about.html", "method.html"])
+def test_the_about_and_method_descriptions_say_childcare(name):
+    found = re.search(r'<meta name="description" content="([^"]*)"', _head(name))
+    assert "childcare" in html.unescape(found.group(1)).lower()
+
+
+def test_the_method_description_says_records_go_to_services_or_providers():
+    # Release review of 3faeae2: "matched to an approved childcare service" overstated it, because
+    # the method page counts actions tied only to a provider and actions tied to neither.
+    found = re.search(r'<meta name="description" content="([^"]*)"', _head("method.html"))
+    said = html.unescape(found.group(1))
+    assert "services or providers" in said and "each is matched" not in said, said
+
+
+@pytest.mark.parametrize("name", ["404.html", "_not-found.html"])
+def test_the_missing_page_asks_only_not_to_be_indexed_and_names_no_canonical(name):
+    head = _head(name)
+    assert re.findall(r'<meta name="robots" content="([^"]*)"', head) == ["noindex"]
+    assert '<link rel="canonical"' not in head
+    for page in SHARED:
+        robots = re.findall(r'<meta name="robots" content="([^"]*)"', _head(page))
+        assert not [r for r in robots if "noindex" in r], page
+
+
+def test_the_sitemap_lists_only_pages():
+    if not (OUT / "index.html").exists():
+        _missing("site/out is not built (run `npm run build` in site/)")
+    text = (OUT / "sitemap.xml").read_text(encoding="utf-8")
+    listed = [loc.rstrip("/") for loc in re.findall(r"<loc>([^<]+)</loc>", text)]
+    assert sorted(listed) == sorted(SHARED.values())
+
+
+def test_the_organisation_gives_its_address_its_logo_and_only_links_the_site_names():
+    if not (OUT / "index.html").exists():
+        _missing("site/out is not built (run `npm run build` in site/)")
+    text = (OUT / "index.html").read_text(encoding="utf-8")
+    ld = json.loads(re.search(r'application/ld\+json">([^<]*)<', text).group(1))
+    org = ld["publisher"]
+    assert org["@type"] == "Organization"
+    assert org["url"] == "https://transparencyincare.org/"
+    logo = urlparse(org["logo"])
+    assert (logo.scheme, logo.hostname) == ("https", "transparencyincare.org")
+    # Search engines take a logo of at least 112 by 112 px.
+    assert min(_png_size(OUT / logo.path.lstrip("/"))) >= 112
+    named = (OUT / "llms.txt").read_text(encoding="utf-8")
+    assert org["sameAs"] == ["https://github.com/Jimmycarroll2021/Transparency-in-Care-Australia"]
+    assert all(f"({url})" in named for url in org["sameAs"])
+
+
+def test_the_pages_dev_copy_is_not_indexed_and_the_real_site_is():
+    # Cloudflare Pages `_headers`: an address pattern, then its headers indented under it.
+    if not (OUT / "index.html").exists():
+        _missing("site/out is not built (run `npm run build` in site/)")
+    rules: dict[str, dict[str, str]] = {}
+    for line in (OUT / "_headers").read_text(encoding="utf-8").splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if not line[0].isspace():
+            pattern = rules.setdefault(line.strip(), {})
+        elif ":" in line:
+            key, value = line.split(":", 1)
+            pattern[key.strip().lower()] = value.strip()
+    assert rules["https://transparencyincare.pages.dev/*"]["x-robots-tag"] == "noindex"
+    for pattern, headers in rules.items():
+        if "noindex" in headers.get("x-robots-tag", ""):
+            assert (urlparse(pattern).hostname or "").endswith(".pages.dev"), pattern
+
+
 @pytest.mark.parametrize("view", sorted(VIEWPORTS))
 def test_the_site_contacts_only_the_hosts_the_privacy_page_names_and_stores_nothing(
     site, browser, data, view

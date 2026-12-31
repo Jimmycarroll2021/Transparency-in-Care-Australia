@@ -3,7 +3,7 @@ import { Doc, Out, Section } from "../doc";
 import { shareCard } from "../../lib/config";
 
 const title = "About | Transparency in Care Australia";
-const description = "What this site is, what it shows, what it does not tell you, and how to have a record corrected.";
+const description = "What this site is, what it shows about approved childcare services, what it does not tell you, and how to have a record corrected.";
 
 export const metadata: Metadata = {
   title,

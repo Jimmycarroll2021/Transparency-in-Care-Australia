@@ -1,0 +1,3 @@
+# The Cloudflare Pages address serves the same site; keep it out of search results so transparencyincare.org is the one indexed.
+https://transparencyincare.pages.dev/*
+  X-Robots-Tag: noindex
