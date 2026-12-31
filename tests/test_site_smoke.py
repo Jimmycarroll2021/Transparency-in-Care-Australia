@@ -963,6 +963,14 @@ def test_the_about_and_method_descriptions_say_childcare(name):
     assert "childcare" in html.unescape(found.group(1)).lower()
 
 
+def test_the_method_description_says_records_go_to_services_or_providers():
+    # Release review of 3faeae2: "matched to an approved childcare service" overstated it, because
+    # the method page counts actions tied only to a provider and actions tied to neither.
+    found = re.search(r'<meta name="description" content="([^"]*)"', _head("method.html"))
+    said = html.unescape(found.group(1))
+    assert "services or providers" in said and "each is matched" not in said, said
+
+
 @pytest.mark.parametrize("name", ["404.html", "_not-found.html"])
 def test_the_missing_page_asks_only_not_to_be_indexed_and_names_no_canonical(name):
     head = _head(name)
@@ -994,7 +1002,8 @@ def test_the_organisation_gives_its_address_its_logo_and_only_links_the_site_nam
     # Search engines take a logo of at least 112 by 112 px.
     assert min(_png_size(OUT / logo.path.lstrip("/"))) >= 112
     named = (OUT / "llms.txt").read_text(encoding="utf-8")
-    assert org["sameAs"] and all(f"({url})" in named for url in org["sameAs"])
+    assert org["sameAs"] == ["https://github.com/Jimmycarroll2021/Transparency-in-Care-Australia"]
+    assert all(f"({url})" in named for url in org["sameAs"])
 
 
 def test_the_pages_dev_copy_is_not_indexed_and_the_real_site_is():

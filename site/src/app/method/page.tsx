@@ -6,7 +6,7 @@ import { REGISTERS } from "../../lib/registers";
 import { shareCard } from "../../lib/config";
 
 const title = "Method | Transparency in Care Australia";
-const description = "Where every rating and enforcement action on this site comes from, how each is matched to an approved childcare service, and what is missing.";
+const description = "Where the ratings and enforcement actions on this site come from, how they are matched to childcare services or providers, and what is missing.";
 
 export const metadata: Metadata = {
   title,
