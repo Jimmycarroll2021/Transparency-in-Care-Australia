@@ -1100,7 +1100,7 @@ def hold_old_address(env) -> None:
 def saved_folder(tmp_path, files: dict[str, bytes]) -> Path:
     """A folder as saved from the website: the register page linking PROVIDERS_URL and
     SERVICES_URL, and `files` by name."""
-    folder = tmp_path / "2026-12-18"
+    folder = tmp_path / "2026-12-09"
     folder.mkdir()
     (folder / "register.html").write_bytes(index_page(PROVIDERS_URL, SERVICES_URL).encode())
     for name, content in files.items():
@@ -1131,7 +1131,7 @@ def test_an_import_archives_the_saved_files_and_reads_only_what_the_page_links(e
     for name, url in zip(new, (PROVIDERS_URL, SERVICES_URL), strict=True):
         sidecar = json.loads((env.src / f"{name}.meta.json").read_text())
         assert sidecar["url"] == url and sidecar["imported"] is True
-        assert sidecar["import_folder"] == "2026-12-18" and sidecar["status"] == 0
+        assert sidecar["import_folder"] == "2026-12-09" and sidecar["status"] == 0
         assert sidecar["user_agent"] == nsw.IMPORT_READER
     page_sidecar = json.loads((env.src / f"{STAMP}.html.meta.json").read_text())
     assert page_sidecar["final_url"] == INDEX_FINAL and page_sidecar["imported"] is True
@@ -1169,7 +1169,7 @@ def test_only_a_save_read_in_full_moves_the_day_the_register_was_last_read(env, 
 
     broken.write_bytes(good[broken.name])
     assert nsw.main(["--import-dir", str(folder)]) == 0
-    assert day.read_text() == "2026-12-18\n"  # the day the files were saved, not the day of the run
+    assert day.read_text() == "2026-12-09\n"  # the day the files were saved, not the day of the run
 
 
 def test_importing_an_older_save_again_does_not_move_the_day_last_read(env, tmp_path):
@@ -1188,7 +1188,8 @@ def test_importing_an_older_save_again_does_not_move_the_day_last_read(env, tmp_
     assert day.read_text() == "2027-01-01\n"
 
 
-def test_an_import_folder_not_named_for_the_day_it_was_saved_archives_nothing(env, tmp_path):
+@pytest.mark.parametrize("name", ["nsw", "2026-12-18"])  # no day, and a day still to come
+def test_an_import_folder_not_named_for_the_day_it_was_saved_archives_nothing(env, tmp_path, name):
     hold_old_address(env)
     folder = saved_folder(
         tmp_path,
@@ -1197,8 +1198,21 @@ def test_an_import_folder_not_named_for_the_day_it_was_saved_archives_nothing(en
             "Q1_Cancellations_Services_2025_2026.pdf": genuine(NINE_ROWS),
         },
     )
-    assert nsw.main(["--import-dir", str(folder.rename(tmp_path / "nsw"))]) == 1
+    assert nsw.main(["--import-dir", str(folder.rename(tmp_path / name))]) == 1
     assert data_files(env.src) == sorted(OLD_NAMES)
+
+
+def test_an_import_folder_named_for_tomorrow_is_read(env, tmp_path):
+    # Australia is ahead of UTC, so a folder saved this morning can carry tomorrow's date here.
+    folder = saved_folder(
+        tmp_path,
+        {
+            "Q1_Cancellations_Providers_2025_2026.pdf": genuine(THIRTEEN_ROWS),
+            "Q1_Cancellations_Services_2025_2026.pdf": genuine(NINE_ROWS),
+        },
+    )
+    assert nsw.main(["--import-dir", str(folder.rename(tmp_path / "2026-12-11"))]) == 0
+    assert (env.root / "data" / nsw.LAST_READ).read_text() == "2026-12-11\n"
 
 
 def test_an_import_folder_missing_a_linked_file_archives_nothing(env, tmp_path, caplog):

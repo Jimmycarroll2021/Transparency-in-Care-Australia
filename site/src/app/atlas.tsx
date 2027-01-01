@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ACTION_LABEL,
   JURISDICTION_LABEL,
+  QUALITY_AREAS,
   RATING_COLOUR,
   RATING_LABEL,
   copySaved,
@@ -844,7 +845,7 @@ export function Atlas() {
                   </p>
                   <p>
                     <span className="mr-1.5 inline-block h-1.5 w-1.5 align-middle" style={{ background: `rgba(${CHALK},0.45)` }} aria-hidden="true" />
-                    Grey: none matched to the service in the registers this site collects, which is not evidence that a service is safe.
+                    Grey: none issued in that time was matched to the service in the registers this site collects, which is not evidence that a service is safe.
                   </p>
                 </>
               ) : (
@@ -1342,10 +1343,27 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
         <p className="mt-2 flex items-center gap-2 text-[15px]">
           <span className="inline-block h-3 w-3 rounded-full" style={{ background: RATING_COLOUR[s.r] }} />
           {RATING_LABEL[s.r]}
-          {s.ri && <span className="text-[12px] text-mist">issued {s.ri}</span>}
+          {s.ri && <span className="text-[12px] text-mist">overall, issued {s.ri}</span>}
         </p>
-        <p className="mt-1 text-[11px] leading-snug text-mist">
-          {s.r === 5 ? "Awarded by ACECQA. " : s.r > 0 ? `Rated by the ${s.st || "state or territory"} regulatory authority. ` : ""}Source: Australian Children&apos;s Education and Care Quality Authority (ACECQA), National Registers,
+        {s.q && (
+          <ol aria-label="Ratings of the seven quality areas" className="mt-2 space-y-1 border-l border-edge pl-3 text-[12px] leading-snug">
+            {[...s.q].map((code, i) => (
+              <li key={i} className="flex items-baseline justify-between gap-3">
+                <span className="text-mist">
+                  {i + 1} {QUALITY_AREAS[i]}
+                </span>
+                <span className="shrink-0 text-right max-w-[45%]">{RATING_LABEL[Number(code)]}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+        {s.ri && (Number(s.ri.slice(-4)) < 2018 || s.ri === "Jan 2018") && (
+          <p className="mt-2 text-[11px] leading-snug text-mist">
+            Issued before the standard changed on 1 February 2018. Area 7 was then called Leadership and service management.
+          </p>
+        )}
+        <p className="mt-2 text-[11px] leading-snug text-mist">
+          {s.r > 0 && `${s.r === 5 ? "The Excellent rating is awarded by ACECQA, the area ratings" : "Rated"} by the ${s.st || "state or territory"} regulatory authority. `}Source: Australian Children&apos;s Education and Care Quality Authority (ACECQA), National Registers,
           captured {fmtDate(data.meta.captured.ratings)}.
         </p>
       </section>

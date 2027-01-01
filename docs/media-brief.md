@@ -16,7 +16,8 @@ own and stays under their terms (see the last limit below).
 - 17,841 of the 18,194 services on the National Registers on 23 December 2026. The other 353 have a
   suburb that could not be placed on the map, or none; search finds them. The map also shows 38 services that
   an enforcement register names but the current National Registers do not.
-- 16,777 of those 17,879 mapped services have a published quality rating.
+- 16,777 of those 17,879 mapped services have a published quality rating, shown overall and for each of
+  the seven quality areas.
 - 2,461 published enforcement actions, of any date, on 1,530 of the 17,879 mapped services.
 - By register, in alphabetical order: Australian Capital Territory 32, Commonwealth 32, New South
   Wales 1,256, Queensland 13, South Australia 281, Tasmania 4, Victoria 119, Western Australia 724. These numbers reflect what each

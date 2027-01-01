@@ -12,6 +12,7 @@ export type Service = {
   pc: string | null;
   r: number; // 0 not rated, 1 SIR .. 5 Excellent
   ri: string | null;
+  q: string | null; // the ratings of quality areas 1 to 7, one digit each as in r; null: not rated
   x: number;
   y: number;
   a: number; // published actions issued inside the window
@@ -131,6 +132,17 @@ export const RATING_LABEL: Record<number, string> = {
   1: "Significant Improvement Required",
   0: "Not yet rated",
 };
+
+/** The seven quality areas of the National Quality Standard, in order. */
+export const QUALITY_AREAS = [
+  "Educational program and practice",
+  "Children's health and safety",
+  "Physical environment",
+  "Staffing arrangements",
+  "Relationships with children",
+  "Collaborative partnerships with families and communities",
+  "Governance and leadership",
+];
 
 /** Ordinal blue ramp for ratings, validated for the dark surface (dataviz validator, --ordinal). */
 export const RATING_COLOUR: Record<number, string> = {

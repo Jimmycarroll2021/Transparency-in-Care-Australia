@@ -17,8 +17,11 @@ owner approved a plan of four releases the same day.
 - **Names.** A withheld service name that plainly names an organisation may be shown, but only after
   the owner has seen the list. The same "go on all" covers the names that are plainly an
   organisation; a name that may be a person's stays withheld, and the owner gets that list.
-- **Not shown.** Quality area ratings, earlier ratings and last visit dates: ACECQA's permission
-  names the overall rating and its date. A request to extend it is drafted for the owner to send.
+- **Quality areas.** The owner decided on 2027-01-01 that ACECQA's permission already covers them: it
+  is for "a service's current NQS rating and rating date", and the seven area ratings are part of
+  that rating. They are shown as printed, in the standard's own order, with nothing worked out from
+  them. Earlier ratings and last visit dates are not shown. This adds to the table
+  "What the site publishes about named organisations" below.
 - **Wording under rights.** South Australia reserves all rights, so its entries show the laws cited
   and never its own text, and each says so. For Queensland, Tasmania and the Commonwealth the licence is
   confirmed first. Confirmed 2027-01-01: all three are CC BY 4.0
