@@ -31,6 +31,11 @@ owner approved a plan of four releases the same day.
   it in its own words and names the notice the register names. Where the entry is not that kind of
   notice (12 South Australian entries), it says so and gives no explanation, because the register
   gives none. No other register held prints one.
+- **Counts.** The headline and the state numbers count services matched by approval number in the
+  window (1,316). Services matched by name alone (26) are given beside it and never added in.
+  The state percentages are gone, because the registers cover different years. Each register's
+  first and newest action date and the day it was last read come from the data; New South Wales
+  keeps the date of the copy in use and shows separately when it was read again unchanged.
 - **Misplaced lines.** Three New South Wales entries had a last line that hangs over the border below
   it. Two went to the next service and one was lost. Text now belongs to the row it starts in. No
   reason had been published, so no correction was needed. The record ids of five rows changed with

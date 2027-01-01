@@ -33,7 +33,8 @@ export type State = {
   name: string;
   rings: number[][];
   services: number;
-  withActionsWindow: number;
+  byNumber: number; // services with an action in the window matched by approval number
+  nameOnly: number; // services whose actions in the window are all matched by name alone
   withActionsEver: number;
 };
 
@@ -59,8 +60,9 @@ export type Group = { name: string | null; abn: string; statement: string; perio
 export type Meta = {
   built_at: string;
   window: { start: string; end: string } | null;
-  /** ratings: the day the copy in use was saved. ratings_checked: the last successful daily check, changed or not. */
-  captured: { ratings: string | null; ratings_checked: string | null; registers: Record<string, string> };
+  /** ratings, registers: the day the copy in use was saved. ratings_checked, read: the last time the source was read, changed or not. */
+  captured: { ratings: string | null; ratings_checked: string | null; registers: Record<string, string>; read: Record<string, string> };
+  records: Record<string, [string, string]>; // each register's first and newest action date
   services_in_register: number; // on the current National Registers
   services_placed_in_register: number; // of those, on the map
   services_placed: number; // on the map, including services no longer on the register
@@ -174,6 +176,8 @@ export const fmtDate = (iso: string | null) => {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
 };
 
+export const fmtMonth = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-AU", { month: "short", year: "numeric" });
+
 /** What the register prints about how long a suspension runs. No end date is worked out here. */
 export const suspensionPeriod = (p: SuspensionPeriod | null) => {
   if (p?.[0] && p[2]) return `Suspended for ${p[2]} commencing ${fmtDate(p[0])}, as the register prints it. This site does not work out the end date.`;
@@ -182,10 +186,22 @@ export const suspensionPeriod = (p: SuspensionPeriod | null) => {
   return "This site has read no end date for this suspension. It may have ended: check the regulator's record.";
 };
 
-/** A register counts as not refreshed when its newest copy is over two weeks older than the ratings. */
+/** How far the records of a state's own register run, so that "none found" is never read as "none". */
+export const recordsReach = (meta: Meta, st: string) =>
+  meta.records[st]
+    ? `${st} records run to ${fmtDate(meta.records[st][1])} and were last read on ${fmtDate(meta.captured.read[st] ?? null)}; newer actions may not appear.`
+    : `${st} enforcement actions are not collected yet, so none can appear here.`;
+
+/** When a register's copy was saved and, if it was read again later and had not changed, when. */
+export const copySaved = (meta: Meta, j: string) => {
+  const [saved, read] = [meta.captured.registers[j] ?? null, meta.captured.read[j] ?? null];
+  return read === saved ? fmtDate(saved) : `${fmtDate(saved)}, and read again unchanged on ${fmtDate(read)}`;
+};
+
+/** A register counts as not refreshed when it was last read over two weeks before the ratings copy was saved. */
 export const STALE_AFTER_DAYS = 14;
 export const registerStale = (meta: Meta, j: string) => {
-  const day = meta.captured.registers[j];
+  const day = meta.captured.read[j];
   const ref = meta.captured.ratings ?? meta.built_at.slice(0, 10);
   if (!day || !ref) return false;
   const gap = (Date.parse(`${ref}T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`)) / 86_400_000;

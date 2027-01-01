@@ -6,9 +6,12 @@ import {
   JURISDICTION_LABEL,
   RATING_COLOUR,
   RATING_LABEL,
+  copySaved,
   fmtDate,
+  fmtMonth,
   loadAtlas,
   loadSuburbs,
+  recordsReach,
   registerStale,
   suspensionPeriod,
   type Action,
@@ -667,10 +670,9 @@ export function Atlas() {
     const scope = focus ? data.services.filter((s) => s.st === focus) : data.services;
     return {
       services: scope.length,
-      flagged: scope.filter((s) => s.a > 0).length,
       byNumber: scope.filter((s) => s.ak > 0).length,
       nameOnly: scope.filter((s) => s.a > 0 && s.ak === 0).length,
-      ever: scope.filter((s) => s.at > 0).length,
+      ever: scope.filter((s) => data.actions[s.se]?.some((a) => a[3])).length,
       rated: scope.filter((s) => s.r > 0).length,
       ratings: [5, 4, 3, 2, 1, 0].map((r) => scope.filter((s) => s.r === r).length),
     };
@@ -837,7 +839,7 @@ export function Atlas() {
                 <span className="inline-block h-2.5 w-2.5 rounded-full border" style={{ borderColor: `rgb(${EMBER})` }} /> Matched by name only, not confirmed
               </li>
               <li className="flex items-center gap-2">
-                <span className="inline-block h-2 w-2" style={{ background: `rgba(${CHALK},0.4)` }} /> No action published in the window
+                <span className="inline-block h-2 w-2" style={{ background: `rgba(${CHALK},0.4)` }} /> No action found in the window
               </li>
               <li className="flex items-center gap-2 text-mist">
                 <span className="inline-block h-2.5 w-2.5 rounded-full border border-ember/60" /> Pulsing: latest action in the final 12 months of the window
@@ -884,22 +886,32 @@ export function Atlas() {
               {focusState ? focusState.name : "Australia"}
             </h2>
             <p className="mt-2 font-display text-[30px] leading-none font-semibold tabular-nums">
-              {totals.flagged.toLocaleString()}
+              {totals.byNumber.toLocaleString()}
               <span className="text-[16px] font-normal text-mist"> of {totals.services.toLocaleString()} services</span>
             </p>
             <p className="mt-1.5 text-[12px] leading-snug text-mist">
-              have at least one published enforcement action issued {winText}. {totals.byNumber.toLocaleString()} matched by approval number,{" "}
-              {totals.nameOnly.toLocaleString()} by name only. {totals.ever.toLocaleString()} have an action on file from any date.
+              have at least one published enforcement action issued {winText}, matched by approval number. Counting actions of any date, it is{" "}
+              {totals.ever.toLocaleString()}.
             </p>
+            {totals.nameOnly > 0 && (
+              <p className="mt-1.5 text-[12px] leading-snug text-mist">
+                <span className="mr-1.5 inline-block h-2 w-2 rounded-full border align-middle" style={{ borderColor: `rgb(${EMBER})` }} aria-hidden="true" />
+                Possible matches by name only, not confirmed and not included above: {totals.nameOnly.toLocaleString()}.
+                {(!focus || focus === "QLD") && " Queensland's register prints no approval numbers, so every match from it is by name."}
+              </p>
+            )}
             {!focus && data && (
               <table className="mt-3 w-full text-[11px]">
-                <caption className="sr-only">Services with a published enforcement action, by state, {winText}</caption>
+                <caption className="sr-only">
+                  Services with a published enforcement action issued {winText} and matched by approval number, by state, with the dates each register&apos;s records
+                  cover and when it was last read
+                </caption>
                 <thead>
                   <tr className="text-left font-mono text-mist">
                     <th className="font-normal">State</th>
                     <th className="text-right font-normal">Services</th>
-                    <th className="text-right font-normal">With action</th>
-                    <th className="text-right font-normal">Share</th>
+                    <th className="pl-2 text-right font-normal">Matched</th>
+                    <th className="pl-4 font-normal">Records cover</th>
                   </tr>
                 </thead>
                 <tbody className="tabular-nums">
@@ -916,16 +928,25 @@ export function Atlas() {
                         </button>
                       </td>
                       <td className="text-right">{st.services.toLocaleString()}</td>
-                      <td className="text-right">{st.withActionsWindow.toLocaleString()}</td>
-                      <td className="text-right">{st.services ? ((100 * st.withActionsWindow) / st.services).toFixed(1) : "0.0"}%</td>
+                      <td className="text-right">{st.byNumber.toLocaleString()}</td>
+                      <td className="py-0.5 pl-4 whitespace-nowrap">
+                        {data.meta.records[st.code] ? (
+                          <>
+                            {data.meta.records[st.code]!.map(fmtMonth).join(" to ")}
+                            <span className="block text-mist">last read {fmtDate(data.meta.captured.read[st.code] ?? null)}</span>
+                          </>
+                        ) : (
+                          <span className="text-mist">not collected yet</span>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             )}
             <p className="mt-3 text-[11px] leading-snug text-mist/80">
-              Differences between states can reflect what each regulator publishes rather than how services perform. Absence of a published action is not evidence of
-              safety.
+              States cannot be compared from these numbers: each register covers different years and publishes different things. Absence of a published action is not
+              evidence of safety.
             </p>
             {!focus && (
               <p className="mt-2 text-[11px] leading-snug text-mist/80">
@@ -937,9 +958,9 @@ export function Atlas() {
               <p className="mt-2 font-mono text-[10px] text-mist/80">
                 Ratings captured {fmtDate(data.meta.captured.ratings)}.{" "}
                 {focus && data.meta.captured.registers[focus]
-                  ? `${focus} register captured ${fmtDate(data.meta.captured.registers[focus])}${
-                      registerStale(data.meta, focus) ? " and not refreshed since: newer or removed actions are not shown" : ""
-                    }.`
+                  ? `${recordsReach(data.meta, focus)}${
+                      registerStale(data.meta, focus) ? " The register could not be read again since: an action it has removed may still be shown." : ""
+                    }`
                   : "Register dates under About this site."}
               </p>
             )}
@@ -1029,9 +1050,9 @@ function HoverService({ s, winText }: { s: Service; winText: string }) {
               {s.a} in the window{s.ak < s.a ? `, ${s.a - s.ak} by name only` : ""}
             </span>
           ) : s.at > 0 ? (
-            "None in the window"
+            "None found in the window"
           ) : (
-            "None published"
+            "None found"
           )}
           {s.at > s.a ? <span className="text-mist"> ({s.at - s.a} other on file)</span> : null}
         </dd>
@@ -1046,8 +1067,8 @@ function HoverState({ st, winText }: { st: State; winText: string }) {
     <>
       <p className="font-medium">{st.name}</p>
       <p className="mt-1 text-mist">
-        <span className="text-chalk tabular-nums">{st.withActionsWindow.toLocaleString()}</span> of {st.services.toLocaleString()} services with a published
-        enforcement action, {winText}.
+        <span className="text-chalk tabular-nums">{st.byNumber.toLocaleString()}</span> of {st.services.toLocaleString()} services matched by approval number to a
+        published enforcement action, {winText}.{st.nameOnly > 0 && ` Possible matches by name only: ${st.nameOnly.toLocaleString()}.`}
       </p>
       <p className="mt-2 font-mono text-[10px] text-mist">Click to zoom in</p>
     </>
@@ -1172,10 +1193,13 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
             <>
               <span className="text-ember">{s.a}</span> in {winText}
             </>
+          ) : s.at > 0 ? (
+            <>No enforcement action issued {winText} found in the records we hold.</>
           ) : (
-            <>None published, {winText}</>
+            <>No enforcement action found in the records we hold.</>
           )}
         </p>
+        <p className="mt-1 text-[12px] leading-snug text-mist">{recordsReach(data.meta, s.st)}</p>
         {s.ak < s.a && (
           <p className="mt-1 text-[11px] text-mist">{s.a - s.ak} matched to this service by name only, not confirmed by approval number.</p>
         )}
@@ -1359,15 +1383,15 @@ function About({ data, winText, onClose }: { data: AtlasData; winText: string; o
         </li>
         {Object.entries(data.meta.captured.registers)
           .sort()
-          .map(([j, d]) => (
+          .map(([j]) => (
             <li key={j}>
-              {JURISDICTION_LABEL[j] ?? j} enforcement register: {fmtDate(d)}
+              {JURISDICTION_LABEL[j] ?? j} enforcement register: {copySaved(data.meta, j)}
               {registerStale(data.meta, j) && <span className="text-ember"> · not refreshed since</span>}
             </li>
           ))}
       </ul>
       <p className="mt-2 text-mist">
-        A register&apos;s date is when this site last saved a copy of it. A register marked not refreshed since could not be read again after that
+        A register&apos;s date is when this site saved the copy it uses. A register marked not refreshed since could not be read again after that
         date, so actions the regulator has added since are missing here, and an action it has since changed or removed may still be shown. Check the
         regulator&apos;s own record before relying on an entry from such a register.
       </p>

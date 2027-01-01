@@ -568,7 +568,8 @@ def main() -> int:
                 "name": STATE_NAMES[st],
                 "rings": projected_rings(f["geometry"], tol=15, min_extent=40),
                 "services": len(svc),
-                "withActionsWindow": sum(1 for s in svc if s["a"] > 0),
+                "byNumber": sum(1 for s in svc if s["ak"] > 0),
+                "nameOnly": sum(1 for s in svc if s["a"] > 0 and s["ak"] == 0),
                 "withActionsEver": sum(1 for s in svc if s["at"] > 0),
             }
         )
@@ -630,12 +631,23 @@ def main() -> int:
 
     acecqa_meta = json.loads((PROCESSED_DIR / "enforcement-by-service.provenance.json").read_text())
 
-    # Capture dates: when each source was last read. Shown on the site beside its values.
+    # Capture dates: when the copy of each source was saved. Shown on the site beside its values.
     registers: dict[str, str] = {}
+    issued: dict[str, list[str]] = defaultdict(list)
     for a in all_action_rows:
         if a.get("captured_at") and a.get("jurisdiction"):
             day = a["captured_at"][:10]
             registers[a["jurisdiction"]] = max(registers.get(a["jurisdiction"], ""), day)
+        if a["date_issued"]:
+            issued[a["jurisdiction"]].append(a["date_issued"])
+    # When each was last read. An import of New South Wales' files that finds them unchanged keeps
+    # the older copies, so its newest imported register page gives the day.
+    imports = [
+        m["fetched_at"][:10]
+        for p in (RAW_DIR / "nsw-enforcement").glob("*.html.meta.json")
+        if (m := json.loads(p.read_text())).get("imported")
+    ]
+    read = {**registers, "NSW": max([registers["NSW"], *imports])}
     services_prov = json.loads(
         (PROCESSED_DIR / "acecqa-services-latest.provenance.json").read_text()
     )
@@ -645,6 +657,7 @@ def main() -> int:
         "ratings": ratings,
         "ratings_checked": ratings_checked(REGISTERS_CHECKED, ratings),
         "registers": registers,
+        "read": read,
     }
     coverage = {}
     for r in by_service:
@@ -668,6 +681,8 @@ def main() -> int:
         "built_at": datetime.now(timezone.utc).isoformat(),
         "window": {"start": window[0], "end": window[1]} if window else None,
         "captured": captured,
+        # The first and the newest action date read from each register.
+        "records": {j: [min(days), max(days)] for j, days in sorted(issued.items())},
         # by_service also holds services named only by an enforcement register (not current), so
         # its length is not the size of the National Registers.
         "services_in_register": in_register,

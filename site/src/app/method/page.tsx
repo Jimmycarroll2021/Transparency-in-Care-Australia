@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Doc, Out, Section } from "../doc";
-import { fmtDate, registerStale } from "../../lib/data";
+import { copySaved, fmtDate, registerStale } from "../../lib/data";
 import { mappedServicesWithActions, meta, namesWithheld, registerCount, type RegisterCount } from "../../lib/build-data";
 import { REGISTERS } from "../../lib/registers";
 import { shareCard } from "../../lib/config";
@@ -68,7 +68,6 @@ export default function Method() {
         <ul className="divide-y divide-edge border-y border-edge">
           {REGISTERS.map((r) => {
             const c = registerCount(r.code);
-            const day = meta.captured.registers[r.code] ?? null;
             return (
               <li key={r.code} data-register={r.code} className="py-4">
                 <h3 className="font-semibold">
@@ -80,7 +79,7 @@ export default function Method() {
                   {c.undated > 0 && ` (${n(c.undated)} with no date published)`}. {matchedHow(c)}
                 </p>
                 <p className="mt-1 text-[15px] text-mist">
-                  Copy saved {fmtDate(day)}
+                  Copy saved {copySaved(meta, r.code)}
                   {registerStale(meta, r.code) && <span className="text-ember">, not refreshed since</span>}. {r.how}
                 </p>
                 {r.credit && <p className="mt-1 text-[15px] [overflow-wrap:anywhere] text-mist">{r.credit}</p>}
