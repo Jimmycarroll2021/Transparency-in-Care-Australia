@@ -1,6 +1,6 @@
 {
   "output": "site/public/data/",
-  "written_at": "2026-12-29T03:19:38.825326+00:00",
+  "written_at": "2027-01-01T07:00:18.219833+00:00",
   "inputs": [
     {
       "path": "data/raw/abs-boundaries/STE_GEN/2026-12-08T0633Z.geojson",
@@ -72,7 +72,7 @@
     },
     {
       "path": "data/processed/enforcement-by-service.csv",
-      "sha256": "4e3faa36d8cfff52c3ab6d9f2b625eafa87f7e4bbae343dc2e3f03604f11c00c"
+      "sha256": "3391f37e00e65fbf48fa46f099f55d016006b6a1e78cee1d7857da9464b2211f"
     },
     {
       "path": "data/processed/provider-profile.csv",
@@ -87,8 +87,8 @@
       "sha256": "ee55ad9a4bef2ff7328068b56de634133f18010606f90971be2fe941affc31b6"
     },
     {
-      "path": "data/raw/startingblocks-sitemap/2026-12-29T0319Z.xml",
-      "sha256": "a026f7cafbc2aa2c4cfa7091ebcf1faec47e252035ad3ab35c325fad2ec321cd"
+      "path": "data/processed/startingblocks-links.csv",
+      "sha256": "588d3f16f9af54970617a05d3033360c7c2499eec3bc7b3cf4f9c9e71ed4ec9e"
     },
     {
       "path": "data/raw/acecqa-services/2026-12-23T2343Z.csv.gz",
@@ -96,7 +96,7 @@
     },
     {
       "path": "data/processed/enforcement-actions-all.csv",
-      "sha256": "68c901de0d3a74146a4e4994d131af670669428ac6774632b3e44fc1b0b3577b"
+      "sha256": "49cdefb4a03c7150f185ccd1587ac5fcfbfd4caa672b83147ae9173b92d20b34"
     },
     {
       "path": "data/withheld-records.csv",
@@ -117,9 +117,9 @@
   },
   "duplicate_suburb_names_in_state": 142,
   "startingblocks_linked": 14208,
-  "startingblocks_links_from": "sitemap",
+  "startingblocks_links_from": "carried forward",
   "services_with_actions_not_placed": 102,
-  "actions_on_services_not_placed": 174,
+  "actions_on_services_not_placed": 172,
   "actions_withheld": 1,
   "withheld_ids_not_in_the_data": []
 }

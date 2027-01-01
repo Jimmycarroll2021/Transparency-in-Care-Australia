@@ -110,6 +110,28 @@ def test_every_published_action_read_is_accounted_for_once(built):
     assert acc["withheld"] == meta["actions_withheld"]
 
 
+def test_a_notice_printed_over_several_rows_is_counted_once():
+    # New South Wales prints a long notice over several rows. Nine notices were counted as 22, and
+    # one service showed six where it had one (2027-01-01). The marks it prints vary, so this does
+    # not look for them: of two compliance notices alike in number and date, the later must carry
+    # the sentence every notice opens with, which a resumed row does not repeat.
+    import csv
+    from itertools import pairwise
+
+    from scrapers.common import PROCESSED_DIR
+
+    with (PROCESSED_DIR / "nsw-enforcement-actions.csv").open(newline="", encoding="utf-8") as fh:
+        rows = [r for r in csv.DictReader(fh) if r["action_type"] == "compliance_notice"]
+    alike = [
+        b
+        for a, b in pairwise(rows)
+        if a["service_approval_number_raw"] == b["service_approval_number_raw"]
+        and a["date_issued_raw"] == b["date_issued_raw"]
+    ]
+    assert alike
+    assert not [r["record_id"] for r in alike if "Due to non-compliance" not in r["reason"]]
+
+
 def test_no_state_register_action_is_shown_on_a_service_in_another_state(built):
     # Three Western Australian actions, one a prosecution, were shown on Queensland services
     # because the number the register printed belongs to a different service (2026-12-15).

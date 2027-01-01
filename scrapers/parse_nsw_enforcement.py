@@ -618,6 +618,38 @@ class RawRecord:
             self.fields[role] = text
 
 
+# As printed in the 2025-26 files, one misspelling included.
+_CONTINUED_BELOW = re.compile(r"\s*(\[Continued below\]|Continued \d of \d( below)?)$")
+_CONTINUED = re.compile(r"^(\[Continued\]|Coi?ntinued \d of \d( below)?)\s*")
+
+
+def join_continued(records: list[RawRecord]) -> list[RawRecord]:
+    """One record per notice, where the register prints a long one over several rows.
+
+    Such rows repeat the approval number, date and action, and the text is marked where it stops
+    and where it resumes. Only both marks, on neighbouring rows of the same entry, join them: two
+    notices of the same type on the same day stay two.
+    """
+    joined: list[RawRecord] = []
+    for record in records:
+        last = joined[-1] if joined else None
+        if (
+            last
+            and _CONTINUED_BELOW.search(last.fields.get("reason", ""))
+            and _CONTINUED.match(record.fields.get("reason", ""))
+            and all(last.fields.get(k) == record.fields.get(k) for k in ("id", "date", "nature"))
+        ):
+            last.fields["reason"] = (
+                _CONTINUED_BELOW.sub("", last.fields["reason"])
+                + " "
+                + _CONTINUED.sub("", record.fields["reason"])
+            )
+            last.warnings.append("printed over several rows of the register and rejoined")
+        else:
+            joined.append(record)
+    return joined
+
+
 def read_pdf_records(path: Path) -> tuple[list[RawRecord], dict]:
     """Read every data row of one register PDF.
 
@@ -707,7 +739,7 @@ def read_pdf_records(path: Path) -> tuple[list[RawRecord], dict]:
                     current.warnings.append("supervisor/person column dropped")
                 else:
                     current.add(role, row[i], append=append)
-    return records, stats
+    return join_continued(records), stats
 
 
 # ---------------------------------------------------------------------------

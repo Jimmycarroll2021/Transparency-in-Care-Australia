@@ -1,7 +1,7 @@
 {
   "output": "data/processed/nsw-enforcement-actions.csv",
-  "written_at": "2026-12-29T03:17:43.637082+00:00",
-  "rows": 1736,
+  "written_at": "2027-01-01T06:59:25.636555+00:00",
+  "rows": 1723,
   "schema": "data/schemas/enforcement-action.schema.json",
   "raw_inputs": [
     "data/raw/nsw-enforcement/2026-12-18T0313Z-q2-cancellations-providers-2025-2026.pdf",
@@ -29,7 +29,7 @@
   "names_withheld": {
     "rule": "trading, service and business names withheld when they may name an individual, and free text repeating a withheld name (scrapers.common.withhold_person_named_names)",
     "counts": {
-      "service_name": 161
+      "service_name": 155
     }
   }
 }

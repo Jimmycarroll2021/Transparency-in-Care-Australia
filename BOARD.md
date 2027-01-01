@@ -9,7 +9,8 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - Waiting on Jim: see `NEEDS_JIMMY.md` (first: one Commonwealth entry held off the site for a decision; then the private files' second copy; sending the emails; whether to turn Cloudflare Web Analytics off). No pull request is held.
 - Next: Jim sends the emails (`NEEDS_JIMMY.md` item 6). After the next weekly refresh, re-check the brief (item 1 under "Now").
 
-## Now (ordered, 2026-12-23)
+## Now (ordered, 2027-01-01)
+0. Four releases approved by the owner on 2027-01-01 (`docs/decisions.md`), one at a time: count split New South Wales notices once; show why the regulator acted (owner sees it before it is published); exact coverage wording; search and a link for each service. The emails wait for the first two.
 1. After any change to the site data, re-check `docs/media-brief.md` and the drafted emails against it (the weekly job changes the data and does not touch either).
 2. If the owner turns Cloudflare Web Analytics off: check the live pages in a browser, then change the privacy page and its test (`docs/decisions.md` says which lines).
 
@@ -73,6 +74,7 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 - ACT refresh: the register answered HTTP 403 to the weekly job on 2026-12-29; the copy of 2026-12-22 is kept and labelled. Next: see whether the next weekly run (Monday 2027-01-04, 20:41 UTC) is refused too before treating it as lasting.
 
 ## Log
+- 2027-01-01: keep. Nine New South Wales notices printed over several rows of the register were counted as 22; each is now one (`join_continued`, tests that failed first). The independent review caught three of the nine, marked "Continued 1 of 2", that the first version missed; the data test no longer depends on the marks. Thirteen fewer actions read, eleven fewer on mapped services, six mapped services changed, no service lost its last action and no other register moved. Correction published on `/corrections`; brief recomputed from the new build.
 - 2026-12-29: ACT actions listed rose with no new ACT copy, and the cause was traced: a provider left the National Registers between the copies of 2026-12-16 and 2026-12-23, so its three services are now shown as named by the enforcement register only, each marked as not on the current National Registers. No rule changed.
 - 2026-12-29: board brought up to date from the job runs, issues #60 and #73, the weekly job's log, the live `meta.json` and the five live pages (each answered 200); no code or data change.
 - 2026-12-17: #36 merged. Daily job run by hand: it published with its key and the checks started on its commit. Ruleset switched on; job run again and it published through the rule. #41, #42, #43 opened, each passed by an independent reviewer, then merged on Jim's word and confirmed live.
