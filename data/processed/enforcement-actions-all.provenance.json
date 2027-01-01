@@ -1,6 +1,6 @@
 {
   "output": "data/processed/enforcement-actions-all.csv",
-  "written_at": "2027-01-01T09:15:12.556680+00:00",
+  "written_at": "2027-01-01T20:53:37.569839+00:00",
   "rows": 3650,
   "schema": "data/schemas/enforcement-action.schema.json",
   "raw_inputs": [
@@ -219,8 +219,8 @@
   "names_withheld": {
     "rule": "trading, service and business names withheld when they may name an individual, and free text repeating a withheld name (scrapers.common.withhold_person_named_names)",
     "counts": {
-      "acecqa_service_name": 334,
-      "service_name": 423
+      "acecqa_service_name": 8,
+      "service_name": 131
     }
   }
 }

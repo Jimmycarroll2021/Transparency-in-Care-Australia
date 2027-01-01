@@ -60,6 +60,27 @@ INSTITUTIONS = {
 }
 
 
+# Providers whose trading name reads as a run of capitalised words, as a person's name does, and is
+# plainly a business name that a centre of theirs also carries. The owner keeps those (2027-01-01:
+# "if it's a business name you keep it"). Each was read by hand on 2027-01-02: none gives a person's
+# name. A provider not listed here fails the check until someone has read its trading name.
+BUSINESS_TRADING_NAMES = frozenset(
+    """
+    PR-00000994 PR-00001046 PR-00002549 PR-00007591 PR-00007691
+    PR-00008289 PR-00009917 PR-00010170 PR-00011049 PR-00011377
+    PR-00012020 PR-00012118 PR-40000381 PR-40000557 PR-40003049
+    PR-40005595 PR-40005963 PR-40006324 PR-40006938 PR-40007425
+    PR-40009134 PR-40013247 PR-40026021 PR-40027155 PR-40027540
+    PR-40033333
+    """.split()
+)
+
+
+def _name_words(value: str) -> list[str]:
+    """The words of a name, a possessive as the name it is made from."""
+    return [w.removesuffix("'s") for w in re.findall(r"[^\W\d_]+(?:'[^\W\d_]+)*", _norm(value))]
+
+
 @pytest.fixture(scope="module")
 def withheld() -> dict[str, set[str]]:
     """Names the pipeline withheld, as printed in the raw registers, in memory only.
@@ -86,7 +107,11 @@ def withheld() -> dict[str, set[str]]:
             if prof["entity_form"] in PERSON_FORMS or name_has_person_signal(r["Legal Name"]):
                 person.add(_norm(r["Legal Name"]))
             # A withheld provider's trading name is nulled without its own note.
-            if name_has_person_signal(r["Trading Name"]):
+            # Those read by hand as business names are left out.
+            if (
+                name_has_person_signal(r["Trading Name"])
+                and r["Provider Approval Number"] not in BUSINESS_TRADING_NAMES
+            ):
                 trading.add(_norm(r["Trading Name"]))
         if prof["trading_name_note"]:
             trading.add(_norm(r["Trading Name"]))
@@ -96,8 +121,9 @@ def withheld() -> dict[str, set[str]]:
             service_names.add(_norm(r["ServiceName"]))
     for names in (person, service_names, trading):
         names.discard("")
-    # Each source found its names; an empty set would prove nothing.
-    assert len(person) > 1000 and len(service_names) > 1000 and len(trading) > 100
+    # Each source found its names; an empty set would prove nothing. Few service names are left
+    # since business names are kept: those that give a full name.
+    assert len(person) > 1000 and len(service_names) > 40 and len(trading) > 100
     return {"person": person | service_names, "trading": trading}
 
 
@@ -136,13 +162,75 @@ def test_the_site_check_catches_a_planted_name(withheld, tmp_path):
     assert _site_leaks(tmp_path, withheld["person"]) == {"providers.json": 1}
 
 
-def test_no_withheld_trading_name_is_shown_as_a_service_name(withheld):
+def _shown_services() -> list[tuple[str, str]]:
+    """Approval number and name of each service the site names, on the map or not."""
     assert (SITE_DATA / "services.json").exists(), "site data is committed and must be present"
     raw = json.loads((SITE_DATA / "services.json").read_text())
     at = raw["fields"].index("n")
-    rows = raw["rows"] + raw["off_map"]
-    n = sum(1 for row in rows if row[at] and _norm(row[at]) in withheld["trading"])
+    return [(row[0], row[at]) for row in raw["rows"] + raw["off_map"] if row[at]]
+
+
+def _repeats(shown: list[tuple[str, str]], names: set[str]) -> int:
+    return sum(1 for _, name in shown if _norm(name) in names)
+
+
+def test_no_withheld_trading_name_is_shown_as_a_service_name(withheld):
+    n = _repeats(_shown_services(), withheld["trading"])
     assert n == 0, f"{n} service names repeat a withheld trading name"
+
+
+def test_the_trading_name_check_catches_each_planted_name(withheld):
+    assert all(
+        _repeats([("SE-0", name.upper())], withheld["trading"]) for name in withheld["trading"]
+    )
+
+
+@pytest.mark.parametrize("table", ["provider-profile", "enforcement-by-provider"])
+def test_a_trading_name_that_reads_as_a_persons_is_shown_only_when_a_centre_carries_it(table):
+    # Two companies trade under a person's full name, and a first version of the rule showed them.
+    # Read from the name alone, so it does not rest on what the pipeline noted as withheld.
+    centres = {_norm(name) for _, name in _shown_services()}
+    shown = {
+        r["provider_approval_number"]: r["trading_name"]
+        for r in _rows(PROCESSED / f"{table}.csv")
+        if r["trading_name"]
+    }
+    assert len(shown) > 300
+    leaks = [
+        pr
+        for pr, name in shown.items()
+        if name_has_person_signal(name) and _norm(name) not in centres
+    ]
+    assert not leaks, f"{leaks} show a trading name that may be a person's"
+
+
+def _gives(name: str, person: str) -> bool:
+    """True when a name holds the first word of a person's name and, whole or as 'Examples', the
+    last: 'Jane Examples - Sunbeams' gives 'Jane Ann Example'."""
+    words, own = _name_words(name), _name_words(person)
+    return len(own) > 1 and own[0] in words and bool({own[-1], f"{own[-1]}s"} & set(words))
+
+
+def test_no_service_shown_gives_the_name_of_the_person_who_holds_its_approval():
+    people = {
+        r["Provider Approval Number"]: r["Legal Name"]
+        for r in _raw("acecqa-providers")
+        if name_has_person_signal(r["Legal Name"]) and "pty" not in r["Legal Name"].lower()
+    }
+    del people["PR-00003468"]  # Gowrie NSW: an organisation registered without a legal form
+    holder = {
+        r["ServiceApprovalNumber"]: people.get(r["Provider Approval Number"])
+        for r in _raw("acecqa-services")
+    }
+    assert len(people) > 500
+    leaks = [se for se, name in _shown_services() if holder.get(se) and _gives(name, holder[se])]
+    assert not leaks, f"{leaks} give the name of the person who holds the approval"
+
+
+def test_a_persons_name_is_found_in_a_service_name():
+    assert _gives("Jane Examples - Sunbeams", "Jane Ann Example")
+    assert _gives("JANE O\u2019EXAMPLE'S OOSH", "Jane O'Example")
+    assert not _gives("Jane Street OOSH", "Jane Example")
 
 
 def test_no_withheld_person_name_is_a_cell_in_a_committed_derived_table(withheld):

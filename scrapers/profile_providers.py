@@ -152,7 +152,7 @@ _BUSINESS_WORDS = frozenset(
     child children childcare care kids kid kindergarten kinder preschool pre school schools learning
     education educational centre center centres services service group holdings australia
     australian foundation club society community college academy montessori nursery playgroup
-    daycare ymca ymcas council shire department ministry health hospital university
+    daycare ymca ymcas ywca council shire department ministry health hospital university
     institute association trust network enterprises investments management
     partners partnership operations solutions school college grammar university tafe
     corporation corp aboriginal islander committee board mission oshc church kindy
@@ -593,6 +593,13 @@ class PersonNames:
             if len(keys[-1]) >= 4 and (len(keys) >= 2 or family):
                 self._surnames.add(keys[-1])
 
+    def full_name_in(self, text: str, ordinary: frozenset[str]) -> bool:
+        """True when `text` holds a full name of which a word is not in `ordinary`: 'Little
+        Saints' and 'Hoppers Crossing' are on the register as people are, without a legal form."""
+        people = PersonNames()
+        people._full = {full for full in self._full if not ordinary.issuperset(full)}
+        return people.found_in(text)
+
     def found_in(self, text: str | None, ordinary: frozenset[str] | set[str] = frozenset()) -> bool:
         """True when `text` holds a full name, or a capitalised surname used alone. A surname
         in `ordinary` (lower case) is not used alone; full names always count."""
@@ -660,6 +667,117 @@ def prose_may_name_person(
     return bool(_prose_runs(text))
 
 
+# Common given names, and words that after one are not a surname ('Adam Road', 'Gordon OSHC').
+_GIVEN_NAMES = frozenset(
+    """
+    aaron abbie abby abdul abigail ada adam adele adrian agnes ahmed aidan aimee aisha alan alana albert alec
+    alex alexander alexandra alf alfred ali alice alicia alison allan alma amanda amber amelia amina amy ana
+    andrea andrew angela angelo angus anita ann anna annabel annabelle anne annette annie anthony antonio april
+    archie ariana arnold arthur ashleigh ashley audrey ava barbara barney barry beatrice belinda ben benjamin
+    bernadette bernard bernie bert bertha bess beth betsy betty bev beverley bianca bill billy bob bobby bonnie
+    brad bradley brenda brendan brett brian bridget brigid brock bronwyn brooke bruce bruno bryan caitlin callum
+    cameron carl carla carlos carly carmel carmen carol caroline carolyn cassandra catherine cathy cecil cecilia
+    celia chantelle charles charley charlie charlotte chaya chelsea cheryl chloe chris christian christina
+    christine christopher cindy claire clare claudia clement clive clyde cody colin colleen connie cora corey
+    craig crystal curtis cynthia cyril daisy damian damien dan daniel daniela danielle darcy darren darryl daryl
+    dave david dawn dean deanna deb debbie deborah debra declan deepak denise dennis derek desmond diana diane
+    dianne dominic don donald donna dora doris dorothea dorothy doug douglas dulcie duncan dwayne dylan ebony
+    eddie edgar edith edmund edna edward edwina eileen elaine eleanor elena elisabeth elise eliza elizabeth ella
+    ellen ellie elsa elsie emilie emily emma enid eric erica erin ernest ernie esme estelle esther ethan ethel
+    euan eugene eunice eva eve evelyn ewan fatima faye felicity felix fergus fiona florence frances francesca
+    francis frank fred freda frederick gabriel gabrielle gail gareth garry gary gavin gayle gemma geoff geoffrey
+    george georgia georgiana georgie georgina gerald geraldine gerard gerry gertrude gilbert giles gina giovanni
+    gladys glenda glenn glenys gloria gordon grace graeme graham grant greg gregory gus gwen gwendoline hamish
+    hannah hans harold harriet harry harvey hassan hayley hazel heather hector heidi helen helena henry herbert
+    hilda holly horace howard hubert hugh hugo iain ian ida imelda imogen indira ingrid ira irene iris irma isaac
+    isabel isabella isabelle isla ismail ivan ivy jack jackie jacob jacqueline jade jake james jamie jan jane
+    janelle janet janice janine jared jasmine jason jayden jean jeanette jeff jeffrey jemma jen jenna jenni
+    jennifer jenny jeremy jerome jerry jess jesse jessica jessie jill jillian jim jo joan joanna joanne jock jodi
+    jodie joe joel joey johanna john johnny jon jonathan jordan joseph josephine josh joshua josie joy joyce juan
+    jude judi judith judy julia julian julie june justin justine kaitlyn karen karina karl kasey kate katherine
+    kathie kathleen kathryn kathy katie katrina katy kay kayla keith kellie kelly ken kenneth kenny kerri kerrie
+    kerry kevin kim kimberley kirsten kirsty kristen kristy krystal kurt kyle kylie lachlan lara larry laura
+    lauren laurence layla leah leanne lee leigh len lena lenny leo leon leona leonie leroy les lesley leslie
+    lewis lex liam lilian lillian lily linda lionel lisa liz lloyd lola lorna lorraine lou louis louisa louise
+    luca lucas lucy luis luisa luke lydia lyn lynda lynette lynn lynne mabel madeleine madison maeve magda maggie
+    malcolm mandy manuel marcel marcia marcus marg margaret margot maria mariam marian marie marilyn marina mario
+    marion marissa marjorie mark marlene martha martin mary mathew matilda matt matthew maude maureen maurice
+    mavis max maxine maxwell megan melanie melinda melissa meredith merle merryn mia michael michaela michele
+    michelle mick mike mikhail mildred millicent millie milton minnie miranda miri miriam mitchell mohamed
+    mohammad mohammed moira molly monica monique morris muhammad muriel myra myrtle nadia nadine nancy naomi
+    narelle natalie natasha nathan nathaniel ned neil nell nellie nerida neville nicholas nick nicola nicole
+    nigel nina noel nola nora norma norman olga oliver olivia omar oscar otto owen pablo paddy pam pamela pascal
+    pat patricia patrick paul paula pauline peggy penelope penny percy peta pete peter petra phil philip phillip
+    phoebe phyllis pia polly priya quentin rachael rachel raelene rafael raj ralph randall raquel raymond rebecca
+    reginald renee rhonda rhys ricardo richard rick ricky rita rob robert roberta robin robyn rochelle rodney
+    roger roland ron ronald rory rosa rosalie rosalind rosanna rose rosemary rosie ross rowena roxanne roy rupert
+    russell ruth ryan sabrina sadie salim sally sam samantha samara samuel sandra sanjay sara sarah saskia scott
+    sean sebastian selina serena seth shane shannon sharon shaun shauna shayne sheila shelley sheree shirley
+    sidney silvia simon simona simone sofia sonia sophia sophie stacey stan stanley stefanie stella stephanie
+    stephen steve steven stuart sue sunita susan susanna susie suzanne sybil sylvia tabitha tamara tamsin tania
+    tanya tara ted tegan terence teresa terri terry tess tessa thea theodore theresa therese thomas tiffany tilly
+    tim timothy tina toby todd tom toni tony tracey tracy travis trent trevor trish tristan trudy ursula valerie
+    vanessa vera vernon veronica vicki vicky victor vikki vince vincent viola violet vivian vivienne wally walter
+    wanda warren warwick wayne wendy wes wilbur wilfred wilhelmina willa william wilma winifred winnie winston
+    xavier yasmin yolanda yusuf yvette yvonne zac zachary zahra zara zelda zoe
+    """.split()
+)
+_NOT_SURNAMES = _BUSINESS_WORDS | frozenset(
+    """
+    street st road rd avenue ave lane drive place park creek river grove hill hills heights
+    springs point bay beach gardens north south east west central primary state public catholic
+    christian ps ss cps elc eec fdc ooshc oosh osh ohsc oshclub theircare communityosh prekindy
+    fun of and at by the children's out court lake valley island square world village memorial early
+    """.split()
+)
+
+
+_DIOCESE = re.compile(r"\b(?:arch)?diocese\b", _I)
+
+
+_PARTNERSHIP_OF = re.compile(r"^\s*partnership\s+of\s+", _I)
+
+
+def _is_an_organisation(legal_name: str) -> bool:
+    """A provider that is not a person: no person signal, however the name is typed ('Jane
+    example'), or a company acting for a trust, or a diocese."""
+    if _COMPANY.search(legal_name) or _DIOCESE.search(legal_name):
+        return True
+    typed_anyhow = not re.search(r"\bof\b", legal_name, _I) and _looks_like_person(
+        legal_name.title()
+    )
+    return not (typed_anyhow or name_has_person_signal(legal_name))
+
+
+def _first_names(legal_name: str) -> set[str]:
+    """The first word of each person in a provider's legal name, and a surname set before a comma."""
+    first = set()
+    for part in _NAME_SPLIT.split(legal_name):
+        words = [w.lower() for w in _NAME_TOKEN.findall(part or "")]
+        words = [w for w in words if w not in _NAME_NOISE]
+        if words and len(words[0]) > 2 and not _BUSINESS_WORDS.intersection(words):
+            first.add(words[0])
+    return first
+
+
+def _holds_a_full_name(name: str, places: re.Pattern | None, known: frozenset[str]) -> bool:
+    """A business name that may give a person's full name: a title, an estate or a trust; a given
+    name (not a saint's) before a word that could be a surname; or two or three words of which
+    none says what it is. A place name of two words or more is dropped first ('Albert Park',
+    'Margaret River')."""
+    if any(p.search(name) for p in (_ESTATE, _TITLE, _TRUST_WORD, _TRUSTEE_SPLIT)):
+        return True
+    printed = [w.lower() for w in _NAME_TOKEN.findall(name)]
+    if len(printed) in (2, 3) and not (known | _NOT_SURNAMES).intersection(printed):
+        return True
+    words = re.findall(r"[^\W\d_]+(?:['\u2019]s\b)?", places.sub(" | ", name) if places else name)
+    words = [w.lower() for w in words]
+    return any(
+        w in _GIVEN_NAMES and after not in _NOT_SURNAMES and before not in ("st", "saint")
+        for before, w, after in zip(["", *words], words, words[1:], strict=False)
+    )
+
+
 class AcecqaNameContext:
     """From the ACECQA provider register, in memory only (it refuses to be pickled):
 
@@ -671,12 +789,25 @@ class AcecqaNameContext:
       alone against a name from another provider; full names always count.
     - flagged: casefolded ACECQA service names that repeat their own withheld provider's name.
       The same name printed by a regulator, without the provider, is withheld too, so that every
-      output withholds it whatever order the outputs are written in."""
+      output withholds it whatever order the outputs are written in.
+    - organisations: approval numbers of the providers that are not a person, withheld or not
+      ('Communities@Work' is withheld for want of a legal form, and a company acting for a family
+      trust for the family's name).
+    - business: the same key for every service name on the register that gives no person's full
+      name as far as the rule can tell, and no first name or surname of a person who is its
+      provider. It is a business name, so it is kept though it reads as a run of capitalised words
+      (owner decision 2027-01-01: "if it's a business name you keep it"). A trading name is not
+      added: two companies trade under a person's full name, and the site shows none.
+    - business_words: ordinary, with the words of every legal name without a person signal, of
+      every company that acts for a trust (not the trust's own) and of every suburb."""
 
     def __init__(self) -> None:
         self.withheld: dict[str, str] = {}
         self.ordinary: frozenset[str] = frozenset()
         self.flagged: frozenset[str] = frozenset()
+        self.organisations: frozenset[str] = frozenset()
+        self.business: frozenset[str] = frozenset()
+        self.business_words: frozenset[str] = frozenset()
 
     def __reduce__(self):
         raise TypeError("AcecqaNameContext is in memory only and cannot be serialised")
@@ -711,6 +842,8 @@ def acecqa_name_context(
         return ctx
     abr = _abr_entity_types() if abr_types is None else abr_types
     ordinary: set[str] = set()
+    organisations: set[str] = set()
+    organisation_words: set[str] = set()
     for p in _read(path):
         legal = (p.get("Legal Name") or "").strip()
         pr = p.get("provider_approval_number") or ""
@@ -718,18 +851,42 @@ def acecqa_name_context(
             continue
         if name_is_withheld(legal, classify_entity_form(legal), abr.get(pr)):
             if pr:
-                ctx.withheld[pr] = legal
+                ctx.withheld[pr] = _PARTNERSHIP_OF.sub("", legal)
         else:
             ordinary |= {t.lower() for t in _NAME_TOKEN.findall(legal)}
+        if _is_an_organisation(ctx.withheld.get(pr, legal)):
+            organisations.add(pr)
+            if name_has_person_signal(legal) and not _DIOCESE.search(legal):
+                legal = _TRUSTEE_SPLIT.split(legal)[0]  # the company, not the trust
+            organisation_words |= {t.lower() for t in _NAME_TOKEN.findall(legal)}
     ctx.ordinary = frozenset(ordinary)
+    ctx.organisations = frozenset(organisations)
+    services = _read(services_path) if services_path.exists() else []
+    suburbs = sorted({(s.get("Suburb") or "").strip() for s in services} - {""}, key=len)
+    suburb_words = {t.lower() for t in _NAME_TOKEN.findall(" ".join(suburbs))}
+    ctx.business_words = frozenset(ordinary | organisation_words | suburb_words)
     flagged: set[str] = set()
-    if services_path.exists():
-        for svc in _read(services_path):
-            name = (svc.get("ServiceName") or "").strip()
-            pr = svc.get("provider_approval_number") or ""
-            if name and pr in ctx.withheld and ctx.own_names(pr).found_in(name):
-                flagged.add(spelling_key(name))
+    repeats: set[str] = set()  # holds a provider's first word, which may be no given name
+    for svc in services:
+        name = (svc.get("ServiceName") or "").strip()
+        pr = svc.get("provider_approval_number") or ""
+        if not name or pr in organisations or pr not in ctx.withheld:
+            continue
+        words = {_word_key(w) for w in name.split()}
+        first = _first_names(ctx.withheld[pr]) & words
+        if first & _GIVEN_NAMES or ctx.own_names(pr).found_in(name):
+            flagged.add(spelling_key(name))
+        elif first - ctx.business_words:
+            repeats.add(spelling_key(name))
     ctx.flagged = frozenset(flagged)
+    of_two_words = [re.escape(s) for s in reversed(suburbs) if " " in s]
+    places = re.compile(rf"\b(?:{'|'.join(of_two_words)})\b", _I) if of_two_words else None
+    names = {(s.get("ServiceName") or "").strip() for s in services} - {""}
+    ctx.business = frozenset(
+        spelling_key(name)
+        for name in names
+        if not _holds_a_full_name(name, places, ctx.business_words)
+    ) - (flagged | repeats)
     return ctx
 
 

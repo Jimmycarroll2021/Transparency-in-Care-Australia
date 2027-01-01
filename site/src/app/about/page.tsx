@@ -66,7 +66,8 @@ export default function About() {
 
       <Section id="names" title="People's names">
         <p>
-          Where a service or provider name may be a person&apos;s, the site shows &quot;Name withheld&quot; and keeps the approval number, rating and actions. The{" "}
+          A business name is shown. Where a provider&apos;s name may be a person&apos;s, or a service&apos;s name is found to give a person&apos;s full name, the
+          site shows &quot;Name withheld&quot; and keeps the approval number, rating and actions. The{" "}
           <Out href="/privacy">privacy page</Out> says more, and covers visitors to this site.
         </p>
       </Section>

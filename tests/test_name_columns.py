@@ -10,6 +10,8 @@ from scrapers import join_enforcement as je
 from scrapers.profile_providers import (
     AcecqaNameContext,
     PersonNames,
+    acecqa_name_context,
+    acecqa_person_names,
     name_has_person_signal,
     name_may_name_person,
 )
@@ -56,6 +58,169 @@ def test_person_named_trading_name_has_a_person_signal(name):
 def test_ordinary_trading_name_is_kept(name):
     assert not name_has_person_signal(name)
     assert not name_may_name_person(name, _names("Jane Example", "John Sample"))
+
+
+def _registers(tmp_path, services, providers):
+    """The ACECQA context and the run-wide names read from two small synthetic registers."""
+    svc, prov = tmp_path / "services.csv", tmp_path / "providers.csv"
+    with svc.open("w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["ServiceName", "provider_approval_number", "Suburb"])
+        w.writerows(services)
+    with prov.open("w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["provider_approval_number", "Legal Name", "Trading Name"])
+        w.writerows(providers)
+    common.set_name_context(acecqa_name_context(prov, {}, svc))
+    common.set_person_names(acecqa_person_names(prov, {}))
+
+
+COMPANY, PERSON = "PR-00000001", "PR-00000002"
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Riverbend TheirCare",
+        "Sunny Hills OOSH",
+        "Great Beginnings Riverbend",
+        "Jenny's ELC Riverbend",
+        "Shepherd ELC",
+        "St Jane Exampleton OSHC",
+        "Albert Park TheirCare",  # a given name, in a suburb's name
+        "Jane Street OOSH",
+        "Riverbend Gordon Out of School Hours Care",  # a suburb that is also a given name
+        "Donald Children's Centre",
+        "Bright Saints Early Learning",  # a provider without a legal form is called Bright Saints
+    ],
+)
+def test_a_business_name_on_the_register_is_kept(name, tmp_path):
+    # Owner decision 2027-01-01: "if it's a business name you keep it". These read as runs of
+    # capitalised words, so 2,188 services had no name on the site, 355 of them TheirCare's.
+    _registers(
+        tmp_path,
+        [[name, COMPANY, "Riverbend"], ["Other Place", COMPANY, "Albert Park"]],
+        [
+            [COMPANY, "Example Saints Bright Holdings Pty Ltd", "Bright Example"],
+            [PERSON, "Bright Saints", ""],
+        ],
+    )
+    assert not common.name_may_name_person_in_row(name)
+    assert not common.name_may_name_person_in_row(name.upper())  # as a regulator may print it
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Jane Example OOSH",  # a full name, though an organisation runs it
+        "Riverbend OOSH Mary Example",
+        "Dr Example Preschool",
+        "Estate of Jane Example OOSH",
+        "Zorina Sampleton Early Learning",  # holds the name of a person who is a provider
+        "Mike Example OOSH",
+        "Neville Riverbend TheirCare",  # a surname that is also a suburb
+        "Nirupa Examplewardena",  # no word says what it is, so it may be a person
+        "EXAMPLEWARDENA Nirupa",
+    ],
+)
+def test_a_business_name_that_gives_a_full_name_stays_withheld(name, tmp_path):
+    _registers(
+        tmp_path,
+        [[name, COMPANY, "Riverbend"]],
+        [[COMPANY, "Example Holdings Pty Ltd", ""], [PERSON, "Zorina Sampleton", ""]],
+    )
+    assert common.name_may_name_person_in_row(name)
+
+
+@pytest.mark.parametrize(
+    "legal",
+    [
+        "Towns@Work",
+        "Example Education Directorate",
+        "Trustees of the Diocese of Example",
+        "Example Kids Pty Ltd ATF Sampleton Family Trust",  # a company runs it, for a trust
+    ],
+)
+def test_an_organisation_without_a_legal_form_keeps_its_services_names(legal, tmp_path):
+    _registers(
+        tmp_path,
+        [
+            [f"{legal} Riverbend", COMPANY, "Riverbend"],
+            ["Sunny Hills", COMPANY, "Riverbend"],
+            ["Example Kids", COMPANY, "Riverbend"],
+        ],
+        [[COMPANY, legal, ""]],
+    )
+    row = {"provider_approval_number": COMPANY}
+    assert not common.name_may_name_person_in_row("Sunny Hills", row)
+    if "Tru" not in legal:
+        assert not common.name_may_name_person_in_row(f"{legal} Riverbend", row)
+    assert not common.name_may_name_person_in_row("Example Kids", row)
+
+
+def test_a_trust_called_after_a_business_or_a_suburb_does_not_hide_the_name(tmp_path):
+    # "Cool Frogs 1 Trust" and "The Halls Head Trust" were read as the trusts of people so called.
+    _registers(
+        tmp_path,
+        [
+            ["Happy Newts Riverbend", COMPANY, "Riverbend"],
+            ["Otter Nook PS Care", COMPANY, "Otter Nook"],
+        ],
+        [
+            [COMPANY, "Happy Newts 1 Pty Ltd as Trustee for Happy Newts 1 Trust", ""],
+            [PERSON, "Example Holdings Pty Ltd atf The Otter Nook Trust", ""],
+        ],
+    )
+    row = {"provider_approval_number": COMPANY}
+    for name in ("Happy Newts Riverbend", "Otter Nook PS Care"):
+        assert not common.name_may_name_person_in_row(name, row), name
+
+
+def test_a_trading_name_that_is_no_centres_name_goes_by_the_earlier_rule(tmp_path):
+    # Two companies trade under a person's full name, and the site shows no trading name.
+    _registers(
+        tmp_path,
+        [["Sunny Hills", COMPANY, "Riverbend"]],
+        [
+            [COMPANY, "Example Holdings Pty Ltd", "Nirupa Examplewardena"],
+            ["PR-00000003", "Other Holdings Pty Ltd", "Sunny Hills"],
+        ],
+    )
+    assert common.name_may_name_person_in_row("Nirupa Examplewardena")
+    assert not common.name_may_name_person_in_row("Sunny Hills")  # also a centre's name
+
+
+@pytest.mark.parametrize(
+    ("legal", "name"),
+    [
+        ("Zorina Sampleton", "Riverbend OOSH By Zorina"),
+        ("Zorina Sampleton", "Zorina's Creche"),
+        ("Jane Ann Sampleton", "Jane Sampletons - Sunbeams"),
+        ("Jane Sampleton", "Jane's Day Care"),
+        ("Leopold and Zorina Sampleton as the Trustees for the Sampleton Trust", "Zorina's Creche"),
+        ("SAMPLETON, Zorina", "Zorina's Creche"),
+        ("Zorina sampleton", "Sampleton Kids"),  # typed without a capital
+        ("partnership of Jane sampleton and Zorina Example", "Sampleton Kids"),
+    ],
+)
+def test_a_persons_own_first_name_or_surname_is_not_shown(legal, name, tmp_path):
+    _registers(tmp_path, [[name, PERSON, "Riverbend"]], [[PERSON, legal, ""]])
+    assert common.name_may_name_person_in_row(name, {"provider_approval_number": PERSON})
+    assert common.name_may_name_person_in_row(name)  # printed without its provider
+
+
+def test_a_business_name_that_repeats_the_persons_who_holds_the_approval_stays_withheld(tmp_path):
+    _registers(
+        tmp_path,
+        [["Riverbend OOSH", PERSON, "Riverbend"], ["Sampleton Kids", PERSON, "Riverbend"]],
+        [[COMPANY, "Example Holdings Pty Ltd", ""], [PERSON, "Zorina Sampleton", "Sampleton Care"]],
+    )
+    row = {"provider_approval_number": PERSON}
+    assert not common.name_may_name_person_in_row("Riverbend OOSH", row)
+    for name in ("Sampleton Kids", "Sampleton Care"):
+        assert common.name_may_name_person_in_row(name, row)
+        assert common.name_may_name_person_in_row(name)  # printed without its provider
+    assert common.name_may_name_person_in_row("Sunny Hills")  # on no register
 
 
 def test_family_day_care_named_after_a_person_in_the_run_wide_set():
