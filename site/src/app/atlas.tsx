@@ -79,17 +79,30 @@ function visible(s: Service, f: Filter) {
 
 const byName = new Intl.Collator("en-AU");
 
+/** Text as search compares it: no case, accents or punctuation, and "Mary's" is "marys". */
+const plain = (text: string) =>
+  text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f'\u2018\u2019`]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+const searchable = (s: Service) => ({
+  s,
+  name: plain(s.n ?? ""),
+  sub: plain(s.sub),
+  all: plain([s.n, s.sub, s.st, s.pc, s.se, s.pr, s.pn].join(" ")),
+});
+
 /** How well a service matches what was typed: 0 is best, -1 is no match. */
-function matchRank(s: Service, q: string) {
+function matchRank({ s, name, sub, all }: ReturnType<typeof searchable>, q: string) {
   // An approval number, with or without its hyphen.
-  if (/^(se|pr)[\s-]?\d+$/.test(q)) {
-    const number = q.replace(/[\s-]/, "");
+  if (/^(se|pr)[\d ]*\d$/.test(q)) {
+    const number = q.replaceAll(" ", "");
     return [s.se, s.pr].some((n) => n?.toLowerCase().replace("-", "").startsWith(number)) ? 0 : -1;
   }
-  const name = (s.n ?? "").toLowerCase();
-  const sub = s.sub.toLowerCase();
-  const hay = `${name} ${sub} ${s.st} ${s.pc ?? ""} ${s.se} ${s.pr ?? ""} ${s.pn ?? ""}`.toLowerCase();
-  if (!q.split(/\s+/).every((word) => hay.includes(word))) return -1;
+  if (!q.split(" ").every((word) => all.includes(word))) return -1;
   if (s.pc === q) return 0;
   if (name.startsWith(q)) return 1;
   if (sub.startsWith(q)) return 2;
@@ -98,6 +111,7 @@ function matchRank(s: Service, q: string) {
 }
 
 const RESULTS_SHOWN = 8;
+const MORE_SHOWN = 20;
 const NO_FILTER: Filter = { centre: true, fdc: true, flaggedOnly: false };
 
 export function Atlas() {
@@ -118,6 +132,8 @@ export function Atlas() {
   const topBar = useRef(TOP_BAR); // phones: bottom of the title, search and toolbar, measured
   const aim = useRef(false); // the map is being moved by keyboard: draw the mark that Enter opens
   const numbersRef = useRef<HTMLHeadingElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const resultsRef = useRef<HTMLUListElement>(null);
 
   // Mutable render state, read by the animation loop.
   const cam = useRef<Camera>({ cx: 0, cy: 0, k: 0.02 });
@@ -693,8 +709,9 @@ export function Atlas() {
     const se = new URLSearchParams(window.location.search).get("service")?.toUpperCase();
     const s = [...(data?.services ?? []), ...(data?.offMap ?? [])].find((x) => x.se === se);
     if (s) moveTo(s);
+    else if (se) window.history.replaceState(null, "", window.location.pathname);
     setSelected(s ?? null);
-    setQuery(s || !se ? "" : se);
+    setQuery(!s && se && /^SE-\d{8}$/.test(se) ? se : "");
   };
   useEffect(() => {
     if (!data) return;
@@ -705,18 +722,27 @@ export function Atlas() {
   }, [data]);
 
   // ---- Search
+  const index = useMemo(() => [...(data?.services ?? []), ...(data?.offMap ?? [])].map(searchable), [data]);
+  const q = plain(query);
+  const searched = q.length >= 2;
   const found = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!data || q.length < 2) return [];
-    return [...data.services, ...data.offMap]
-      .map((s) => ({ s, rank: matchRank(s, q) }))
+    if (!searched) return [];
+    return index
+      .map((entry) => ({ s: entry.s, rank: matchRank(entry, q) }))
       .filter((m) => m.rank >= 0)
       .sort((a, b) => a.rank - b.rank || byName.compare(a.s.n ?? "\uffff", b.s.n ?? "\uffff"))
       .map((m) => m.s);
-  }, [data, query]);
+  }, [index, q, searched]);
   const results = useMemo(() => found.filter((s) => visible(s, filter)), [found, filter]);
   const hidden = found.length - results.length;
-  const searched = query.trim().length >= 2;
+  const hiddenNote =
+    hidden > 0
+      ? `${hidden.toLocaleString()} ${results.length > 0 ? "more " : ""}${hidden === 1 ? "match is" : "matches are"} hidden by the filters.`
+      : "";
+  // "Show more" moves down or goes, so the keyboard goes to the first result it brought.
+  useEffect(() => {
+    if (shown > RESULTS_SHOWN) resultsRef.current?.children[shown - MORE_SHOWN]?.querySelector("button")?.focus();
+  }, [shown]);
 
   // ---- Numbers for the panel (always with a denominator and the window).
   const totals = useMemo(() => {
@@ -759,7 +785,7 @@ export function Atlas() {
 
       {/* Left panel */}
       <aside
-        className={`pointer-events-none absolute inset-0 z-10 flex flex-col gap-3 overflow-y-auto p-3 md:right-auto md:w-full md:max-w-[380px] md:gap-5 md:bg-night/90 md:p-7 md:backdrop-blur md:pointer-events-auto ${
+        className={`pointer-events-none absolute inset-0 ${searched ? "z-30" : "z-10"} flex flex-col gap-3 overflow-y-auto p-3 md:right-auto md:w-full md:max-w-[380px] md:gap-5 md:bg-night/90 md:p-7 md:backdrop-blur md:pointer-events-auto ${
           panelOpen ? "max-md:bg-night/90 max-md:backdrop-blur max-md:pointer-events-auto" : ""
         }`}
       >
@@ -808,6 +834,7 @@ export function Atlas() {
             Search services, suburbs, postcodes, providers or approval numbers
           </label>
           <input
+            ref={searchRef}
             id="search"
             value={query}
             onChange={(e) => {
@@ -826,15 +853,18 @@ export function Atlas() {
             {!searched
               ? ""
               : results.length === 0
-                ? "No service found."
+                ? hidden > 0
+                  ? "No service shown."
+                  : "No service found."
                 : results.length > shown
                   ? `${shown} of ${results.length.toLocaleString()} matches shown.`
-                  : `${results.length} ${results.length === 1 ? "match" : "matches"} shown.`}
+                  : `${results.length} ${results.length === 1 ? "match" : "matches"} shown.`}{" "}
+            {hiddenNote}
           </p>
           {searched && data && (
             <div className="absolute z-20 mt-1 max-h-[56dvh] w-full overflow-y-auto rounded-md border border-edge bg-night">
               {results.length > 0 ? (
-                <ul aria-label="Search results">
+                <ul ref={resultsRef} aria-label="Search results">
                   {results.slice(0, shown).map((s) => (
                     <li key={s.se}>
                       <button className="block w-full px-3 py-2 text-left -outline-offset-2 hover:bg-edge focus:bg-edge" onClick={() => goTo(s)}>
@@ -847,21 +877,26 @@ export function Atlas() {
                   ))}
                 </ul>
               ) : (
-                <p className="px-3 py-2 text-[13px]">No service found.</p>
+                <p className="px-3 py-2 text-[13px]">{hidden > 0 ? "No service shown." : "No service found."}</p>
               )}
               {results.length > shown && (
                 <button
                   className="block w-full border-t border-edge px-3 py-2 text-left font-mono text-[11px] text-ember -outline-offset-2 hover:underline"
-                  onClick={() => setShown(shown + 20)}
+                  onClick={() => setShown(shown + MORE_SHOWN)}
                 >
                   Show more ({shown} of {results.length.toLocaleString()} shown)
                 </button>
               )}
               {hidden > 0 && (
                 <p className="border-t border-edge px-3 py-2 text-[11px] text-mist">
-                  {hidden.toLocaleString()} {results.length > 0 ? "more " : ""}
-                  {hidden === 1 ? "match is" : "matches are"} hidden by the filters.{" "}
-                  <button className="text-ember underline underline-offset-2 hover:no-underline" onClick={() => setFilter(NO_FILTER)}>
+                  {hiddenNote}{" "}
+                  <button
+                    className="text-ember underline underline-offset-2 hover:no-underline"
+                    onClick={() => {
+                      setFilter(NO_FILTER);
+                      searchRef.current?.focus(); // the button goes with the filters
+                    }}
+                  >
                     Clear the filters
                   </button>
                 </p>
@@ -967,7 +1002,7 @@ export function Atlas() {
             </h2>
             <p className="mt-2 font-display text-[30px] leading-none font-semibold tabular-nums">
               {totals.byNumber.toLocaleString()}
-              <span className="text-[16px] font-normal text-mist"> of {totals.services.toLocaleString()} services</span>
+              <span className="text-[16px] font-normal text-mist"> of {totals.services.toLocaleString()} services on the map</span>
             </p>
             <p className="mt-1.5 text-[12px] leading-snug text-mist">
               have at least one published enforcement action issued {winText}, matched by approval number. Counting actions of any date, it is{" "}
@@ -1232,7 +1267,15 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
   // Opening a record moves the keyboard and the screen reader to it.
   const panel = useRef<HTMLElement>(null);
   useEffect(() => panel.current?.focus(), [s]);
-  const [copied, setCopied] = useState("");
+  const [copied, setCopied] = useState<{ se: string; label: string } | null>(null);
+  const copyLink = () =>
+    navigator.clipboard.writeText(window.location.href).then(
+      () => setCopied({ se: s.se, label: "Link copied" }),
+      () => setCopied({ se: s.se, label: "Not copied: use the address bar" }),
+    );
+  const offMap = s.pr ? data.offMap.filter((x) => x.pr === s.pr).length : s.i < 0 ? 1 : 0;
+  const held = siblings + offMap;
+  const lines = s.i >= 0 && siblings > 1 ? ", linked by the lines" : "";
   return (
     <aside
       ref={panel}
@@ -1246,10 +1289,10 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
         Close ✕
       </button>
       <button
-        onClick={() => void navigator.clipboard.writeText(window.location.href).then(() => setCopied(s.se))}
+        onClick={() => void copyLink()}
         className="float-right -mt-1.5 px-2 py-1.5 font-mono text-[11px] text-ember hover:underline"
       >
-        {copied === s.se ? "Link copied" : "Copy link"}
+        {copied?.se === s.se ? copied.label : "Copy link"}
       </button>
       <p className="font-mono text-[11px] tracking-[0.14em] text-mist uppercase">{s.t ?? "Approved service"}</p>
       <h2 className="mt-2 font-display text-[22px] leading-tight font-semibold">
@@ -1349,7 +1392,13 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
         <p className="mt-2 text-[14px]">{provider?.n ?? s.pn ?? <span className="text-mist italic">Name withheld: may name an individual</span>}</p>
         <p className="mt-0.5 font-mono text-[11px] text-mist">{s.pr ?? "Provider approval number not published"}</p>
         <p className="mt-2 text-[12px] text-mist">
-          Holds {siblings.toLocaleString()} service{siblings === 1 ? "" : "s"} on this map{s.i < 0 ? ", not counting this one" : siblings > 1 ? ", linked by the lines" : ""}.
+          Holds {held.toLocaleString()} service{held === 1 ? "" : "s"}
+          {offMap === 0
+            ? ` on this map${lines}`
+            : siblings === 0
+              ? `, ${held === 1 ? "not" : "none of them"} on this map`
+              : `: ${siblings.toLocaleString()} on this map${lines}, and ${offMap.toLocaleString()} not on it`}
+          .
           {provider?.pa?.length ? ` ${provider.pa.length} published action${provider.pa.length === 1 ? "" : "s"} name this provider but cannot be listed against a service here: the register names no service, or one this site could not match to the current National Registers.` : ""}
         </p>
         {group && (

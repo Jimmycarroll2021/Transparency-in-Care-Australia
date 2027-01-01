@@ -19,6 +19,7 @@ import json
 import os
 import re
 import threading
+from collections import Counter
 from datetime import date
 from pathlib import Path
 from urllib.parse import urlparse
@@ -279,7 +280,7 @@ def test_number_matches_and_name_matches_are_counted_apart(site, browser, data, 
             "section", has=page.get_by_role("heading", name="Australia", exact=True)
         )
         text = " ".join(panel.inner_text().split())
-        assert f"{number:,} of {len(data['rows']):,} services" in text
+        assert f"{number:,} of {len(data['rows']):,} services on the map" in text
         apart = "Possible matches by name only, not confirmed and not included above"
         assert f"{apart}: {name:,}." in text
         assert "Queensland's register prints no approval numbers" in text
@@ -717,10 +718,20 @@ def test_four_digits_find_the_postcode_first_and_show_more_reaches_every_match(
         first = _numbers(results)
         assert len(first) == 8 and set(first) <= here
         more = page.get_by_role("button", name=re.compile("^Show more"))
-        while more.count():
-            more.click()
+        for _ in range(40):
+            if not more.count():
+                break
+            before = len(_numbers(results))
+            more.press("Enter")
+            # The button moves or goes, so the keyboard goes to the first result it brought.
+            on = page.evaluate("document.activeElement.innerText")
+            assert _numbers(results)[before] in on, on
+        assert not more.count()
         listed = _numbers(results)
         assert set(listed[: len(here)]) == here
+        # Equal matches are in order of name, whatever their ratings or actions.
+        names = [_everyone(data)[se]["n"] or "\uffff" for se in listed[: len(here)]]
+        assert names == page.evaluate("n => [...n].sort(new Intl.Collator('en-AU').compare)", names)
         assert len(listed) == len(set(listed))
         everyone = _everyone(data)
         for se in set(listed) - here:
@@ -768,6 +779,26 @@ def test_the_best_matches_come_first_and_words_need_not_be_side_by_side(site, br
         page.close()
 
 
+def test_marks_in_a_name_do_not_lose_a_match(site, browser, data):
+    # A phone types a curly apostrophe: "o’connor" found nothing (independent review, 2027-01-01).
+    page = browser.new_page(viewport=VIEWPORTS["desktop"])
+    try:
+        found = {}
+        for typed in ("st mary's", "st mary’s", "ST MARYS"):
+            _search(page, site, typed)
+            status = page.get_by_role("status").filter(has_text="match")
+            found[typed] = status.inner_text()
+        assert len(set(found.values())) == 1, found
+        for mark in ("'", "’"):
+            row = _pick(data, lambda r, acts, mark=mark: mark in r["n"] and len(r["n"]) > 20)
+            for typed in (row["n"], row["n"].replace(mark, ""), row["n"].replace(mark, "`")):
+                assert row["se"] in _numbers(_search(page, site, typed)), typed
+        plain = _numbers(_search(page, site, "tamworth nsw"))
+        assert plain and _numbers(_search(page, site, "Tamworth, NSW")) == plain
+    finally:
+        page.close()
+
+
 def test_results_follow_the_filters_and_say_what_they_hide(site, browser, data):
     everyone = _everyone(data)
     read = ("n", "sub", "st", "pc", "se", "pr", "pn")
@@ -781,12 +812,16 @@ def test_results_follow_the_filters_and_say_what_they_hide(site, browser, data):
         page.get_by_placeholder(SEARCH).fill("2340")
         results = page.get_by_role("list", name="Search results")
         assert set(_numbers(results)) <= flagged
-        note = page.get_by_text("hidden by the filters")
+        note = page.locator("p:not([role])", has_text="hidden by the filters")
         assert f"{len(here) - len(flagged):,} more" in note.inner_text()
         # Nothing left to list: the reader is told why, not left with an empty space.
         page.get_by_placeholder(SEARCH).fill(clear["se"])
         assert "1 match is hidden by the filters" in note.inner_text()
-        page.get_by_role("button", name="Clear the filters").click()
+        assert page.get_by_text("No service found").count() == 0
+        said = page.get_by_role("status").filter(has_text="No service shown")
+        assert "1 match is hidden by the filters" in said.inner_text()
+        page.get_by_role("button", name="Clear the filters").press("Enter")
+        assert page.evaluate("document.activeElement.id") == "search"
         assert _numbers(results) == [clear["se"]]
         assert not page.get_by_label("Only services with actions").is_checked()
         page.get_by_placeholder(SEARCH).fill("zzzz no such service")
@@ -828,6 +863,63 @@ def test_a_service_with_no_map_point_opens_and_says_so(site, browser, data, view
         page.close()
 
 
+def test_a_providers_services_are_counted_on_the_map_and_off_it(site, browser, data):
+    on = Counter(r["pr"] for r in data["rows"])
+    off = Counter(r["pr"] for r in data["off_map"])
+    kinds = {
+        ", not on this map.": lambda r: not on[r["pr"]] and off[r["pr"]] == 1,
+        ", none of them on this map.": lambda r: not on[r["pr"]] and off[r["pr"]] > 1,
+        " not on it.": lambda r: on[r["pr"]],
+    }
+    page = browser.new_page(viewport=VIEWPORTS["desktop"])
+    try:
+        for end, want in kinds.items():
+            row = next(r for r in data["off_map"] if r["pr"] and want(r))
+            page.goto(f"{site}?service={row['se']}")
+            detail = page.get_by_label("Service detail")
+            detail.wait_for(timeout=30_000)
+            said = " ".join(detail.get_by_text(re.compile("^Holds ")).inner_text().split())
+            total = on[row["pr"]] + off[row["pr"]]
+            assert said.startswith(f"Holds {total:,} service") and end in said, said
+    finally:
+        page.close()
+
+
+def test_a_service_opened_here_is_not_passed_on_with_later_requests(site, browser, data):
+    page = browser.new_page(viewport=VIEWPORTS["desktop"])
+    try:
+        _open_service(page, site, _pick(data, lambda r, acts: acts))
+        asked = []
+        page.on("request", asked.append)
+        page.goto("about:blank")
+        page.go_back()
+        page.get_by_label("Service detail").wait_for(timeout=30_000)
+        page.get_by_role("link", name="Method").first.click()
+        page.wait_for_url(re.compile("/method"))
+        assert "service=" not in page.evaluate("document.referrer")
+        # Loading the address sends it in any case; the data files asked for after that do not.
+        sent = [r.all_headers().get("referer", "") for r in asked if r.url.endswith(".json")]
+        assert any(sent) and not [r for r in sent if "service=" in r]
+    finally:
+        page.close()
+
+
+def test_a_link_that_cannot_be_copied_says_so(site, browser, data):
+    page = browser.new_page(viewport=VIEWPORTS["desktop"])
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    try:
+        _open_service(page, site, _pick(data, lambda r, acts: acts))
+        page.evaluate(
+            "() => { navigator.clipboard.writeText = () => Promise.reject(new Error('no')); }"
+        )
+        page.get_by_role("button", name="Copy link").click()
+        page.get_by_role("button", name="Not copied").wait_for()
+        assert not errors, errors
+    finally:
+        page.close()
+
+
 @pytest.mark.parametrize("view", sorted(VIEWPORTS))
 def test_each_service_has_a_link_and_back_works(site, browser, data, view):
     one, two = _pick(data, lambda r, acts: acts), _pick(data, lambda r, acts: not acts)
@@ -844,9 +936,12 @@ def test_each_service_has_a_link_and_back_works(site, browser, data, view):
         page.get_by_role("button", name="Copy link").click()
         page.get_by_role("button", name="Link copied").wait_for()
         assert page.evaluate("navigator.clipboard.readText()") == page.url
-        page.get_by_placeholder(SEARCH).fill(two["se"], force=True)
+        # With a record open on a phone, the results lie over it and can be pressed.
+        page.get_by_placeholder(SEARCH).fill("2340")
+        page.get_by_role("button", name=re.compile("^Show more")).click()
+        page.get_by_placeholder(SEARCH).fill(two["se"])
         results = page.get_by_role("list", name="Search results")
-        results.get_by_role("button").first.evaluate("e => e.click()")
+        results.get_by_role("button").first.click()
         detail.get_by_text(two["se"]).first.wait_for()
         page.go_back()
         detail.get_by_text(one["se"]).first.wait_for()
@@ -866,6 +961,11 @@ def test_each_service_has_a_link_and_back_works(site, browser, data, view):
         page.goto(f"{site}?service=SE-99999999")
         page.get_by_text("No service found.").first.wait_for(timeout=30_000)
         assert detail.count() == 0
+        assert page.url == site
+        # Words in the address are not typed into the search box.
+        page.goto(f"{site}?service=call this number")
+        _map_loaded_here(page)
+        assert page.get_by_placeholder(SEARCH).input_value() == ""
     finally:
         context.close()
 
@@ -905,6 +1005,10 @@ def _record_with_actions(data: dict) -> dict:
 
 def _map_loaded(page, base: str):
     page.goto(base)
+    _map_loaded_here(page)
+
+
+def _map_loaded_here(page):
     page.get_by_placeholder(SEARCH).wait_for(timeout=30_000)
     page.get_by_text("Loading the register").wait_for(state="detached", timeout=30_000)
 
