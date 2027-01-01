@@ -1096,11 +1096,11 @@ function Why({ a }: { a: Action }) {
               <LawList laws={laws.slice(LAWS_SHOWN)} />
             </details>
           )}
-          {!r.t && a[2] !== "SA" && <p className="mt-1.5 text-[11px] text-mist">The register lists the laws, not what happened.</p>}
+          {!r.t && !r.w && a[2] !== "SA" && <p className="mt-1.5 text-[11px] text-mist">The register lists the laws, not what happened.</p>}
         </>
       )}
-      {r.b && <p className="mt-1 text-[11px] text-mist">The register counts {r.b} and does not name them.</p>}
-      {a[2] === "SA" && a[6] && (
+      {r.b && <p className="mt-1 text-[11px] text-mist">The register counts {r.b}. Its page does not name them; the primary record may.</p>}
+      {a[2] === "SA" && !r.w && (
         <p className="mt-1.5 text-[11px] text-mist">
           South Australia&apos;s copyright terms do not let this site repeat the register&apos;s own text. Read the rest in the primary record.
         </p>

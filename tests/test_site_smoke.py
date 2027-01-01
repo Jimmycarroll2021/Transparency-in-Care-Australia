@@ -422,9 +422,11 @@ def test_each_action_says_why_the_regulator_acted(site, browser, data, view):
         (lambda a, r: a[2] == "SA" and "q" in r and "l" in r, ["Laws cited", rights]),
         (lambda a, r: a[2] == "SA" and "l" in r and "q" not in r, [not_followed, rights]),
         (lambda a, r: a[2] == "SA" and "o" in r, ["HAS IT BEEN FIXED?"]),
-        (lambda a, r: "not this action" in r.get("o", ""), ["HAS IT BEEN FIXED?"]),
+        (lambda a, r: "although this entry" in r.get("o", ""), ["HAS IT BEEN FIXED?"]),
         (lambda a, r: a[2] == "TAS" and "o" in r, ["HAS IT BEEN FIXED?"]),
-        (lambda a, r: "b" in r and "t" not in r, ["breaches and does not name them."]),
+        (lambda a, r: a[2] == "SA" and not r, [rights]),
+        (lambda a, r: a[2] == "ACT" and "w" in r and "l" in r, [not_followed]),
+        (lambda a, r: "b" in r and "t" not in r, ["breaches. Its page does not name them"]),
         (lambda a, r: "w" in r, ["because it may identify a person"]),
         (lambda a, r: a[2] == "WA", ["Western Australia's register does not print reasons."]),
     ]  # fmt: skip
@@ -445,7 +447,8 @@ def test_each_action_says_why_the_regulator_acted(site, browser, data, view):
             assert " ".join(reason.get("t", "").split()) in text, row["se"]
             assert reason.get("o", "") in text, row["se"]
             assert ("o" in reason) <= (silent not in text), row["se"]
-            assert action[2] != "SA" or laws_only not in text, row["se"]
+            # Text left out here is not text the register does not print.
+            assert not (action[2] == "SA" or "w" in reason) or laws_only not in text, row["se"]
             for label, refs in reason.get("l", []):
                 assert f"{label} {', '.join(refs)}".strip() in text, (row["se"], label)
             assert detail.evaluate("e => e.scrollWidth <= e.clientWidth"), row["se"]

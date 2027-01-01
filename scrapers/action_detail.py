@@ -121,7 +121,7 @@ def group_laws(citations: list[tuple], topics: dict, *, quote: bool = True) -> l
 
 def outcome(notes: str, action_type: str) -> str | None:
     """The printed outcome in this site's words. It names the notice the register names, and says
-    so when that is not the action it is printed beside."""
+    so when the entry it is printed in is not one. Why the two differ is never guessed."""
     printed = notes.partition("outcome printed:")[2].split(" | ")[0]
     for pattern, sentence in _OUTCOMES:
         if pattern.search(printed):
@@ -129,9 +129,8 @@ def outcome(notes: str, action_type: str) -> str | None:
             named = kind.replace("_", " ")
             if kind == action_type:
                 return sentence.format(f"the {named}")
-            article = "an" if named[0] == "e" else "a"
-            other = f" That is about the {named}, not this action."
-            return sentence.format(f"{article} {named}") + other
+            named = f"{'an' if named[0] == 'e' else 'a'} {named}"
+            return sentence.format(named)[:-1] + f", although this entry is not {named}."
     return None
 
 

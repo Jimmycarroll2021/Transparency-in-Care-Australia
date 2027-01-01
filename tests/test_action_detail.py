@@ -160,17 +160,17 @@ def test_a_suspension_shows_the_ground_the_register_gives():
     ) == {"l": [[TOPICS["Law 73"][1], ["Section 73"]]], "q": 1}
 
 
-def test_an_outcome_names_the_notice_it_is_about():
+def test_an_outcome_names_the_notice_the_register_names():
     done = "outcome printed: The Approved Provider carried out the actions outlined in the {}."
     shown = detail("SA", notes=done.format("Compliance Notice"), action="approval_suspended")
     assert shown["o"] == (
-        "The register says the provider did what a compliance notice required. "
-        "That is about the compliance notice, not this action."
+        "The register says the provider did what a compliance notice required, "
+        "although this entry is not a compliance notice."
     )
     shown = detail("SA", notes=done.format("Emergency Action Notice"))
     assert shown["o"] == (
-        "The register says the provider did what an emergency action notice required. "
-        "That is about the emergency action notice, not this action."
+        "The register says the provider did what an emergency action notice required, "
+        "although this entry is not an emergency action notice."
     )
     evidence = (
         "outcome printed: The approved provider has provided evidence that they have complied with "

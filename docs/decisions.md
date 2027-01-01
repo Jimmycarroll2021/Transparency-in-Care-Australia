@@ -25,8 +25,9 @@ owner approved a plan of four releases the same day.
   print a number beside another law's heading, and then the printed heading is shown in quotation
   marks. A law that is only mentioned inside another law's heading is not listed.
 - **Outcomes.** South Australia and Tasmania print whether the requirements were met. The site says
-  it in its own words and names the notice the register names; where that is another notice, it says
-  the outcome is not about this action. No other register held prints one.
+  it in its own words and names the notice the register names. Where the entry is not that kind of
+  notice (12 South Australian entries), it says so and gives no explanation, because the register
+  gives none. No other register held prints one.
 - **Misplaced lines.** Three New South Wales entries had a last line that hangs over the border below
   it. Two went to the next service and one was lost. Text now belongs to the row it starts in. No
   reason had been published, so no correction was needed. The record ids of five rows changed with
