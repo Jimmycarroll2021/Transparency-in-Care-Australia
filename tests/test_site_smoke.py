@@ -405,51 +405,45 @@ def test_a_suspension_shows_a_printed_length_or_a_lone_end_date_as_printed(
 
 @pytest.mark.parametrize("view", sorted(VIEWPORTS))
 def test_each_action_says_why_the_regulator_acted(site, browser, data, view):
-    def first(want):
-        """A service, and the place in its list of the first action that `want` accepts."""
-        row = _pick(data, lambda r, acts: any(want(a, a[6] or {}) for a in acts))
-        listed = data["actions"][row["se"]]
-        return row, next(i for i, a in enumerate(listed) if want(a, a[6] or {}))
-
-    laws_only = "The register lists the laws, not what happened."
-    silent = "This register entry does not say."
-    notice = "compliance_notice"
-    not_followed = "Laws the register says were not followed"
-    rights = "South Australia's copyright terms do not let this site repeat"
-    cases = [
-        (lambda a, r: a[2] == "NSW" and a[1] == notice and len(r.get("l", [])) > 5, [laws_only, silent]),
-        (lambda a, r: a[2] == "ACT" and a[1] == notice and "t" in r and "l" in r, [not_followed, silent]),
-        (lambda a, r: a[2] == "SA" and "q" in r and "l" in r, ["Laws cited", rights]),
-        (lambda a, r: a[2] == "SA" and "l" in r and "q" not in r, [not_followed, rights]),
-        (lambda a, r: a[2] == "SA" and "o" in r, ["HAS IT BEEN FIXED?"]),
-        (lambda a, r: "although this entry" in r.get("o", ""), ["HAS IT BEEN FIXED?"]),
-        (lambda a, r: a[2] == "TAS" and "o" in r, ["HAS IT BEEN FIXED?"]),
-        (lambda a, r: a[2] == "SA" and not r, [rights]),
-        (lambda a, r: a[2] == "ACT" and "w" in r and "l" in r, [not_followed]),
-        (lambda a, r: "b" in r and "t" not in r, ["breaches. Its page does not name them"]),
-        (lambda a, r: "w" in r, ["because it may identify a person"]),
-        (lambda a, r: a[2] == "WA", ["Western Australia's register does not print reasons."]),
-    ]  # fmt: skip
+    """Every kind of entry in the published data, and each sentence only where it is true."""
+    asks_for_a_fix = {"compliance_notice", "compliance_direction", "emergency_action_notice"}
+    kinds = {}
+    for row in data["rows"]:
+        for i, a in enumerate(data["actions"].get(row["se"], [])):
+            kind = (a[2], a[1] in asks_for_a_fix, *sorted(a[6] or {}))
+            kinds.setdefault(kind, (row, i, a))
+    assert len(kinds) >= 25, sorted(kinds)
     page = browser.new_page(viewport=VIEWPORTS[view])
     try:
-        for want, says in cases:
-            row, i = first(want)
-            action = data["actions"][row["se"]][i]
+        for kind, (row, i, action) in kinds.items():
+            where, asks, r = action[2], action[1] in asks_for_a_fix, action[6] or {}
             detail = _open_service(page, site, row)
             card = detail.locator("ul > li", has=page.get_by_role("link", name="Primary record"))
             card = card.nth(i)
             for more in card.locator("summary").all():
                 more.click()
             text = " ".join(card.inner_text().split())
-            reason = action[6] or {}
-            for words in says:
-                assert words in text, (row["se"], words)
-            assert " ".join(reason.get("t", "").split()) in text, row["se"]
-            assert reason.get("o", "") in text, row["se"]
-            assert ("o" in reason) <= (silent not in text), row["se"]
-            # Text left out here is not text the register does not print.
-            assert not (action[2] == "SA" or "w" in reason) or laws_only not in text, row["se"]
-            for label, refs in reason.get("l", []):
+            # Text this site leaves out is not text the register does not print.
+            said = {
+                "Laws the register says were not followed": "l" in r and "q" not in r,
+                "Laws cited": "l" in r and "q" in r,
+                "The register lists the laws, not what happened.": "l" in r
+                and not {"t", "w"} & set(r)
+                and where != "SA",
+                "The register explains this in its own words.": "q" in r and "l" not in r,
+                "South Australia's copyright terms": where == "SA" and "w" not in r,
+                "because it may identify a person": "w" in r,
+                "The register entry gives no reason.": where != "WA" and not set(r) - {"o"},
+                "Western Australia's register does not print reasons.": where == "WA",
+                "Its page does not name them": "b" in r,
+                "This register entry does not say.": asks and not {"o", "w"} & set(r),
+                "HAS IT BEEN FIXED?": "o" in r or (asks and "w" not in r),
+            }
+            for words, expected in said.items():
+                assert (words in text) == expected, (kind, row["se"], words)
+            assert " ".join(r.get("t", "").split()) in text, row["se"]
+            assert r.get("o", "") in text and r.get("b", "") in text, row["se"]
+            for label, refs in r.get("l", []):
                 assert f"{label} {', '.join(refs)}".strip() in text, (row["se"], label)
             assert detail.evaluate("e => e.scrollWidth <= e.clientWidth"), row["se"]
     finally:

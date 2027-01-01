@@ -1100,6 +1100,7 @@ function Why({ a }: { a: Action }) {
         </>
       )}
       {r.b && <p className="mt-1 text-[11px] text-mist">The register counts {r.b}. Its page does not name them; the primary record may.</p>}
+      {r.q && !laws.length && <p className="mt-1 text-[11px] text-mist">The register explains this in its own words.</p>}
       {a[2] === "SA" && !r.w && (
         <p className="mt-1.5 text-[11px] text-mist">
           South Australia&apos;s copyright terms do not let this site repeat the register&apos;s own text. Read the rest in the primary record.
@@ -1108,7 +1109,7 @@ function Why({ a }: { a: Action }) {
       {r.w && (
         <p className="mt-1 text-[11px] text-mist">This site leaves out the register&apos;s text because it may identify a person. See the primary record.</p>
       )}
-      {!r.t && !laws.length && !r.b && !r.w && (
+      {!r.t && !laws.length && !r.q && !r.b && !r.w && (
         <p className="mt-1 text-[11px] text-mist">
           {a[2] === "WA" ? "Western Australia's register does not print reasons." : "The register entry gives no reason. The primary record may say more."}
         </p>

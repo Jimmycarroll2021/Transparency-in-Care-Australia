@@ -11,9 +11,12 @@ owner approved a plan of four releases the same day.
   (3) Wording says how far each register's records run; number matches and name matches are counted
   apart. (4) Search, services with no map point, and a link for each service.
 - **Publishing.** Releases 1, 3 and 4 are published when their gates pass. Release 2 puts new wording
-  beside named services, so the owner sees it first and says go.
+  beside named services, so the owner sees it first and says go. The owner said "go on all" on
+  2027-01-01, before seeing the screenshots: it is published once the checks and the independent
+  review pass.
 - **Names.** A withheld service name that plainly names an organisation may be shown, but only after
-  the owner has seen the list. Until then the name rule is unchanged.
+  the owner has seen the list. The same "go on all" covers the names that are plainly an
+  organisation; a name that may be a person's stays withheld, and the owner gets that list.
 - **Not shown.** Quality area ratings, earlier ratings and last visit dates: ACECQA's permission
   names the overall rating and its date. A request to extend it is drafted for the owner to send.
 - **Wording under rights.** South Australia reserves all rights, so its entries show the laws cited
