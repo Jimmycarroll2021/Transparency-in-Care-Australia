@@ -76,8 +76,9 @@ export default function Privacy() {
 
       <Section id="names" title="People's names in the registers">
         <p>
-          Some services and providers trade under a person&apos;s own name. Where a name may be a person&apos;s, the site shows &quot;Name withheld&quot; and keeps the
-          approval number, rating and actions. Street addresses are never shown.
+          Some services and providers trade under a person&apos;s own name. Where a provider&apos;s name may be a person&apos;s, or a service&apos;s name is found to
+          give a person&apos;s full name or the name of the person who holds its approval, the site shows &quot;Name withheld&quot; and keeps the approval number,
+          rating and actions. Other business names are shown, including some centres named in honour of someone. Street addresses are never shown.
         </p>
         <p>
           The check is automatic and can miss a name. If you find a person named here, or any other mistake, the <Out href="/corrections">corrections page</Out>{" "}

@@ -65,9 +65,11 @@ own and stays under their terms (see the last limit below).
   missing, and one it has removed could still be listed. Always check the linked source.
 - **A compliance notice, a prosecution and a conviction are different things.** The site gives each
   action a common type name and does not rank the types by severity.
-- **No individuals are named.** Where a service or provider name may be a person's name, as with
-  many family day care educators, the site shows "Name withheld". That covers 2,166 of the 17,879
-  mapped services. Their ratings and actions are still listed.
+- **Individuals' names are withheld where the check finds them.** Where a provider's name may be a
+  person's, or a service's name is found to give a person's full name or the name of the person who
+  holds its approval, the site shows "Name withheld". That covers the names of 86 of the 17,879
+  mapped services. Their ratings and actions are still listed. Other business names are shown,
+  including some centres named in honour of someone. The check is automatic and can miss a name.
 - **The site is a copy, not the record, and the data is not open data.** National Registers content
   is not openly licensed and is used under the permission above. South Australia's register is all
   rights reserved and Western Australia's is for non-commercial use only; New South Wales,

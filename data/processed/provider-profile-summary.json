@@ -1,5 +1,5 @@
 {
-  "generated_at": "2027-01-01T09:15:23.957755+00:00",
+  "generated_at": "2027-01-01T20:54:02.565290+00:00",
   "inputs": {
     "providers_file": "data/processed/acecqa-providers-latest.csv",
     "services_file": "data/processed/acecqa-services-latest.csv",
@@ -28,8 +28,8 @@
     "government": 570,
     "trust_or_trustee": 1201,
     "church_or_religious": 126,
-    "likely_individual": 733,
-    "unknown": 367
+    "likely_individual": 732,
+    "unknown": 368
   },
   "entity_form_share_of_providers": {
     "company": 0.4859,
@@ -38,8 +38,8 @@
     "government": 0.0569,
     "trust_or_trustee": 0.1199,
     "church_or_religious": 0.0126,
-    "likely_individual": 0.0732,
-    "unknown": 0.0366
+    "likely_individual": 0.0731,
+    "unknown": 0.0367
   },
   "entity_form_service_counts": {
     "company": 9820,
@@ -48,8 +48,8 @@
     "government": 1663,
     "trust_or_trustee": 1451,
     "church_or_religious": 1078,
-    "likely_individual": 502,
-    "unknown": 599
+    "likely_individual": 480,
+    "unknown": 621
   },
   "entity_form_share_of_services": {
     "company": 0.5397,
@@ -58,10 +58,10 @@
     "government": 0.0914,
     "trust_or_trustee": 0.0798,
     "church_or_religious": 0.0593,
-    "likely_individual": 0.0276,
-    "unknown": 0.0329
+    "likely_individual": 0.0264,
+    "unknown": 0.0341
   },
-  "likely_individual_providers_names_withheld": 733,
+  "likely_individual_providers_names_withheld": 732,
   "providers_names_withheld_total": 2177,
   "providers_with_no_services_in_services_table": 2847,
   "providers_by_service_count_band": {

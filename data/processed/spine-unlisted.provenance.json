@@ -1,6 +1,6 @@
 {
   "output": "data/processed/spine-unlisted.csv",
-  "written_at": "2027-01-01T09:15:10.773137+00:00",
+  "written_at": "2027-01-01T20:53:35.456004+00:00",
   "rows": 547,
   "schema": null,
   "raw_inputs": [
@@ -219,7 +219,7 @@
   "names_withheld": {
     "rule": "trading, service and business names withheld when they may name an individual, and free text repeating a withheld name (scrapers.common.withhold_person_named_names)",
     "counts": {
-      "name": 14
+      "name": 13
     }
   }
 }

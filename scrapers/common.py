@@ -955,6 +955,9 @@ def name_may_name_person_in_row(value: str | None, row: dict | None = None, name
     for extra in row.get("_person_raw") or ():
         subjects.add_subject(extra)
     own.update(subjects)
+    if key in ctx.business:
+        people = subjects if row.get("provider_approval_number") in ctx.organisations else own
+        return people.found_in(value) or names.full_name_in(value, ctx.business_words)
     return name_may_name_person(value, names, own, ctx.ordinary)
 
 

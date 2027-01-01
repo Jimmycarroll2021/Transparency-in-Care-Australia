@@ -178,11 +178,13 @@ export default function Method() {
         </p>
       </Section>
 
-      <Section id="names" title="No individual is named">
+      <Section id="names" title="People's names">
         <p>
-          Some services and providers trade under a person&apos;s own name. Where a name may be a person&apos;s, the site shows &quot;Name withheld&quot; and keeps the
-          approval number, rating and actions. That applies to {n(namesWithheld)} of the {n(meta.services_placed)} services on the map. Street addresses are never
-          shown.
+          Some services and providers trade under a person&apos;s own name. Where a provider&apos;s name may be a person&apos;s, or a service&apos;s name is found to
+          give a person&apos;s full name or the name of the person who holds its approval, the site shows &quot;Name withheld&quot; and keeps the approval number,
+          rating and actions. That applies to the names of {n(namesWithheld)} of the {n(meta.services_placed)} services on the map. Other business names are shown,
+          including some that hold a first name alone and some centres named in honour of someone. The check is automatic and can miss a name. Street addresses are
+          never shown.
         </p>
       </Section>
 

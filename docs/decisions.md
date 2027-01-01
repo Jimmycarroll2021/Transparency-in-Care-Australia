@@ -17,6 +17,24 @@ owner approved a plan of four releases the same day.
 - **Names.** A withheld service name that plainly names an organisation may be shown, but only after
   the owner has seen the list. The same "go on all" covers the names that are plainly an
   organisation; a name that may be a person's stays withheld, and the owner gets that list.
+- **Business names are kept.** The owner settled the rule on 2027-01-01: "if it's a business name you
+  keep it". A service name on the National Registers is kept unless the check finds that it gives a
+  person's full name, or the first name or surname of a person who holds the approval. A first name
+  alone ("Jenny's ELC") is otherwise shown. A name of two or three words, none of which says what it
+  is, may be a person's and stays withheld. What a provider's own name needs to be shown has not
+  changed. Trading names, which the site does not show, go by the earlier rule unless a centre
+  carries the same name. On the site the services with no name went from 2,189 to 86: 2,105 are newly
+  shown, and 2 that were shown are withheld because they give the name of the person who holds the
+  approval.
+- **Limits of that check.** A full name is found from a list of common given names, so a centre named
+  in honour of someone is withheld or shown depending on that list and on the words around the name.
+  Some were shown before this change and still are. Whether all centres named in honour of someone
+  should show is the owner's to decide.
+- **The containment test.** It was written for the old rule: it needed at least 1,000 withheld service
+  names, and read 24 business names as people's. The owner agreed on 2027-01-02 to change those two
+  things. The 24 are listed by provider in the test after each was read by hand, and any other
+  withheld trading name shown as a service's still fails it. It also checks now that no service shown
+  gives the name of the person who holds its approval.
 - **Quality areas.** The owner decided on 2027-01-01 that ACECQA's permission already covers them: it
   is for "a service's current NQS rating and rating date", and the seven area ratings are part of
   that rating. They are shown as printed, in the standard's own order, with nothing worked out from
@@ -600,8 +618,9 @@ actions), every item linked to the public register it came from.
 | Provider groups by shared ABN | ABN Lookup (ABR) | ABN shown |
 | Group links between providers | Modern Slavery Register statements | Link to the statement and its reporting period |
 
-People: the site names no individuals. A provider or service name that may be a person's name is
-withheld by the name rule, and the free text of that row is withheld with it. The rule is a
+People: the site does not set out to name individuals. A provider's name that may be a person's, and a
+service's name that the name rule finds to be one ("Business names are kept" above), is withheld, and
+the free text of that row with it. The rule is a
 heuristic (README, "How data is collected"), so the containment test in the gates matters.
 
 Known accuracy gaps are in CLAUDE.md under "Known gaps": NSW, WA, TAS and the Commonwealth
