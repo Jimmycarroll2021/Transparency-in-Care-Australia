@@ -42,6 +42,12 @@ owner approved a plan of four releases the same day.
   hold". The independent review found 24 services with that line whose name and suburb also stand on
   a register entry this site could not tie to them, so it reads "We found no enforcement action
   matched to this service in the records we hold". No match rule changed.
+- **Search and links.** Every service on the National Registers is in search, the 353 with no map
+  point included; each says it is not on the map, and the map's counts do not include them. The 92
+  services that only an enforcement register names and that have no map point stay out. A service's
+  link is `/?service=` and its approval number, not a page of its own: the host allows 20,000 files
+  and there are 18,194 services. Matches are ordered by how well they fit what was typed, then by
+  name, never by rating or actions. The privacy page says what the link sends to Cloudflare.
 - **Misplaced lines.** Three New South Wales entries had a last line that hangs over the border below
   it. Two went to the next service and one was lost. Text now belongs to the row it starts in. No
   reason had been published, so no correction was needed. The record ids of five rows changed with

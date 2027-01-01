@@ -65,7 +65,7 @@ def test_published_actions_are_the_counted_rows_minus_the_withheld_ones(built):
         unlisted = r["join_key_kind"] == "service_key_unlisted" and r["service_approval_number"]
         if r["acecqa_service_approval_number"] or unlisted:
             return True
-        # A provider-level action is published only for a provider with a service on the map.
+        # A provider-level action is published only for a provider with a service on the site.
         return r["acecqa_provider_approval_number"] in providers
 
     expected = sum(1 for r in rows if placed(r) and r["record_id"] not in held)
@@ -74,6 +74,11 @@ def test_published_actions_are_the_counted_rows_minus_the_withheld_ones(built):
     )
     assert published == expected
     assert meta["actions_withheld"] == sum(1 for r in rows if r["record_id"] in held)
+
+
+def _off_map():
+    raw = json.loads((DATA / "services.json").read_text())
+    return [dict(zip(raw["fields"], row, strict=True)) for row in raw["off_map"]]
 
 
 def _spine():
@@ -96,6 +101,21 @@ def test_the_register_total_counts_only_services_on_the_current_register(built):
     assert "services_total" not in meta, "this name hid the mixed count"
 
 
+def test_every_service_on_the_register_can_be_found(built):
+    # 353 services whose suburb could not be placed were missing from search (2027-01-01).
+    services, actions, _ = built
+    off_map = _off_map()
+    current = {r["service_approval_number"] for r in _spine() if r["spine_status"] == "current"}
+    drawn = {s["se"] for s in services if s["live"]}
+    assert {s["se"] for s in off_map} == current - drawn
+    assert len(off_map) == len(current - drawn), "a service is listed twice"
+    providers = json.loads((DATA / "providers.json").read_text())
+    for s in off_map:
+        assert s["x"] is None and s["y"] is None and s["live"], s["se"]
+        assert s["at"] == len(actions.get(s["se"], [])), s["se"]
+        assert s["pr"] in providers, s["se"]
+
+
 def test_every_published_action_read_is_accounted_for_once(built):
     import csv
 
@@ -107,7 +127,11 @@ def test_every_published_action_read_is_accounted_for_once(built):
     acc = meta["actions_accounting"]
     assert meta["actions_read"] == counted == sum(acc.values())
     assert acc["on_mapped_services"] == sum(s["at"] for s in services)
-    assert acc["on_services_not_drawn"] == meta["actions_on_services_not_placed"]
+    assert acc["on_services_off_map"] == sum(s["at"] for s in _off_map())
+    assert (
+        acc["on_services_off_map"] + acc["on_services_not_shown"]
+        == meta["actions_on_services_not_placed"]
+    )
     providers = json.loads((DATA / "providers.json").read_text())
     assert acc["provider_only_mapped"] == sum(len(p["pa"]) for p in providers.values())
     assert acc["withheld"] == meta["actions_withheld"]

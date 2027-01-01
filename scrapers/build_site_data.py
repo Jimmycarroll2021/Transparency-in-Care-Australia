@@ -19,7 +19,8 @@ Outputs:
 - site/public/data/meta.json      capture dates, window, denominators, attribution, coverage notes
 - site/public/data/states.json    state outlines (projected, simplified) and per-state counts
 - site/public/data/suburbs-<ST>.json  suburb outlines for one state, loaded on zoom
-- site/public/data/services.json  one compact row per placed service
+- site/public/data/services.json  one compact row per service: rows are on the map, off_map are on the
+  register but have no suburb this script can place
 - site/public/data/actions.json   published enforcement actions per service approval number
 - site/public/data/providers.json provider names, service counts and group keys
 - data/processed/site-data.provenance.json  every input file with its sha256, but for the check
@@ -407,7 +408,46 @@ def main() -> int:
     inputs.append(register_copy)
     transfers = read_transfers(register_copy)
 
+    def service(r: dict, st: str, sub: str, sal: str | None, x: float | None, y: float | None):
+        nonlocal sb_linked
+        pr = r["provider_approval_number"] or None
+        prof = profile.get(pr or "", {})
+        # A StartingBlocks page only when the name matches exactly one page in the sitemap.
+        if sb_pages:
+            sb_match = sb_pages.get(_NONWORD.sub("", (r["service_name"] or "").upper()), [])
+            sb = sb_match[0] if r["service_name"] and len(sb_match) == 1 else None
+        else:
+            sb = sb_carried.get(r["service_approval_number"])
+        if sb:
+            sb_links[r["service_approval_number"]] = sb
+        sb_linked += sb is not None
+        return {
+            "se": r["service_approval_number"],
+            "n": r["service_name"] or None,
+            "pr": pr,
+            "t": r["service_type"] or None,
+            "sub": sub,
+            "sal": sal,
+            "st": st,
+            "pc": r["postcode"] or None,
+            "r": RATING_CODES.get(r["acecqa_overall_rating"], 0),
+            "ri": r["acecqa_rating_issued"] or None,
+            "x": x,
+            "y": y,
+            # a, ak, at, an, la are set from the action list below, so that every count
+            # matches the actions a service's detail panel shows.
+            "g": provider_group.get(pr or ""),
+            "live": r["spine_status"] == "current",
+            # An action older than this may have been issued to an earlier provider.
+            "tr": transfers.get(r["service_approval_number"]),
+            "fdc": "family day care" in (r["service_type"] or "").lower(),
+            "pn": None if prof.get("name_withheld") == "true" else (prof.get("legal_name") or None),
+            "sb": sb,
+        }
+
     placed: list[dict] = []
+    # On the register, but with no suburb that can be placed: found by search, not drawn.
+    off_map: list[dict] = []
     unplaced = Counter()
     per_suburb: dict[tuple[str, str], list[dict]] = defaultdict(list)
     for r in by_service:
@@ -415,6 +455,8 @@ def main() -> int:
         key = (st, suburb_key(r["suburb"] or ""))
         if key not in centre:
             unplaced[st or "(none)"] += 1
+            if r["spine_status"] == "current":
+                off_map.append(service(r, st, (r["suburb"] or "").title(), None, None, None))
             continue
         per_suburb[key].append(r)
 
@@ -429,44 +471,7 @@ def main() -> int:
             x = cx + radius * math.cos(i * golden)
             y = cy + radius * math.sin(i * golden)
             window = window or (r["window_start"], r["window_end"])
-            pr = r["provider_approval_number"] or None
-            prof = profile.get(pr or "", {})
-            # A StartingBlocks page only when the name matches exactly one page in the sitemap.
-            if sb_pages:
-                sb_match = sb_pages.get(_NONWORD.sub("", (r["service_name"] or "").upper()), [])
-                sb = sb_match[0] if r["service_name"] and len(sb_match) == 1 else None
-            else:
-                sb = sb_carried.get(r["service_approval_number"])
-            if sb:
-                sb_links[r["service_approval_number"]] = sb
-            sb_linked += sb is not None
-            placed.append(
-                {
-                    "se": r["service_approval_number"],
-                    "n": r["service_name"] or None,
-                    "pr": pr,
-                    "t": r["service_type"] or None,
-                    "sub": sal_name,
-                    "sal": sal_code,
-                    "st": key[0],
-                    "pc": r["postcode"] or None,
-                    "r": RATING_CODES.get(r["acecqa_overall_rating"], 0),
-                    "ri": r["acecqa_rating_issued"] or None,
-                    "x": round(x, 1),
-                    "y": round(y, 1),
-                    # a, ak, at, an, la are set from the action list below, so that every count
-                    # matches the actions a service's detail panel shows.
-                    "g": provider_group.get(pr or ""),
-                    "live": r["spine_status"] == "current",
-                    # An action older than this may have been issued to an earlier provider.
-                    "tr": transfers.get(r["service_approval_number"]),
-                    "fdc": "family day care" in (r["service_type"] or "").lower(),
-                    "pn": None
-                    if prof.get("name_withheld") == "true"
-                    else (prof.get("legal_name") or None),
-                    "sb": sb,
-                }
-            )
+            placed.append(service(r, key[0], sal_name, sal_code, round(x, 1), round(y, 1)))
 
     # 3. Actions per service (published records only; name-matched rows are flagged)
     actions_rows = read_csv(PROCESSED_DIR / "enforcement-actions-all.csv")
@@ -530,7 +535,7 @@ def main() -> int:
     # action's issue date falls inside the enforcement window (the last 24 months to window end).
     ws, we = window or ("", "")
     unlisted_services = 0
-    for svc in placed:
+    for svc in placed + off_map:
         lst = actions.get(svc["se"], [])
         in_window = [rec for rec in lst if rec[0] and ws <= rec[0] <= we]
         svc["a"] = len(in_window)
@@ -545,6 +550,8 @@ def main() -> int:
 
     # 4. Providers
     service_count = Counter(s["pr"] for s in placed if s["pr"])
+    for s in off_map:
+        service_count.setdefault(s["pr"], 0)
     providers = {}
     for pr, n in service_count.items():
         prof = profile.get(pr, {})
@@ -621,7 +628,11 @@ def main() -> int:
     ]
     dump(
         "services.json",
-        {"fields": service_fields, "rows": [[s[k] for k in service_fields] for s in placed]},
+        {
+            "fields": service_fields,
+            "rows": [[s[k] for k in service_fields] for s in placed],
+            "off_map": [[s[k] for k in service_fields] for s in off_map],
+        },
     )
     dump("actions.json", actions)
     dump("providers.json", providers)
@@ -661,9 +672,11 @@ def main() -> int:
             coverage[r["state"]] = r["coverage_note"]
     # Where every published action read from the registers went, each counted once.
     provider_mapped = sum(len(p["pa"]) for p in providers.values())
+    on_off_map = sum(s["at"] for s in off_map)
     accounting = {
         "on_mapped_services": sum(s["at"] for s in placed),
-        "on_services_not_drawn": sum(orphaned.values()),
+        "on_services_off_map": on_off_map,
+        "on_services_not_shown": sum(orphaned.values()) - on_off_map,
         "provider_only_mapped": provider_mapped,
         "provider_only_not_mapped": sum(map(len, provider_actions.values()))
         - provider_mapped
@@ -738,7 +751,7 @@ def main() -> int:
             w.writerow(["service_approval_number", "page"])
             w.writerows(sorted(sb_links.items()))
     print(
-        f"StartingBlocks page linked for {sb_linked} of {len(placed)} placed services "
+        f"StartingBlocks page linked for {sb_linked} of {len(placed) + len(off_map)} services "
         f"({'sitemap' if sb_pages else 'carried forward'})"
     )
     for p in sorted(SITE_DATA.iterdir()):

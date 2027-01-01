@@ -140,7 +140,8 @@ def test_no_withheld_trading_name_is_shown_as_a_service_name(withheld):
     assert (SITE_DATA / "services.json").exists(), "site data is committed and must be present"
     raw = json.loads((SITE_DATA / "services.json").read_text())
     at = raw["fields"].index("n")
-    n = sum(1 for row in raw["rows"] if row[at] and _norm(row[at]) in withheld["trading"])
+    rows = raw["rows"] + raw["off_map"]
+    n = sum(1 for row in rows if row[at] and _norm(row[at]) in withheld["trading"])
     assert n == 0, f"{n} service names repeat a withheld trading name"
 
 

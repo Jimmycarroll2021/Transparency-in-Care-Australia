@@ -77,16 +77,81 @@ function visible(s: Service, f: Filter) {
   return true;
 }
 
+const byName = new Intl.Collator("en-AU");
+
+/** Text as search compares it: no case, accents or marks, "Mary's" is "marys" and "&" is "and". */
+const plain = (text: string) =>
+  text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f'\u2018\u2019\u02bc\u2032\u00b4`]/g, "")
+    .replaceAll("&", " and ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+const searchable = (s: Service) => ({
+  s,
+  name: plain(s.n ?? ""),
+  sub: plain(s.sub),
+  all: ` ${plain([s.n, s.sub, s.st, s.pc, s.se, s.pr, s.pn].join(" "))} `,
+});
+
+/**
+ * What to look for, each found in any order. A word that a mark breaks up ("24/7") stays whole, and
+ * so does one joined by "and" to a word of one or two letters ("C&K", "Kids & Co"). Between longer
+ * words "and" is left out.
+ */
+function wordsOf(typed: string) {
+  const parts = typed.replaceAll("&", " and ").split(/\s+/).map(plain).filter(Boolean);
+  const words: string[] = [];
+  let joined = false;
+  parts.forEach((part, i) => {
+    const [before, after] = [parts[i - 1], parts[i + 1]];
+    if (part === "and" && before && after) joined = Math.min(before.length, after.length) <= 2;
+    else {
+      words.push(joined ? `${words.pop()} and ${part}` : part);
+      joined = false;
+    }
+  });
+  return words;
+}
+
+/** A word is found anywhere. A phrase or a single letter starts a word, and ends one if its last part is short. */
+function holds(all: string, word: string) {
+  if (word.length > 1 && !word.includes(" ")) return all.includes(word);
+  return all.includes(/(^| )..?$/.test(word) ? ` ${word} ` : ` ${word}`);
+}
+
+/** How well a service matches what was typed: 0 is best, -1 is no match. */
+function matchRank({ s, name, sub, all }: ReturnType<typeof searchable>, q: string, words: string[]) {
+  // An approval number, with or without its hyphen.
+  if (/^(se|pr)[\d ]*\d$/.test(q)) {
+    const number = q.replaceAll(" ", "");
+    return [s.se, s.pr].some((n) => n?.toLowerCase().replace("-", "").startsWith(number)) ? 0 : -1;
+  }
+  if (!words.every((word) => holds(all, word))) return -1;
+  if (s.pc === q) return 0;
+  if (name.startsWith(q)) return 1;
+  if (sub.startsWith(q)) return 2;
+  if (name.includes(` ${q}`)) return 3;
+  return name.includes(q) ? 4 : 5;
+}
+
+const RESULTS_SHOWN = 8;
+const MORE_SHOWN = 20;
+const NO_FILTER: Filter = { centre: true, fdc: true, flaggedOnly: false };
+
 export function Atlas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [data, setData] = useState<AtlasData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>("enforcement");
-  const [filter, setFilter] = useState<Filter>({ centre: true, fdc: true, flaggedOnly: false });
+  const [filter, setFilter] = useState<Filter>(NO_FILTER);
   const [hover, setHover] = useState<{ s?: Service; state?: State; x: number; y: number } | null>(null);
   const [selected, setSelected] = useState<Service | null>(null);
   const [focus, setFocus] = useState<string | null>(null); // state code in view
   const [query, setQuery] = useState("");
+  const [shown, setShown] = useState(RESULTS_SHOWN);
   const [about, setAbout] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false); // phones: indicators and numbers fold away
   const headerRef = useRef<HTMLElement>(null);
@@ -94,6 +159,8 @@ export function Atlas() {
   const topBar = useRef(TOP_BAR); // phones: bottom of the title, search and toolbar, measured
   const aim = useRef(false); // the map is being moved by keyboard: draw the mark that Enter opens
   const numbersRef = useRef<HTMLHeadingElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const resultsRef = useRef<HTMLUListElement>(null);
 
   // Mutable render state, read by the animation loop.
   const cam = useRef<Camera>({ cx: 0, cy: 0, k: 0.02 });
@@ -418,7 +485,7 @@ export function Atlas() {
       }
 
       // Network: the selected service's provider, every other service it holds.
-      if (selected) {
+      if (selected && selected.i >= 0) {
         const siblings = (selected.pr && byProvider.get(selected.pr)) || [];
         const [ax, ay] = toScreen(selected.x, selected.y);
         const travel = ((now / 1000) * 0.35) % 1;
@@ -602,7 +669,7 @@ export function Atlas() {
   const openAt = (sx: number, sy: number, px: number) => {
     const s = pick(sx, sy, px);
     if (s) {
-      setSelected(s);
+      show(s);
       setPanelOpen(false);
       return;
     }
@@ -610,7 +677,7 @@ export function Atlas() {
     if (st && (cam.current.k < SUBURB_K || focus !== st.code)) {
       setFocus(st.code);
       flyTo(fitCamera(stateBoxes[st.code]!));
-    } else setSelected(null);
+    } else show(null);
   };
 
   // Keyboard: arrows move the map, plus and minus zoom, Enter opens what is under the mark.
@@ -635,34 +702,75 @@ export function Atlas() {
   const goHome = () => {
     if (!bounds) return;
     setFocus(null);
-    setSelected(null);
+    show(null);
     flyTo(fitCamera(bounds));
     canvasRef.current?.focus(); // the button that was pressed goes with the state
   };
 
-  const goTo = (s: Service) => {
-    setSelected(s);
-    setFocus(s.st);
+  const moveTo = (s: Service) => {
+    setFocus(s.st || null);
+    setPanelOpen(false);
+    if (s.i < 0) {
+      flyTo(fitCamera(stateBoxes[s.st] ?? bounds!));
+      return;
+    }
     const { w, h } = size.current;
     const k = 1.4;
     const [target, targetY] = clearPoint(true);
-    setPanelOpen(false);
     flyTo({ cx: s.x - (target - w / 2) / k, cy: s.y - (targetY - h / 2) / k, k });
+  };
+
+  const goTo = (s: Service) => {
+    show(s);
+    moveTo(s);
     setQuery("");
   };
 
+  // ---- A service's own address: /?service=SE-00000000. Back and Forward open what was open.
+  const show = (s: Service | null) => {
+    if (s !== selected) window.history.pushState(null, "", s ? `?service=${s.se}` : window.location.pathname);
+    setSelected(s);
+  };
+  const openAddress = useRef(() => {});
+  openAddress.current = () => {
+    const se = new URLSearchParams(window.location.search).get("service")?.toUpperCase();
+    const s = [...(data?.services ?? []), ...(data?.offMap ?? [])].find((x) => x.se === se);
+    if (s) moveTo(s);
+    else if (se) window.history.replaceState(null, "", window.location.pathname);
+    setSelected(s ?? null);
+    setQuery(!s && se && /^SE-\d{8}$/.test(se) ? se : "");
+  };
+  useEffect(() => {
+    if (!data) return;
+    const open = () => openAddress.current();
+    if (window.location.search) open();
+    window.addEventListener("popstate", open);
+    return () => window.removeEventListener("popstate", open);
+  }, [data]);
+
   // ---- Search
-  const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!data || q.length < 2) return [];
-    const out: Service[] = [];
-    for (const s of data.services) {
-      const hay = `${s.n ?? ""} ${s.sub} ${s.pc ?? ""} ${s.se} ${s.pr ?? ""} ${s.pn ?? ""}`.toLowerCase();
-      if (hay.includes(q)) out.push(s);
-      if (out.length >= 8) break;
-    }
-    return out;
-  }, [data, query]);
+  const index = useMemo(() => [...(data?.services ?? []), ...(data?.offMap ?? [])].map(searchable), [data]);
+  const searched = query.trim().length >= 2;
+  const found = useMemo(() => {
+    const q = plain(query);
+    if (q.length < 2) return [];
+    const words = wordsOf(query);
+    return index
+      .map((entry) => ({ s: entry.s, rank: matchRank(entry, q, words) }))
+      .filter((m) => m.rank >= 0)
+      .sort((a, b) => a.rank - b.rank || byName.compare(a.s.n ?? "\uffff", b.s.n ?? "\uffff"))
+      .map((m) => m.s);
+  }, [index, query]);
+  const results = useMemo(() => found.filter((s) => visible(s, filter)), [found, filter]);
+  const hidden = found.length - results.length;
+  const hiddenNote =
+    hidden > 0
+      ? `${hidden.toLocaleString()} ${results.length > 0 ? "more " : ""}${hidden === 1 ? "match is" : "matches are"} hidden by the filters.`
+      : "";
+  // "Show more" moves down or goes, so the keyboard goes to the first result it brought.
+  useEffect(() => {
+    if (shown > RESULTS_SHOWN) resultsRef.current?.children[shown - MORE_SHOWN]?.querySelector("button")?.focus();
+  }, [shown]);
 
   // ---- Numbers for the panel (always with a denominator and the window).
   const totals = useMemo(() => {
@@ -705,7 +813,7 @@ export function Atlas() {
 
       {/* Left panel */}
       <aside
-        className={`pointer-events-none absolute inset-0 z-10 flex flex-col gap-3 overflow-y-auto p-3 md:right-auto md:w-full md:max-w-[380px] md:gap-5 md:bg-night/90 md:p-7 md:backdrop-blur md:pointer-events-auto ${
+        className={`pointer-events-none absolute inset-0 ${searched ? "z-30" : "z-10"} flex flex-col gap-3 overflow-y-auto p-3 md:right-auto md:w-full md:max-w-[380px] md:gap-5 md:bg-night/90 md:p-7 md:backdrop-blur md:pointer-events-auto ${
           panelOpen ? "max-md:bg-night/90 max-md:backdrop-blur max-md:pointer-events-auto" : ""
         }`}
       >
@@ -751,42 +859,77 @@ export function Atlas() {
 
         <div className="pointer-events-auto relative z-30 enter" style={{ ["--delay" as string]: "0.15s" }}>
           <label htmlFor="search" className="sr-only">
-            Search services, suburbs, providers or approval numbers
+            Search services, suburbs, postcodes, providers or approval numbers
           </label>
           <input
+            ref={searchRef}
             id="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setShown(RESULTS_SHOWN);
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter" && results[0]) goTo(results[0]);
               if (e.key === "Escape") setQuery("");
             }}
-            placeholder="Search a service, suburb or provider"
+            placeholder="Service, suburb, postcode or provider"
             className="w-full rounded-md border border-mist/70 bg-night/80 px-3 py-2.5 font-mono text-[12px] text-chalk backdrop-blur placeholder:text-mist focus:border-ember"
             autoComplete="off"
           />
           <p role="status" className="sr-only">
-            {query.trim().length < 2
+            {!searched
               ? ""
               : results.length === 0
-                ? "No service found."
-                : results.length === 8
-                  ? "8 matches shown, and there may be more. Type more to narrow them."
-                  : `${results.length} ${results.length === 1 ? "match" : "matches"} shown.`}
+                ? hidden > 0
+                  ? "No service shown."
+                  : "No service found."
+                : results.length > shown
+                  ? `${shown} of ${results.length.toLocaleString()} matches shown.`
+                  : `${results.length} ${results.length === 1 ? "match" : "matches"} shown.`}{" "}
+            {hiddenNote}
           </p>
-          {results.length > 0 && (
-            <ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-md border border-edge bg-night/95 backdrop-blur" aria-label="Search results">
-              {results.map((s) => (
-                <li key={s.se}>
-                  <button className="block w-full px-3 py-2 text-left -outline-offset-2 hover:bg-edge focus:bg-edge" onClick={() => goTo(s)}>
-                    <span className="block truncate text-[13px]">{s.n ?? "Name withheld"}</span>
-                    <span className="block font-mono text-[10px] text-mist">
-                      {s.se} · {s.sub} {s.st}
-                    </span>
+          {searched && data && (
+            <div className="absolute z-20 mt-1 max-h-[56dvh] w-full overflow-y-auto rounded-md border border-edge bg-night">
+              {results.length > 0 ? (
+                <ul ref={resultsRef} aria-label="Search results">
+                  {results.slice(0, shown).map((s) => (
+                    <li key={s.se}>
+                      <button className="block w-full px-3 py-2 text-left -outline-offset-2 hover:bg-edge focus:bg-edge" onClick={() => goTo(s)}>
+                        <span className="block truncate text-[13px]">{s.n ?? "Name withheld"}</span>
+                        <span className="block font-mono text-[10px] text-mist">
+                          {[s.se, [s.sub, s.st, s.pc].filter(Boolean).join(" "), s.i < 0 && "not on the map"].filter(Boolean).join(" · ")}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="px-3 py-2 text-[13px]">{hidden > 0 ? "No service shown." : "No service found."}</p>
+              )}
+              {results.length > shown && (
+                <button
+                  className="block w-full border-t border-edge px-3 py-2 text-left font-mono text-[11px] text-ember -outline-offset-2 hover:underline"
+                  onClick={() => setShown(shown + MORE_SHOWN)}
+                >
+                  Show more ({shown} of {results.length.toLocaleString()} shown)
+                </button>
+              )}
+              {hidden > 0 && (
+                <p className="border-t border-edge px-3 py-2 text-[11px] text-mist">
+                  {hiddenNote}{" "}
+                  <button
+                    className="text-ember underline underline-offset-2 hover:no-underline"
+                    onClick={() => {
+                      setFilter(NO_FILTER);
+                      searchRef.current?.focus(); // the button goes with the filters
+                    }}
+                  >
+                    Clear the filters
                   </button>
-                </li>
-              ))}
-            </ul>
+                </p>
+              )}
+            </div>
           )}
         </div>
 
@@ -797,7 +940,7 @@ export function Atlas() {
           </button>
           <button
             onClick={() => {
-              if (!panelOpen) setSelected(null);
+              if (!panelOpen) show(null);
               setPanelOpen(!panelOpen);
             }}
             aria-expanded={panelOpen}
@@ -887,7 +1030,7 @@ export function Atlas() {
             </h2>
             <p className="mt-2 font-display text-[30px] leading-none font-semibold tabular-nums">
               {totals.byNumber.toLocaleString()}
-              <span className="text-[16px] font-normal text-mist"> of {totals.services.toLocaleString()} services</span>
+              <span className="text-[16px] font-normal text-mist"> of {totals.services.toLocaleString()} services on the map</span>
             </p>
             <p className="mt-1.5 text-[12px] leading-snug text-mist">
               have at least one published enforcement action issued {winText}, matched by approval number. Counting actions of any date, it is{" "}
@@ -1012,9 +1155,9 @@ export function Atlas() {
           s={selected}
           data={data}
           winText={winText}
-          siblings={(selected.pr && byProvider.get(selected.pr)?.length) || 1}
+          siblings={(selected.pr && byProvider.get(selected.pr)?.length) || (selected.i < 0 ? 0 : 1)}
           onClose={() => {
-            setSelected(null);
+            show(null);
             canvasRef.current?.focus();
           }}
         />
@@ -1152,6 +1295,15 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
   // Opening a record moves the keyboard and the screen reader to it.
   const panel = useRef<HTMLElement>(null);
   useEffect(() => panel.current?.focus(), [s]);
+  const [copied, setCopied] = useState<{ se: string; label: string } | null>(null);
+  const copyLink = () =>
+    navigator.clipboard.writeText(window.location.href).then(
+      () => setCopied({ se: s.se, label: "Link copied" }),
+      () => setCopied({ se: s.se, label: "Not copied: use the address bar" }),
+    );
+  const offMap = s.pr ? data.offMap.filter((x) => x.pr === s.pr).length : s.i < 0 ? 1 : 0;
+  const held = siblings + offMap;
+  const lines = s.i >= 0 && siblings > 1 ? ", linked by the lines" : "";
   return (
     <aside
       ref={panel}
@@ -1164,13 +1316,25 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
       <button onClick={onClose} className="float-right -mt-1.5 -mr-2 px-2 py-1.5 font-mono text-[11px] text-mist hover:text-chalk" aria-label="Close detail">
         Close ✕
       </button>
+      <button
+        onClick={() => void copyLink()}
+        className="float-right -mt-1.5 px-2 py-1.5 font-mono text-[11px] text-ember hover:underline"
+      >
+        {copied?.se === s.se ? copied.label : "Copy link"}
+      </button>
       <p className="font-mono text-[11px] tracking-[0.14em] text-mist uppercase">{s.t ?? "Approved service"}</p>
       <h2 className="mt-2 font-display text-[22px] leading-tight font-semibold">
         {s.n ?? <span className="text-mist italic">Name withheld: may name an individual</span>}
       </h2>
       <p className="mt-1 font-mono text-[11px] text-mist">
-        {s.se} · {s.sub}, {s.st} {s.pc ?? ""}
+        {s.se}
+        {s.sub && ` · ${s.sub}, ${s.st} ${s.pc ?? ""}`}
       </p>
+      {s.i < 0 && (
+        <p className="mt-2 text-[12px] text-mist">
+          Not on the map: {s.sub ? "this site could not place its suburb." : "the National Registers give no address for it."}
+        </p>
+      )}
       {!s.live && <p className="mt-2 text-[12px] text-ember">This approval is not in the current National Registers export.</p>}
 
       <section className="mt-6">
@@ -1181,7 +1345,7 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
           {s.ri && <span className="text-[12px] text-mist">issued {s.ri}</span>}
         </p>
         <p className="mt-1 text-[11px] leading-snug text-mist">
-          {s.r === 5 ? "Awarded by ACECQA. " : s.r > 0 ? `Rated by the ${s.st} regulatory authority. ` : ""}Source: Australian Children&apos;s Education and Care Quality Authority (ACECQA), National Registers,
+          {s.r === 5 ? "Awarded by ACECQA. " : s.r > 0 ? `Rated by the ${s.st || "state or territory"} regulatory authority. ` : ""}Source: Australian Children&apos;s Education and Care Quality Authority (ACECQA), National Registers,
           captured {fmtDate(data.meta.captured.ratings)}.
         </p>
       </section>
@@ -1256,7 +1420,13 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
         <p className="mt-2 text-[14px]">{provider?.n ?? s.pn ?? <span className="text-mist italic">Name withheld: may name an individual</span>}</p>
         <p className="mt-0.5 font-mono text-[11px] text-mist">{s.pr ?? "Provider approval number not published"}</p>
         <p className="mt-2 text-[12px] text-mist">
-          Holds {siblings.toLocaleString()} service{siblings === 1 ? "" : "s"} on this map{siblings > 1 ? ", linked by the lines" : ""}.
+          Holds {held.toLocaleString()} service{held === 1 ? "" : "s"}
+          {offMap === 0
+            ? ` on this map${lines}`
+            : siblings === 0
+              ? `, ${held === 1 ? "not" : "none of them"} on this map`
+              : `: ${siblings.toLocaleString()} on this map${lines}, and ${offMap.toLocaleString()} not on it`}
+          .
           {provider?.pa?.length ? ` ${provider.pa.length} published action${provider.pa.length === 1 ? "" : "s"} name this provider but cannot be listed against a service here: the register names no service, or one this site could not match to the current National Registers.` : ""}
         </p>
         {group && (
@@ -1283,7 +1453,7 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
             <a href={STARTINGBLOCKS} target="_blank" rel="noreferrer" className="block py-1 text-ember hover:underline">
               Find this service on StartingBlocks.gov.au ↗
             </a>
-            <p className="text-[11px] text-mist">The authoritative record. Search for {s.n ? `"${s.n}"` : "the service"} in {s.sub} {s.pc ?? ""}.</p>
+            <p className="text-[11px] text-mist">The authoritative record. Search for {s.n ? `"${s.n}"` : "the service"}{s.sub && ` in ${s.sub} ${s.pc ?? ""}`}.</p>
           </>
         )}
         <a
@@ -1345,7 +1515,7 @@ function About({ data, winText, onClose }: { data: AtlasData; winText: string; o
         <li>
           Grey: no action issued in that time was matched to the service in the registers this site collects. Some registers and years are not collected: see the note for each state.
         </li>
-        <li>Tap or click a service to see it, each action with a link to the regulator&apos;s record, and its rating. Search finds a service, suburb, provider or approval number.</li>
+        <li>Tap or click a service to see it, each action with a link to the regulator&apos;s record, and its rating. Search finds a service, suburb, postcode, provider or approval number.</li>
       </ul>
 
       <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">What it does not tell you</h3>
@@ -1358,10 +1528,10 @@ function About({ data, winText, onClose }: { data: AtlasData; winText: string; o
       <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-mist uppercase">Sources and method</h3>
       <p className="mt-2">
         Each point is a service, placed at the centre of its suburb. Street addresses are never shown: family day care can
-        operate from a home. {(m.services_in_register - m.services_placed_in_register).toLocaleString()} services on the register have a suburb that does not
-        match an ABS suburb name and are not drawn.
+        operate from a home. {(m.services_in_register - m.services_placed_in_register).toLocaleString()} services on the register have no suburb, or one that does not
+        match an ABS suburb name, and are not drawn; search finds them.
         {former > 0 && ` ${former.toLocaleString()} services on the map are named by an enforcement register but are no longer on the National Registers.`}{" "}
-        {m.actions_accounting.on_mapped_services.toLocaleString()} of the {m.actions_read.toLocaleString()} published actions read are listed on a service here;
+        {(m.actions_accounting.on_mapped_services + m.actions_accounting.on_services_off_map).toLocaleString()} of the {m.actions_read.toLocaleString()} published actions read are listed on a service here;
         the <a href="/method#accounting" className="text-ember underline underline-offset-2 hover:no-underline">method page</a> accounts for the rest.
       </p>
       <p className="mt-3">

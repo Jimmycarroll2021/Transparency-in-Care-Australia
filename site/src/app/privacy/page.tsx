@@ -28,6 +28,10 @@ export default function Privacy() {
           The site does not use cookies or your browser&apos;s storage. Search runs in your browser: the words you type are not sent to the project or to
           Cloudflare.
         </p>
+        <p>
+          When you open a service, its approval number goes into the page address, after a question mark, so that you can share or return to it. Your browser
+          keeps that address in its history, as it does for any page.
+        </p>
       </Section>
 
       <Section id="cloudflare" title="What Cloudflare handles">
@@ -42,6 +46,11 @@ export default function Privacy() {
           version and how long the page took to load. The project can see the results by page, country, referring site, device type, browser and operating system.
           Cloudflare says that Web Analytics{" "}
           <Out href="https://developers.cloudflare.com/web-analytics/about/">does not collect or use visitors&apos; personal data</Out>.
+        </p>
+        <p>
+          Loading or reloading an address that names a service sends the whole address to Cloudflare, as any request does. The visit counter is also told when
+          the address changes. Cloudflare says that the counter{" "}
+          <Out href="https://developers.cloudflare.com/web-analytics/faq/">does not log the part after the question mark</Out>.
         </p>
         <p>
           If a page here fails to load, some browsers send Cloudflare an error report, at <span className="[overflow-wrap:anywhere]">a.nel.cloudflare.com</span>.

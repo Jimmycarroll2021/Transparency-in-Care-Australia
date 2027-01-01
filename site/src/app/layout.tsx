@@ -17,6 +17,8 @@ export const metadata: Metadata = {
   title,
   description,
   metadataBase: new URL("https://transparencyincare.org"),
+  // The address of an open service is not passed on to the next page or with the data files.
+  referrer: "strict-origin",
   ...shareCard(title, description, "/"),
 };
 
