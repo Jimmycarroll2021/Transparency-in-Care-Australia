@@ -358,13 +358,13 @@ def test_a_suspension_shows_the_period_its_register_prints_or_says_none_was_read
     # An ended suspension must not read as open-ended (owner, 2026-12-22).
     page = browser.new_page(viewport=VIEWPORTS[view])
     try:
-        row, a = _suspended(data, lambda a: len(a) > 5 and a[5][0] and a[5][1])
+        row, a = _suspended(data, lambda a: a[5] and a[5][0] and a[5][1])
         text = " ".join(_open_service(page, site, row).inner_text().split())
         start, end = (_shown_date(page, day) for day in a[5][:2])
         assert f"Period of suspension printed by the register: {start} to {end}." in text
-        if all(len(b) > 5 for b in data["actions"][row["se"]] if b[1] == "approval_suspended"):
+        if all(b[5] for b in data["actions"][row["se"]] if b[1] == "approval_suspended"):
             assert NO_END_READ not in text
-        row, _ = _suspended(data, lambda a: len(a) == 5)
+        row, _ = _suspended(data, lambda a: not a[5])
         assert NO_END_READ in " ".join(_open_service(page, site, row).inner_text().split())
     finally:
         page.close()
@@ -399,6 +399,47 @@ def test_a_suspension_shows_a_printed_length_or_a_lone_end_date_as_printed(
         assert said.format(start=start, end=end) in text
         assert "ACT regulatory authority" in text
         assert NO_END_READ not in text and "Period of suspension printed" not in text
+    finally:
+        page.close()
+
+
+@pytest.mark.parametrize("view", sorted(VIEWPORTS))
+def test_each_action_says_why_the_regulator_acted(site, browser, data, view):
+    def first(want):
+        """A service, and the place in its list of the first action that `want` accepts."""
+        row = _pick(data, lambda r, acts: any(want(a, a[6] or {}) for a in acts))
+        listed = data["actions"][row["se"]]
+        return row, next(i for i, a in enumerate(listed) if want(a, a[6] or {}))
+
+    laws_only = "The register lists the laws, not what happened."
+    silent = "This register entry does not say."
+    notice = "compliance_notice"
+    cases = [
+        (lambda a, r: a[2] == "NSW" and a[1] == notice and len(r.get("l", [])) > 5, [laws_only, silent]),
+        (lambda a, r: a[2] == "ACT" and a[1] == notice and "t" in r and "l" in r, ["Laws cited", silent]),
+        (lambda a, r: r.get("o") == "done", ["The register says the provider did what the regulator"]),
+        (lambda a, r: a[2] == "SA" and "q" in r, ["under South Australia's copyright terms"]),
+        (lambda a, r: "w" in r, ["because it may identify a person"]),
+        (lambda a, r: a[2] == "WA", ["Western Australia's register does not print reasons."]),
+    ]  # fmt: skip
+    page = browser.new_page(viewport=VIEWPORTS[view])
+    try:
+        for want, says in cases:
+            row, i = first(want)
+            action = data["actions"][row["se"]][i]
+            detail = _open_service(page, site, row)
+            card = detail.locator("ul > li", has=page.get_by_role("link", name="Primary record"))
+            card = card.nth(i)
+            for more in card.locator("summary").all():
+                more.click()
+            text = " ".join(card.inner_text().split())
+            reason = action[6] or {}
+            for words in says:
+                assert words in text, (row["se"], words)
+            assert " ".join(reason.get("t", "").split()) in text, row["se"]
+            for label, refs in reason.get("l", []):
+                assert f"{label} {', '.join(refs)}".strip() in text, (row["se"], label)
+            assert detail.evaluate("e => e.scrollWidth <= e.clientWidth"), row["se"]
     finally:
         page.close()
 

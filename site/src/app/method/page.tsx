@@ -150,6 +150,26 @@ export default function Method() {
         </p>
       </Section>
 
+      <Section id="reasons" title="Why the regulator acted">
+        <p>
+          Where a register gives a reason, it is shown beside the action. Some entries describe what happened: those words are quoted as printed. Others, including
+          most from New South Wales and Victoria, only list the laws. Each law is shown with the number the register prints and a short plain-English label written for
+          this site. Where the register prints a heading that is not that law&apos;s own, the printed heading is shown instead. The label says what the law is about.
+          It does not say what happened.
+        </p>
+        <p>
+          &quot;Section&quot; means a section of the Education and Care Services National Law, and &quot;Regulation&quot; one of the National Regulations.
+        </p>
+        <p>
+          Western Australia&apos;s register prints no reasons. South Australia does not license its text for reuse, so its entries show the laws cited and, where
+          one is printed, the outcome in this site&apos;s words. Where an entry&apos;s text may identify a person, it is left out and the record says so.
+        </p>
+        <p>
+          &quot;Has it been fixed?&quot; gives an outcome only where the register entry prints one, which so far only South Australia&apos;s does. For the others
+          the record says that the entry does not say. That does not mean the problem remains.
+        </p>
+      </Section>
+
       <Section id="names" title="No individual is named">
         <p>
           Some services and providers trade under a person&apos;s own name. Where a name may be a person&apos;s, the site shows &quot;Name withheld&quot; and keeps the

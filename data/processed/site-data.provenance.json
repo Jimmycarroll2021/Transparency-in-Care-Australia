@@ -1,6 +1,6 @@
 {
   "output": "site/public/data/",
-  "written_at": "2027-01-01T07:00:18.219833+00:00",
+  "written_at": "2027-01-01T07:18:27.562804+00:00",
   "inputs": [
     {
       "path": "data/raw/abs-boundaries/STE_GEN/2026-12-08T0633Z.geojson",
@@ -96,11 +96,15 @@
     },
     {
       "path": "data/processed/enforcement-actions-all.csv",
-      "sha256": "49cdefb4a03c7150f185ccd1587ac5fcfbfd4caa672b83147ae9173b92d20b34"
+      "sha256": "a6d0c5d2d4414f14e66298225a3ab923acc1fc1bf06168b16ffa665a72352cbd"
     },
     {
       "path": "data/withheld-records.csv",
       "sha256": "e13fd1c3c6068394da66b05d9b324c9d83a4ca0749699cecf248ff18ffa7033d"
+    },
+    {
+      "path": "data/law-topics.csv",
+      "sha256": "2c0bef0f00fbd216a238182f18da5a3a3f1f137cd8beb45febfa99b93d0cc54c"
     }
   ],
   "services_placed": 17879,

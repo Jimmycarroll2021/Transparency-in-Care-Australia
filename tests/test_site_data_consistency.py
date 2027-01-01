@@ -266,9 +266,9 @@ def test_a_suspension_carries_the_period_its_register_prints_and_nothing_else_do
     lists = {**actions, **{pr: p["pa"] for pr, p in providers.items()}}
     for key, listed in lists.items():
         for a in listed:
-            if len(a) == 5:
+            if a[5] is None:
                 continue
-            assert len(a) == 6 and a[1] == "approval_suspended", key
+            assert a[1] == "approval_suspended", key
             start, end, length = a[5]
             assert start or end, key
             for day in (start, end):

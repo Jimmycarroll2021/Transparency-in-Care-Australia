@@ -18,7 +18,14 @@ owner approved a plan of four releases the same day.
   names the overall rating and its date. A request to extend it is drafted for the owner to send.
 - **Wording under rights.** South Australia reserves all rights, so its entries show the laws cited
   and the outcome in this site's words. For Queensland, Tasmania and the Commonwealth the licence is
-  confirmed first.
+  confirmed first. Confirmed 2027-01-01: all three are CC BY 4.0
+  (`research/2027-01-01-register-licences.md`), so their words are quoted with credit.
+- **Labels.** `data/law-topics.csv` gives each law a plain-English label beside its own heading. The
+  label is used only when the register prints that heading or a short form of it; registers sometimes
+  print a number beside another law's heading, and then the printed heading is shown.
+- **Misplaced lines.** Three New South Wales entries had a last line that hangs over the border below
+  it. Two went to the next service and one was lost. Text now belongs to the row it starts in. No
+  reason had been published, so no correction was needed.
 
 ## 2026-12-23: Commonwealth register imported from the owner's save (owner instruction)
 

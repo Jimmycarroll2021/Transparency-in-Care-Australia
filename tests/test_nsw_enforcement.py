@@ -21,6 +21,7 @@ from scrapers.parse_nsw_enforcement import (
     pdf_snapshots,
     period_label_from_slug,
     provider_name_if_entity,
+    read_pdf_records,
     slug_from_url,
     snapshot_rel_path,
     split_address,
@@ -178,6 +179,11 @@ def test_extract_legal_references_keeps_subsections_and_normalises_prefixes():
         "Regulation 97(3)",
         "section 33(1)(a)(i)",
     ]
+
+
+def test_extract_legal_references_reads_numbers_with_several_letters():
+    # Q1 2025-26 cites Regulation 102AAC (SE-40001285 and others).
+    assert extract_legal_references("Regulation 102AAC Risk assessment") == ["Regulation 102AAC"]
 
 
 def test_extract_legal_references_deduplicates_and_handles_empty():
@@ -872,6 +878,59 @@ def test_record_id_ignores_the_withholding_decision():
 
 
 # --- Codex round 2, finding 4: a printed suspension period is kept as structured columns ----
+
+
+def _table_pdf(rows: list[float], texts: list[tuple[float, float, str]]) -> bytes:
+    """A one-page PDF: a ruled table with borders at the heights `rows`, and text at (x, y)."""
+    columns = [20, 100, 200, 300, 380, 640, 820]
+    draw = [f"20 {y} m 820 {y} l S" for y in rows]
+    draw += [f"{x} {rows[0]} m {x} {rows[-1]} l S" for x in columns]
+    draw += [f"BT /F 10 Tf {x} {y} Td ({text}) Tj ET" for x, y, text in texts]
+    stream = "\n".join(draw)
+    objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Contents 4 0 R "
+        "/Resources << /Font << /F << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> >>",
+        f"<< /Length {len(stream)} >>\nstream\n{stream}\nendstream",
+    ]
+    out, offsets = "%PDF-1.4\n", []
+    for number, body in enumerate(objects, 1):
+        offsets.append(len(out))
+        out += f"{number} 0 obj\n{body}\nendobj\n"
+    xref = len(out)
+    out += f"xref\n0 {len(offsets) + 1}\n0000000000 65535 f \n"
+    out += "".join(f"{o:010d} 00000 n \n" for o in offsets)
+    out += f"trailer\n<< /Size {len(offsets) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n"
+    return out.encode()
+
+
+def test_a_line_hanging_over_its_row_stays_with_its_own_notice(tmp_path):
+    # Q1 2025-26 prints the last line of three long cells over the border below them. It went to
+    # the next service on pages 31 and 44 (SE-00013745, SE-40019773) and was lost on page 14, at
+    # the foot of the table (SE-00007163).
+    header = ["Service ID", "Service name", "Service address", "Date issued"]
+    header += ["Reason for enforcement action", "Details of action taken"]
+    x = [24, 104, 204, 304, 384, 644]
+    texts = [(a, 535, b) for a, b in zip(x, header, strict=True)]
+    for y, number, law in ((515, "SE-00000001", "Law 165 A"), (475, "SE-00000002", "Law 167 B")):
+        cells = [number, "Example OOSH", "1 Example St", "1/07/2025", law, "Compliance notice"]
+        texts += [(a, y, b) for a, b in zip(x, cells, strict=True)]
+    texts += [(384, 484, "Law 175 hangs over"), (384, 444, "Law 172 hangs off the table")]
+    path = tmp_path / "q1.pdf"
+    path.write_bytes(_table_pdf([550, 530, 490, 450], texts))
+    records, _ = read_pdf_records(path)
+    assert [(r.fields["id"], r.fields["reason"]) for r in records] == [
+        ("SE-00000001", "Law 165 A Law 175 hangs over"),
+        ("SE-00000002", "Law 167 B Law 172 hangs off the table"),
+    ]
+
+
+def test_the_page_of_the_register_is_kept():
+    raw = make_raw(id="SE-40000001", date="17/12/2025", nature="Compliance notice")
+    raw.page = 30
+    assert make_row(raw)["source_page"] == 30
+
 
 SUSPENSION = (
     "Service approval suspended under section 72 of the National Law. "
