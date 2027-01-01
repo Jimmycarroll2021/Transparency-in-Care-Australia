@@ -13,6 +13,7 @@ from scrapers.parse_nsw_enforcement import (
     discover_pdf_urls,
     extract_legal_references,
     is_id_cell,
+    join_continued,
     map_action_type,
     mark_duplicates,
     parse_all,
@@ -358,6 +359,49 @@ def test_duplicate_rows_are_kept_and_second_is_noted():
     assert not first["notes"]
     assert second["notes"] == DUPLICATE_NOTE
     assert not other["notes"]
+
+
+def test_a_notice_printed_over_several_rows_is_one_record():
+    # Q2 2025-26 prints one long notice as several rows, each with the approval number and date
+    # again, marked "[Continued below]" at the end and "[Continued]" at the start.
+    same = dict(id="SE-00007149", date="17/11/2025", nature="Issue of compliance notice")
+    records = [
+        make_raw(**same, reason="Due to non-compliance: Regulation 97(3) A [Continued below]"),
+        make_raw(**same, reason="[Continued] Regulation 102 B [Continued below]"),
+        make_raw(**same, reason="[Continued] Law 167 C"),
+        make_raw(**same, reason="Due to non-compliance: Law 165 D"),
+    ]
+    joined = join_continued(records)
+    assert [r.fields["reason"] for r in joined] == [
+        "Due to non-compliance: Regulation 97(3) A Regulation 102 B Law 167 C",
+        "Due to non-compliance: Law 165 D",
+    ]
+    assert "printed over several rows" in make_row(joined[0])["notes"]
+
+
+def test_every_way_the_register_marks_a_split_notice_is_read():
+    # Q3 and Q4 2025-26 number the rows instead, once misspelt (SE-40004775, SE-00007149).
+    for below, resumed in (
+        ("Continued 1 of 2 below", "Continued 2 of 2"),
+        ("Continued 1 of 2", "Cointinued 2 of 2 below"),
+        ("Continued 1 of 2", "Continued 2 of 2"),
+    ):
+        rows = [make_raw(reason=f"Law 165 A {below}"), make_raw(reason=f"{resumed} Law 167 B")]
+        assert [r.fields["reason"] for r in join_continued(rows)] == ["Law 165 A Law 167 B"]
+
+
+def test_only_a_marked_pair_of_the_same_entry_is_joined():
+    first = dict(id="SE-00007149", date="17/11/2025", nature="N", reason="A [Continued below]")
+    second = {**first, "reason": "[Continued] B"}
+    assert len(join_continued([make_raw(**first), make_raw(**second)])) == 1
+    for a, b in (
+        ({}, {"id": "SE-00007150"}),
+        ({}, {"date": "18/11/2025"}),
+        ({}, {"nature": "M"}),
+        ({}, {"reason": "Due to non-compliance: B"}),
+        ({"reason": "Due to non-compliance: A"}, {}),
+    ):
+        assert len(join_continued([make_raw(**{**first, **a}), make_raw(**{**second, **b})])) == 2
 
 
 def test_same_row_in_different_snapshots_is_not_a_duplicate():

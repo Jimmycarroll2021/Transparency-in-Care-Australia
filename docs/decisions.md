@@ -2,6 +2,24 @@
 
 Newest first. One entry per decision: what, why, and what it rests on.
 
+## 2027-01-01: Why the regulator acted, exact coverage and search (owner approved)
+
+The owner's product audit of 2027-01-01 asked for the reason for each action to be shown, and the
+owner approved a plan of four releases the same day.
+- **Order.** (1) New South Wales notices printed over several rows are counted once. (2) Each action
+  shows the laws cited, what happened where the register says, and the outcome where it prints one.
+  (3) Wording says how far each register's records run; number matches and name matches are counted
+  apart. (4) Search, services with no map point, and a link for each service.
+- **Publishing.** Releases 1, 3 and 4 are published when their gates pass. Release 2 puts new wording
+  beside named services, so the owner sees it first and says go.
+- **Names.** A withheld service name that plainly names an organisation may be shown, but only after
+  the owner has seen the list. Until then the name rule is unchanged.
+- **Not shown.** Quality area ratings, earlier ratings and last visit dates: ACECQA's permission
+  names the overall rating and its date. A request to extend it is drafted for the owner to send.
+- **Wording under rights.** South Australia reserves all rights, so its entries show the laws cited
+  and the outcome in this site's words. For Queensland, Tasmania and the Commonwealth the licence is
+  confirmed first.
+
 ## 2026-12-23: Commonwealth register imported from the owner's save (owner instruction)
 
 Owner instruction of 2026-12-23: "import Commonwealth". Both register pages were saved from the

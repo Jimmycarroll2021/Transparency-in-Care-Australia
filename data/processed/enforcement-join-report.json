@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T03:18:57.318372+00:00",
+  "generated_at": "2027-01-01T07:00:01.158763+00:00",
   "window": {
     "months": 24,
     "start": "2024-12-24",
@@ -237,10 +237,10 @@
     "others": "NT not yet collected"
   },
   "overall": {
-    "rows_in": 3663,
-    "joined": 3329,
-    "joined_live_spine": 2716,
-    "joined_by_unlisted_key": 613,
+    "rows_in": 3650,
+    "joined": 3316,
+    "joined_live_spine": 2705,
+    "joined_by_unlisted_key": 611,
     "unlisted_service_keys": 130,
     "unlisted_provider_keys": 417,
     "unmatched": 334,
@@ -251,8 +251,8 @@
       "abn_business_names_not_restorable": 0,
       "other": 7
     },
-    "match_rate": 0.9088,
-    "match_rate_live_spine_only": 0.7415,
+    "match_rate": 0.9085,
+    "match_rate_live_spine_only": 0.7411,
     "match_rate_note": "match_rate counts a row as joined when it joins to the live ACECQA spine or to an unlisted stub by printed key; match_rate_live_spine_only counts the live spine alone. The aim is that every row is joined by key, joined by unique name, or explicitly explained in unmatched_residual, not a 100 per cent match rate."
   },
   "unlisted_spine": {
@@ -261,7 +261,7 @@
     "acecqa_export_date": "2026-12-23",
     "service_keys": 130,
     "provider_keys": 417,
-    "rows_joined": 613,
+    "rows_joined": 611,
     "services_with_action_last_24_months": 100,
     "providers_with_action_last_24_months": 385,
     "stubs_with_name_variants": 5,
@@ -388,9 +388,9 @@
       "match_rate_live_spine_only": 0.2542
     },
     "NSW": {
-      "rows_in": 1736,
-      "joined_exact_key": 1251,
-      "joined_exact_key_service": 1251,
+      "rows_in": 1723,
+      "joined_exact_key": 1240,
+      "joined_exact_key_service": 1240,
       "joined_exact_key_provider": 0,
       "joined_by_name": 0,
       "joined_by_name_and_suburb": 0,
@@ -400,8 +400,8 @@
       "joined_by_provider_and_service_name": 0,
       "joined_by_abn_entity": 0,
       "joined_by_abn_entity_pinned": 0,
-      "joined_by_unlisted_key": 483,
-      "joined_by_unlisted_key_service": 134,
+      "joined_by_unlisted_key": 481,
+      "joined_by_unlisted_key_service": 132,
       "joined_by_unlisted_key_provider": 349,
       "unmatched": 2,
       "unmatched_residual": {
@@ -428,7 +428,7 @@
         }
       ],
       "match_rate": 0.9988,
-      "match_rate_live_spine_only": 0.7206
+      "match_rate_live_spine_only": 0.7197
     },
     "QLD": {
       "rows_in": 74,
@@ -1447,7 +1447,7 @@
     "data/processed/enforcement-by-service.csv",
     "data/processed/enforcement-by-provider.csv"
   ],
-  "joined_before_unlisted_stage": 2716,
+  "joined_before_unlisted_stage": 2705,
   "unrestored_withheld_service_names": 0,
   "abn_entity_rows_not_matched_business_names_not_restorable": 0
 }

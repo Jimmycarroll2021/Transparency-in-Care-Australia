@@ -1,6 +1,6 @@
 # Transparency in Care Australia: a one-page brief for journalists
 
-Draft for the owner to send. Figures are from the site data built on 29 December 2026 and match the
+Draft for the owner to send. Figures are from the site data built on 1 January 2027 and match the
 site's own method page on that day. The live figures are at transparencyincare.org/method.
 
 ## What it is
@@ -17,11 +17,11 @@ own and stays under their terms (see the last limit below).
   suburb that could not be placed on the map and are not shown. The map also shows 38 services that
   an enforcement register names but the current National Registers do not.
 - 16,777 of those 17,879 mapped services have a published quality rating.
-- 2,472 published enforcement actions, of any date, on 1,530 of the 17,879 mapped services.
+- 2,461 published enforcement actions, of any date, on 1,530 of the 17,879 mapped services.
 - By register, in alphabetical order: Australian Capital Territory 32, Commonwealth 32, New South
-  Wales 1,267, Queensland 13, South Australia 281, Tasmania 4, Victoria 119, Western Australia 724. These numbers reflect what each
+  Wales 1,256, Queensland 13, South Australia 281, Tasmania 4, Victoria 119, Western Australia 724. These numbers reflect what each
   register publishes and for how long. They are not comparable.
-- The project's table holds 3,650 published actions in all. The 1,178 not listed on a service are accounted
+- The project's table holds 3,637 published actions in all. The 1,176 not listed on a service are accounted
   for on the method page. One is held back while a possible double entry is checked. Most name a provider no longer on the register, or could not be tied to
   one service or provider.
 - Each action shows a common type name (for example "compliance notice"), its date where the
@@ -36,7 +36,7 @@ own and stays under their terms (see the last limit below).
 - Enforcement actions: the registers published by the regulators of New South Wales, Victoria,
   Queensland, South Australia, Western Australia, Tasmania and the Australian Capital Territory, and
   the Australian Government Department of Education's Child Care Subsidy enforcement register.
-- 2,405 of the 2,472 actions are matched to a service by its official approval number. The other 67
+- 2,394 of the 2,461 actions are matched to a service by its official approval number. The other 67
   are matched by name only (all 32 Commonwealth actions, 21 South Australian, 13 Queensland and 1
   Western Australian), and the site labels each of those as not confirmed.
 
@@ -46,7 +46,7 @@ own and stays under their terms (see the last limit below).
   in the registers this site collects.
 - **States cannot be compared.** Regulators publish different things for different periods. A
   register with more actions listed may simply publish more, or for longer.
-- **An action may belong to an earlier provider.** 217 of the 2,472 actions are dated before the
+- **An action may belong to an earlier provider.** 217 of the 2,461 actions are dated before the
   service's approval was last transferred. The site marks each one. Check who held the service at
   the time before naming a provider.
 - **The Northern Territory is not collected yet.**
@@ -77,7 +77,7 @@ own and stays under their terms (see the last limit below).
 hello@transparencyincare.org, with an answer aimed for within 48 hours. Corrections made are listed
 at transparencyincare.org/corrections. The first entries, on 15 December 2026, include five actions that
 had been shown on the wrong services. They came out of a check of every listed action against the
-saved registers.
+saved registers. The entry of 1 January 2027 corrects nine New South Wales notices that had been counted as 22.
 
 ## How to check anything
 
