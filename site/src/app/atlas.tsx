@@ -832,7 +832,7 @@ export function Atlas() {
                   : `${results.length} ${results.length === 1 ? "match" : "matches"} shown.`}
           </p>
           {searched && data && (
-            <div className="absolute z-20 mt-1 max-h-[50dvh] w-full overflow-y-auto rounded-md border border-edge bg-night/95 backdrop-blur">
+            <div className="absolute z-20 mt-1 max-h-[56dvh] w-full overflow-y-auto rounded-md border border-edge bg-night">
               {results.length > 0 ? (
                 <ul aria-label="Search results">
                   {results.slice(0, shown).map((s) => (
