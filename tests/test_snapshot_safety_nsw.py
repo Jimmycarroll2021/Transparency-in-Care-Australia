@@ -1202,6 +1202,19 @@ def test_an_import_folder_not_named_for_the_day_it_was_saved_archives_nothing(en
     assert data_files(env.src) == sorted(OLD_NAMES)
 
 
+def test_an_import_folder_named_for_tomorrow_is_read(env, tmp_path):
+    # Australia is ahead of UTC, so a folder saved this morning can carry tomorrow's date here.
+    folder = saved_folder(
+        tmp_path,
+        {
+            "Q1_Cancellations_Providers_2025_2026.pdf": genuine(THIRTEEN_ROWS),
+            "Q1_Cancellations_Services_2025_2026.pdf": genuine(NINE_ROWS),
+        },
+    )
+    assert nsw.main(["--import-dir", str(folder.rename(tmp_path / "2026-12-11"))]) == 0
+    assert (env.root / "data" / nsw.LAST_READ).read_text() == "2026-12-11\n"
+
+
 def test_an_import_folder_missing_a_linked_file_archives_nothing(env, tmp_path, caplog):
     hold_old_address(env)
     out, prov = seed_outputs(env)

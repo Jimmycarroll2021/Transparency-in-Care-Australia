@@ -80,12 +80,13 @@ function visible(s: Service, f: Filter) {
 
 const byName = new Intl.Collator("en-AU");
 
-/** Text as search compares it: no case, accents or punctuation, and "Mary's" is "marys". */
+/** Text as search compares it: no case, accents or marks, "Mary's" is "marys" and "&" is "and". */
 const plain = (text: string) =>
   text
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f'\u2018\u2019\u02bc\u2032\u00b4`]/g, "")
+    .replaceAll("&", " and ")
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 
@@ -93,17 +94,34 @@ const searchable = (s: Service) => ({
   s,
   name: plain(s.n ?? ""),
   sub: plain(s.sub),
-  all: plain([s.n, s.sub, s.st, s.pc, s.se, s.pr, s.pn].join(" ")),
+  all: ` ${plain([s.n, s.sub, s.st, s.pc, s.se, s.pr, s.pn].join(" "))} `,
 });
 
-/** Each word typed, found anywhere. One that a mark breaks up ("C&K", "24/7") is found only whole. */
-const wordsOf = (typed: string) =>
-  typed
-    .replace(/\s*&\s*/g, "&")
-    .split(/\s+/)
-    .map(plain)
-    .filter(Boolean)
-    .map((word) => (word.includes(" ") ? ` ${word}` : word));
+/**
+ * What to look for, each found in any order. A word that a mark breaks up ("24/7") stays whole, and
+ * so does one joined by "and" to a word of one or two letters ("C&K", "Kids & Co"). Between longer
+ * words "and" is left out.
+ */
+function wordsOf(typed: string) {
+  const parts = typed.replaceAll("&", " and ").split(/\s+/).map(plain).filter(Boolean);
+  const words: string[] = [];
+  let joined = false;
+  parts.forEach((part, i) => {
+    const [before, after] = [parts[i - 1], parts[i + 1]];
+    if (part === "and" && before && after) joined = Math.min(before.length, after.length) <= 2;
+    else {
+      words.push(joined ? `${words.pop()} and ${part}` : part);
+      joined = false;
+    }
+  });
+  return words;
+}
+
+/** A word is found anywhere. A phrase or a single letter starts a word, and ends one if its last part is short. */
+function holds(all: string, word: string) {
+  if (word.length > 1 && !word.includes(" ")) return all.includes(word);
+  return all.includes(/(^| )..?$/.test(word) ? ` ${word} ` : ` ${word}`);
+}
 
 /** How well a service matches what was typed: 0 is best, -1 is no match. */
 function matchRank({ s, name, sub, all }: ReturnType<typeof searchable>, q: string, words: string[]) {
@@ -112,7 +130,7 @@ function matchRank({ s, name, sub, all }: ReturnType<typeof searchable>, q: stri
     const number = q.replaceAll(" ", "");
     return [s.se, s.pr].some((n) => n?.toLowerCase().replace("-", "").startsWith(number)) ? 0 : -1;
   }
-  if (!words.every((word) => ` ${all}`.includes(word))) return -1;
+  if (!words.every((word) => holds(all, word))) return -1;
   if (s.pc === q) return 0;
   if (name.startsWith(q)) return 1;
   if (sub.startsWith(q)) return 2;
@@ -1325,7 +1343,7 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
         <p className="mt-2 flex items-center gap-2 text-[15px]">
           <span className="inline-block h-3 w-3 rounded-full" style={{ background: RATING_COLOUR[s.r] }} />
           {RATING_LABEL[s.r]}
-          {s.ri && <span className="text-[12px] text-mist">issued {s.ri}</span>}
+          {s.ri && <span className="text-[12px] text-mist">overall, issued {s.ri}</span>}
         </p>
         {s.q && (
           <ol aria-label="Ratings of the seven quality areas" className="mt-2 space-y-1 border-l border-edge pl-3 text-[12px] leading-snug">
@@ -1339,13 +1357,13 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
             ))}
           </ol>
         )}
-        {s.ri && Number(s.ri.slice(-4)) < 2018 && (
+        {s.ri && (Number(s.ri.slice(-4)) < 2018 || s.ri === "Jan 2018") && (
           <p className="mt-2 text-[11px] leading-snug text-mist">
             Issued before the standard changed on 1 February 2018. Area 7 was then called Leadership and service management.
           </p>
         )}
         <p className="mt-2 text-[11px] leading-snug text-mist">
-          {s.r === 5 ? "Awarded by ACECQA. " : s.r > 0 ? `Rated by the ${s.st || "state or territory"} regulatory authority. ` : ""}Source: Australian Children&apos;s Education and Care Quality Authority (ACECQA), National Registers,
+          {s.r > 0 && `${s.r === 5 ? "The Excellent rating is awarded by ACECQA, the area ratings" : "Rated"} by the ${s.st || "state or territory"} regulatory authority. `}Source: Australian Children&apos;s Education and Care Quality Authority (ACECQA), National Registers,
           captured {fmtDate(data.meta.captured.ratings)}.
         </p>
       </section>

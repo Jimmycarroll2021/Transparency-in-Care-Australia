@@ -816,21 +816,32 @@ def test_a_name_with_marks_in_it_finds_only_that_name(site, browser, data):
         return set(_numbers(results)) if results.count() else set()
 
     try:
-        for typed, printed in (("C&K", r"\bC\W*K"), ("P&C", r"\bP\W*C"), ("24/7", r"\b24\W*7")):
+        for typed, printed in (
+            ("C&K", r"\bC\s*(&|and)\s*K\b"),
+            ("P&C", r"\bP\s*(&|and)\s*C\b"),
+            ("24/7", r"\b24\W*7\b"),
+            ("Kids & Co", r"\bKids\s*(&|and)\s*Co\b"),
+        ):
             want = {
                 se
                 for se, r in everyone.items()
                 if re.search(printed, f"{r['n'] or ''} | {r['pn'] or ''} | {r['sub']}", re.I)
             }
             got = found(typed)
-            assert got and got <= want, (typed, len(got), len(got - want))
-            assert found(typed.replace("&", " & ")) == got, typed
+            assert got == want, (typed, len(got), len(got - want), len(want - got))
+            for same in (typed.replace("&", " & "), re.sub(r"\s*&\s*", " and ", typed)):
+                assert found(same) == got, same
+        # Either way of writing "and" finds a name that prints the other.
+        for mark, other in ((" and ", " & "), (" & ", " and ")):
+            for row in [r for r in data["rows"] if r["n"] and mark in r["n"]][::150]:
+                assert row["se"] in found(row["n"].replace(mark, other)), row["n"]
         flagged = [se for se in found("C&K") if everyone[se]["a"] > 0]
         page.goto(site)
         page.get_by_label("Only services with actions").check()
-        page.get_by_placeholder(SEARCH).fill("C&K")
-        listed = page.get_by_role("list", name="Search results")
-        assert (set(_numbers(listed)) if listed.count() else set()) <= set(flagged)
+        for typed in ("C&K", "C and K"):
+            page.get_by_placeholder(SEARCH).fill(typed)
+            listed = page.get_by_role("list", name="Search results")
+            assert (set(_numbers(listed)) if listed.count() else set()) <= set(flagged), typed
         for typed in ("\u6771\u4eac", "a+"):
             _search(page, site, typed)
             assert page.get_by_text("No service found.").first.is_visible(), typed
@@ -874,10 +885,15 @@ def test_a_rated_service_shows_its_seven_quality_areas(site, browser, data, view
     names = data["meta"]["ratings"]
     mixed = _pick(data, lambda r, acts: len(set(r["q"])) > 1)
     early = _pick(data, lambda r, acts: int(r["ri"][-4:]) < 2018)
+    last = next(
+        r for r in data["rows"] if r["ri"] == "Jan 2018"
+    )  # the last month before it changed
+    after = next(r for r in data["rows"] if r["ri"] == "Feb 2018")
+    excellent = _pick(data, lambda r, acts: r["r"] == 5)
     unrated = next(r for r in data["rows"] if r["n"] and r["live"] and r["r"] == 0)
     page = browser.new_page(viewport=VIEWPORTS[view])
     try:
-        for row in (mixed, early):
+        for row in (mixed, early, last, after, excellent):
             detail = _open_service(page, site, row)
             areas = detail.get_by_role("list", name="Ratings of the seven quality areas")
             lines = [" ".join(t.split()) for t in areas.get_by_role("listitem").all_inner_texts()]
@@ -887,7 +903,17 @@ def test_a_rated_service_shows_its_seven_quality_areas(site, browser, data, view
             assert "Governance and leadership" in lines[6]
             assert areas.evaluate("e => e.scrollWidth <= e.clientWidth")
             old = detail.get_by_text("before the standard changed on 1 February 2018").count()
-            assert old == (row is early)
+            assert old == (row in (early, last)), row["ri"]
+            said = " ".join(detail.inner_text().split())
+            assert f"{names[str(row['r'])]} overall, issued {row['ri']}" in said
+            regulator = f"by the {row['st']} regulatory authority."
+            if row is excellent:
+                assert (
+                    f"The Excellent rating is awarded by ACECQA, the area ratings {regulator}"
+                    in said
+                )
+            else:
+                assert f"Rated {regulator}" in said and "awarded by ACECQA" not in said
         detail = _open_service(page, site, unrated)
         assert "Not yet rated" in detail.inner_text()
         assert detail.get_by_role("list", name="Ratings of the seven quality areas").count() == 0

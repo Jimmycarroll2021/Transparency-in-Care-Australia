@@ -55,8 +55,8 @@ export default function Method() {
         </p>
         <p>
           A rated service shows its overall rating and the rating of each of the seven quality areas, as the National Registers print them. The national standard
-          changed on <Out href="https://www.acecqa.gov.au/latest-news/2018-nqs-commences">1 February 2018</Out>, and a rating issued before then says so. Earlier
-          ratings are not shown.
+          changed on <Out href="https://www.acecqa.gov.au/latest-news/2018-nqs-commences">1 February 2018</Out>, and a rating issued before then says so. One issued
+          soon after may come from a visit made before the change. Earlier ratings are not shown.
         </p>
         <p>
           {n(meta.services_placed_in_register)} of the {n(meta.services_in_register)} services on the register are on the map, each at the centre of its suburb.
