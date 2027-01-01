@@ -1,12 +1,12 @@
 /** Types and loaders for the files that scrapers/build_site_data.py writes to public/data/. */
 
 export type Service = {
-  i: number;
+  i: number; // place in the list of mapped services; -1: on the register but not on the map, so no sal, x or y
   se: string;
   n: string | null; // null: withheld because it may name an individual
   pr: string | null;
   t: string | null;
-  sub: string;
+  sub: string; // sub and st are empty where the National Registers give no address
   sal: string;
   st: string;
   pc: string | null;
@@ -73,7 +73,8 @@ export type Meta = {
   actions_read: number; // the sum of actions_accounting
   actions_accounting: {
     on_mapped_services: number;
-    on_services_not_drawn: number;
+    on_services_off_map: number;
+    on_services_not_shown: number;
     provider_only_mapped: number;
     provider_only_not_mapped: number;
     not_tied: number;
@@ -85,7 +86,8 @@ export type Meta = {
 };
 
 export type Atlas = {
-  services: Service[];
+  services: Service[]; // on the map
+  offMap: Service[]; // on the register but not on the map
   states: State[];
   providers: Record<string, Provider>;
   groups: Record<string, Group>;
@@ -103,19 +105,19 @@ async function json<T>(name: string): Promise<T> {
 
 export async function loadAtlas(): Promise<Atlas> {
   const [raw, states, providers, groups, actions, meta] = await Promise.all([
-    json<{ fields: string[]; rows: unknown[][] }>("services.json"),
+    json<{ fields: string[]; rows: unknown[][]; off_map: unknown[][] }>("services.json"),
     json<State[]>("states.json"),
     json<Record<string, Provider>>("providers.json"),
     json<Record<string, Group>>("groups.json"),
     json<Record<string, Action[]>>("actions.json"),
     json<Meta>("meta.json"),
   ]);
-  const services = raw.rows.map((row, i) => {
+  const service = (row: unknown[], i: number) => {
     const s: Record<string, unknown> = { i };
     raw.fields.forEach((f, k) => (s[f] = row[k]));
     return s as Service;
-  });
-  return { services, states, providers, groups, actions, meta };
+  };
+  return { services: raw.rows.map(service), offMap: raw.off_map.map((row) => service(row, -1)), states, providers, groups, actions, meta };
 }
 
 export const loadSuburbs = (state: string) => json<Suburb[]>(`suburbs-${state}.json`);
@@ -188,7 +190,9 @@ export const suspensionPeriod = (p: SuspensionPeriod | null) => {
 
 /** How far the records of a state's own register run, so that "none found" is never read as "none". */
 export const recordsReach = (meta: Meta, st: string) =>
-  meta.records[st]
+  !st
+    ? "The National Registers give no state for this service, so this site cannot say which register to check."
+    : meta.records[st]
     ? `${st} records run to ${fmtDate(meta.records[st][1])} and were last read on ${fmtDate(meta.captured.read[st] ?? null)}; newer actions may not appear.`
     : `${st} enforcement actions are not collected yet, so none can appear here.`;
 

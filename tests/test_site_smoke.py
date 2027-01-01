@@ -76,8 +76,16 @@ def data():
     if not (DATA / "services.json").exists():
         _missing("site/out is not built (run `npm run build` in site/)")
     services = _load("services.json")
-    rows = [dict(zip(services["fields"], r, strict=True)) for r in services["rows"]]
-    return {"rows": rows, "actions": _load("actions.json"), "meta": _load("meta.json")}
+    rows, off_map = (
+        [dict(zip(services["fields"], r, strict=True)) for r in services[k]]
+        for k in ("rows", "off_map")
+    )
+    return {
+        "rows": rows,
+        "off_map": off_map,
+        "actions": _load("actions.json"),
+        "meta": _load("meta.json"),
+    }
 
 
 def _stale(meta: dict) -> set[str]:
@@ -100,7 +108,7 @@ def _pick(data: dict, want) -> dict:
 
 def _open_service(page, base: str, row: dict):
     page.goto(base)
-    box = page.get_by_placeholder("Search a service, suburb or provider")
+    box = page.get_by_placeholder("Service, suburb, postcode or provider")
     box.wait_for(timeout=30_000)
     box.fill(row["se"])
     page.get_by_role("list", name="Search results").get_by_role("button").first.click()
@@ -239,7 +247,7 @@ def test_number_matches_and_name_matches_are_counted_apart(site, browser, data, 
     page = browser.new_page(viewport=VIEWPORTS[view])
     try:
         page.goto(site)
-        page.get_by_placeholder("Search a service, suburb or provider").wait_for(timeout=30_000)
+        page.get_by_placeholder("Service, suburb, postcode or provider").wait_for(timeout=30_000)
         if view == "phone":
             page.get_by_role("button", name=re.compile("Key and numbers")).click()
         panel = page.locator(
@@ -274,7 +282,7 @@ def test_about_shows_capture_dates_gaps_and_the_corrections_address(site, browse
     page = browser.new_page(viewport=VIEWPORTS["desktop"])
     try:
         page.goto(site)
-        page.get_by_placeholder("Search a service, suburb or provider").wait_for(timeout=30_000)
+        page.get_by_placeholder("Service, suburb, postcode or provider").wait_for(timeout=30_000)
         page.get_by_role("button", name=re.compile("About this site")).first.click()
         text = page.get_by_role("dialog").inner_text()
         assert "not evidence that a service is safe" in text
@@ -309,7 +317,7 @@ def test_about_and_method_say_when_the_national_registers_were_last_checked(
             lambda route: route.fulfill(content_type="application/json", body=json.dumps(meta)),
         )
         page.goto(site)
-        page.get_by_placeholder("Search a service, suburb or provider").wait_for(timeout=30_000)
+        page.get_by_placeholder("Service, suburb, postcode or provider").wait_for(timeout=30_000)
         page.get_by_role("button", name=re.compile("About this site")).first.click()
         text = " ".join(page.get_by_role("dialog").inner_text().split())
         saved = _shown_date(page, captured["ratings"])
@@ -345,7 +353,7 @@ def test_about_states_how_many_actions_are_withheld(site, browser, data):
             lambda route: route.fulfill(content_type="application/json", body=json.dumps(meta)),
         )
         page.goto(site)
-        page.get_by_placeholder("Search a service, suburb or provider").wait_for(timeout=30_000)
+        page.get_by_placeholder("Service, suburb, postcode or provider").wait_for(timeout=30_000)
         page.get_by_role("button", name=re.compile("About this site")).first.click()
         text = page.get_by_role("dialog").inner_text()
         assert "withheld from this site while a record is checked: 3." in text
@@ -576,7 +584,7 @@ def test_the_state_table_says_which_state_registers_are_not_collected(site, brow
     page = browser.new_page(viewport=VIEWPORTS[view])
     try:
         page.goto(site)
-        page.get_by_placeholder("Search a service, suburb or provider").wait_for(timeout=30_000)
+        page.get_by_placeholder("Service, suburb, postcode or provider").wait_for(timeout=30_000)
         if view == "phone":
             page.get_by_role("button", name=re.compile("Key and numbers")).click()
         text = " ".join(page.locator("section", has=page.locator("table")).inner_text().split())
@@ -593,7 +601,7 @@ def test_the_state_table_says_which_state_registers_are_not_collected(site, brow
 
 AXE = ROOT / "site" / "node_modules" / "axe-core" / "axe.min.js"
 WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]
-SEARCH = "Search a service, suburb or provider"
+SEARCH = "Service, suburb, postcode or provider"
 
 # Text with too little contrast against what is painted behind it, taking the map as the page
 # colour. axe cannot judge text on the see-through panels, so it is measured here: 4.5 to 1, or
@@ -653,6 +661,188 @@ SMALL_TARGETS = r"""
   .filter(([, r]) => r.width < 24 || r.height < 24)
   .map(([e, r]) => `target ${Math.round(r.width)}x${Math.round(r.height)}: ${(e.innerText || e.getAttribute('aria-label') || '').trim().slice(0, 40)}`)
 """
+
+
+def _search(page, base: str, text: str):
+    page.goto(base)
+    box = page.get_by_placeholder(SEARCH)
+    box.wait_for(timeout=30_000)
+    box.fill(text)
+    return page.get_by_role("list", name="Search results")
+
+
+def _numbers(results) -> list[str]:
+    return re.findall(r"SE-\d{8}", results.inner_text())
+
+
+def _everyone(data: dict) -> dict[str, dict]:
+    return {r["se"]: r for r in data["rows"] + data["off_map"]}
+
+
+@pytest.mark.parametrize("view", sorted(VIEWPORTS))
+def test_four_digits_find_the_postcode_first_and_show_more_reaches_every_match(
+    site, browser, data, view
+):
+    # "2340" gave approval numbers that hold those digits, and nothing in Tamworth (2027-01-01).
+    here = {se for se, r in _everyone(data).items() if r["pc"] == "2340"}
+    assert len(here) > 8
+    page = browser.new_page(viewport=VIEWPORTS[view])
+    try:
+        results = _search(page, site, "2340")
+        first = _numbers(results)
+        assert len(first) == 8 and set(first) <= here
+        more = page.get_by_role("button", name=re.compile("^Show more"))
+        while more.count():
+            more.click()
+        listed = _numbers(results)
+        assert set(listed[: len(here)]) == here
+        assert len(listed) == len(set(listed))
+        everyone = _everyone(data)
+        for se in set(listed) - here:
+            assert "2340" in " ".join(str(v) for v in everyone[se].values()), se
+        assert results.evaluate("e => e.scrollWidth <= e.clientWidth")
+        bottom = results.evaluate("e => e.parentElement.getBoundingClientRect().bottom")
+        assert bottom <= VIEWPORTS[view]["height"], "the end of the list is off the screen"
+    finally:
+        page.close()
+
+
+def test_an_approval_number_is_found_however_it_is_typed(site, browser, data):
+    row = _pick(data, lambda r, acts: True)
+    digits = row["se"][3:]
+    page = browser.new_page(viewport=VIEWPORTS["desktop"])
+    try:
+        for typed in (row["se"], f"SE{digits}", f"se {digits}", f" se-{digits} "):
+            assert _numbers(_search(page, site, typed)) == [row["se"]], typed
+        mine = {se for se, r in _everyone(data).items() if r["pr"] == row["pr"]}
+        found = _numbers(_search(page, site, row["pr"].replace("-", "")))
+        assert found and set(found) <= mine
+    finally:
+        page.close()
+
+
+def test_the_best_matches_come_first_and_words_need_not_be_side_by_side(site, browser, data):
+    page = browser.new_page(viewport=VIEWPORTS["desktop"])
+    everyone = _everyone(data)
+    try:
+        starts = [r for r in everyone.values() if (r["n"] or "").lower().startswith("sunshine")]
+        assert len(starts) >= 8
+        for se in _numbers(_search(page, site, "sunshine")):
+            assert everyone[se]["n"].lower().startswith("sunshine"), se
+        row = _pick(
+            data,
+            lambda r, acts: (
+                r["n"].startswith("Goodstart") and r["sub"].lower() not in r["n"].lower()
+            ),
+        )
+        found = _numbers(_search(page, site, f"{row['sub']} goodstart"))
+        assert found
+        for se in found:
+            assert "goodstart" in f"{everyone[se]['n']} {everyone[se]['pn']}".lower(), se
+    finally:
+        page.close()
+
+
+def test_results_follow_the_filters_and_say_what_they_hide(site, browser, data):
+    everyone = _everyone(data)
+    read = ("n", "sub", "st", "pc", "se", "pr", "pn")
+    here = [r for r in everyone.values() if "2340" in " ".join(r[k] or "" for k in read)]
+    flagged = {r["se"] for r in here if r["a"] > 0}
+    clear = _pick(data, lambda r, acts: not acts)
+    page = browser.new_page(viewport=VIEWPORTS["desktop"])
+    try:
+        page.goto(site)
+        page.get_by_label("Only services with actions").check()
+        page.get_by_placeholder(SEARCH).fill("2340")
+        results = page.get_by_role("list", name="Search results")
+        assert set(_numbers(results)) <= flagged
+        note = page.get_by_text("hidden by the filters")
+        assert f"{len(here) - len(flagged):,} more" in note.inner_text()
+        # Nothing left to list: the reader is told why, not left with an empty space.
+        page.get_by_placeholder(SEARCH).fill(clear["se"])
+        assert "1 match is hidden by the filters" in note.inner_text()
+        page.get_by_role("button", name="Clear the filters").click()
+        assert _numbers(results) == [clear["se"]]
+        assert not page.get_by_label("Only services with actions").is_checked()
+        page.get_by_placeholder(SEARCH).fill("zzzz no such service")
+        assert page.get_by_text("No service found.").first.is_visible()
+    finally:
+        page.close()
+
+
+@pytest.mark.parametrize("view", sorted(VIEWPORTS))
+def test_a_service_with_no_map_point_opens_and_says_so(site, browser, data, view):
+    kinds = {
+        "with an action": lambda r: r["at"] > 0,
+        "with none": lambda r: r["at"] == 0 and r["sub"],
+        "with no suburb": lambda r: not r["sub"],
+    }
+    page = browser.new_page(viewport=VIEWPORTS[view])
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    try:
+        for kind, want in kinds.items():
+            row = next(r for r in data["off_map"] if r["n"] and want(r))
+            results = _search(page, site, row["se"])
+            assert "not on the map" in results.inner_text(), kind
+            results.get_by_role("button").first.click()
+            detail = page.get_by_label("Service detail")
+            detail.wait_for()
+            page.wait_for_timeout(1200)  # the map moves and draws with this service open
+            text = " ".join(detail.inner_text().split())
+            assert row["se"] in text and "Not on the map" in text, kind
+            assert "not evidence of safety" in text
+            assert "null" not in text and "undefined" not in text and " , " not in text, text
+            shown = detail.get_by_role("listitem").filter(has_text="captured").count()
+            assert shown == row["at"], kind
+            if not row["sub"]:
+                assert "give no address for it" in text
+                assert "are not collected yet" not in text
+        assert not errors, errors
+    finally:
+        page.close()
+
+
+@pytest.mark.parametrize("view", sorted(VIEWPORTS))
+def test_each_service_has_a_link_and_back_works(site, browser, data, view):
+    one, two = _pick(data, lambda r, acts: acts), _pick(data, lambda r, acts: not acts)
+    far = data["off_map"][0]
+    context = browser.new_context(
+        viewport=VIEWPORTS[view], permissions=["clipboard-read", "clipboard-write"]
+    )
+    page = context.new_page()
+    detail = page.get_by_label("Service detail")
+    try:
+        # Opened in search: the address names it, and Back returns step by step.
+        _open_service(page, site, one)
+        assert page.url == f"{site}?service={one['se']}"
+        page.get_by_role("button", name="Copy link").click()
+        page.get_by_role("button", name="Link copied").wait_for()
+        assert page.evaluate("navigator.clipboard.readText()") == page.url
+        page.get_by_placeholder(SEARCH).fill(two["se"], force=True)
+        results = page.get_by_role("list", name="Search results")
+        results.get_by_role("button").first.evaluate("e => e.click()")
+        detail.get_by_text(two["se"]).first.wait_for()
+        page.go_back()
+        detail.get_by_text(one["se"]).first.wait_for()
+        page.go_back()
+        detail.wait_for(state="detached")
+        assert page.url == site
+        page.go_forward()
+        detail.get_by_text(one["se"]).first.wait_for()
+        page.get_by_role("button", name="Close detail").click()
+        assert page.url == site
+
+        # Opened from a link, in any case, whether or not it is on the map.
+        for row in (two, far):
+            page.goto(f"{site}?service={row['se'].lower()}")
+            detail.get_by_text(row["se"]).first.wait_for(timeout=30_000)
+        # A number this site does not hold is not met with silence.
+        page.goto(f"{site}?service=SE-99999999")
+        page.get_by_text("No service found.").first.wait_for(timeout=30_000)
+        assert detail.count() == 0
+    finally:
+        context.close()
 
 
 def _luminance(colour: str) -> float:

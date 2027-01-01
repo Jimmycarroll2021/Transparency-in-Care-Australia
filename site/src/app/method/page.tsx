@@ -29,10 +29,11 @@ export default function Method() {
   const former = meta.services_placed - meta.services_placed_in_register;
   const rows: [number, string][] = [
     [acc.on_mapped_services, `listed on ${n(mappedServicesWithActions)} services on the map`],
-    [acc.provider_only_mapped, "name a provider, and either no service or one this site could not match to the current National Registers; the provider's services on the map give the number"],
-    [acc.provider_only_not_mapped, "name a provider that has no service on the map, most of them no longer on the National Registers; not shown"],
+    [acc.provider_only_mapped, "name a provider, and either no service or one this site could not match to the current National Registers; the provider's services here give the number"],
+    [acc.provider_only_not_mapped, "name a provider that has no service on this site, most of them no longer on the National Registers; not shown"],
     [acc.not_tied, "could not be tied to one service or provider; not shown"],
-    [acc.on_services_not_drawn, "belong to services that are not on the map; not shown"],
+    [acc.on_services_off_map, "listed on services that are on the National Registers but not on the map; search finds them"],
+    [acc.on_services_not_shown, "belong to services that are not on the current National Registers and could not be placed on the map; not shown"],
     [acc.withheld, "withheld while a record is checked; not shown"],
   ];
   return (
@@ -41,7 +42,7 @@ export default function Method() {
       lead={
         <p>
           Every rating and action here is copied from a public register, with the date it was copied. Of the {n(meta.actions_read)} published actions in this site&apos;s
-          table, {n(acc.on_mapped_services)} are listed on a service. The rest are accounted for below.
+          table, {n(acc.on_mapped_services + acc.on_services_off_map)} are listed on a service. The rest are accounted for below.
         </p>
       }
     >
@@ -54,8 +55,8 @@ export default function Method() {
         </p>
         <p>
           {n(meta.services_placed_in_register)} of the {n(meta.services_in_register)} services on the register are on the map, each at the centre of its suburb.
-          The other {n(notDrawn)} have a suburb that does not match an Australian Bureau of Statistics suburb name, so they are not drawn and search does not find
-          them.
+          The other {n(notDrawn)} have no suburb on the register, or one that does not match an Australian Bureau of Statistics suburb name, so they are not drawn.
+          Search finds them, and each says that it is not on the map.
           {former > 0 && ` The map also shows ${n(former)} services that a regulator's enforcement register names but the current National Registers do not.`}
         </p>
       </Section>

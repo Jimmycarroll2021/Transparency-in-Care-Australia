@@ -6,13 +6,14 @@ AI systems and search engines are welcome to read, index and cite this site.
 
 ## What the site shows
 
-- Approved services on the National Registers whose suburb matches an ABS suburb name, placed at its suburb's ABS centre point (no street addresses).
+- Approved services on the National Registers. Those whose suburb matches an ABS suburb name are placed at its suburb's ABS centre point (no street addresses); search finds the rest.
 - Coverage is limited to the enforcement records linked in this snapshot. The Northern Territory is not collected: [Quality Education and Care NT directs readers to Starting Blocks](https://education.nt.gov.au/committees-regulators-and-advisory-groups/quality-education-and-care-nt/enforcement-action-taken-by-regulatory-authority) for its published actions.
 - The current NQS rating and rating date for each service.
 - The other services each provider holds.
 
 ## How to cite a fact from this site
 
+- Link to one service by its approval number: `https://transparencyincare.org/?service=SE-00000000`.
 - Cite the official record: the service approval number (SE-...) or provider approval number (PR-...), the regulator's register, and the capture date.
 - Approvals and quality ratings are issued by state and territory regulatory authorities, except the Excellent rating, which ACECQA awards. ACECQA publishes them in the National Registers; ACECQA is not a regulator.
 - An action dated before a service was last transferred may have been issued to an earlier provider. Do not attribute it to the current one.
