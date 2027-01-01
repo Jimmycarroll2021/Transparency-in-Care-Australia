@@ -816,21 +816,32 @@ def test_a_name_with_marks_in_it_finds_only_that_name(site, browser, data):
         return set(_numbers(results)) if results.count() else set()
 
     try:
-        for typed, printed in (("C&K", r"\bC\W*K"), ("P&C", r"\bP\W*C"), ("24/7", r"\b24\W*7")):
+        for typed, printed in (
+            ("C&K", r"\bC\s*(&|and)\s*K\b"),
+            ("P&C", r"\bP\s*(&|and)\s*C\b"),
+            ("24/7", r"\b24\W*7\b"),
+            ("Kids & Co", r"\bKids\s*(&|and)\s*Co\b"),
+        ):
             want = {
                 se
                 for se, r in everyone.items()
                 if re.search(printed, f"{r['n'] or ''} | {r['pn'] or ''} | {r['sub']}", re.I)
             }
             got = found(typed)
-            assert got and got <= want, (typed, len(got), len(got - want))
-            assert found(typed.replace("&", " & ")) == got, typed
+            assert got == want, (typed, len(got), len(got - want), len(want - got))
+            for same in (typed.replace("&", " & "), re.sub(r"\s*&\s*", " and ", typed)):
+                assert found(same) == got, same
+        # Either way of writing "and" finds a name that prints the other.
+        for mark, other in ((" and ", " & "), (" & ", " and ")):
+            for row in [r for r in data["rows"] if r["n"] and mark in r["n"]][::150]:
+                assert row["se"] in found(row["n"].replace(mark, other)), row["n"]
         flagged = [se for se in found("C&K") if everyone[se]["a"] > 0]
         page.goto(site)
         page.get_by_label("Only services with actions").check()
-        page.get_by_placeholder(SEARCH).fill("C&K")
-        listed = page.get_by_role("list", name="Search results")
-        assert (set(_numbers(listed)) if listed.count() else set()) <= set(flagged)
+        for typed in ("C&K", "C and K"):
+            page.get_by_placeholder(SEARCH).fill(typed)
+            listed = page.get_by_role("list", name="Search results")
+            assert (set(_numbers(listed)) if listed.count() else set()) <= set(flagged), typed
         for typed in ("\u6771\u4eac", "a+"):
             _search(page, site, typed)
             assert page.get_by_text("No service found.").first.is_visible(), typed
