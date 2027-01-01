@@ -21,11 +21,11 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 | VIC | 2026-12-29 | Refreshes weekly |
 | QLD | 2026-12-29 | Refreshes weekly |
 | SA | 2026-12-29 | Refreshes weekly |
-| WA | 2026-12-18 | Imported from pages a scheduled Gemini task saves to Drive (owner decision 2026-12-18); the collector itself still does not read WA |
-| NSW | 2026-12-18 | Imported from files a scheduled Gemini task saves to Drive (owner decision 2026-12-18); the collector itself still does not fetch NSW |
-| TAS | 2026-12-17 | Read by hand 2026-12-17; the weekly job of 2026-12-29 got HTTP 403 (issue #73) and kept this copy |
+| WA | 2027-01-01 | Imported from pages a scheduled Gemini task saves to Drive (owner decision 2026-12-18); the collector itself still does not read WA |
+| NSW | 2026-12-18 | Imported from files a scheduled Gemini task saves to Drive (owner decision 2026-12-18). The save of 2027-01-01 holds the same 20 documents byte for byte, so the copies and their date stay; the collector itself still does not fetch NSW |
+| TAS | 2027-01-01 | Read from the owner's machine 2027-01-01; the weekly job of 2026-12-29 got HTTP 403 (issue #73) |
 | CTH | 2026-12-23 | Imported from the owner's browser save of that day; next save about late January |
-| ACT | 2026-12-22 | Read weekly (first copy 2026-12-22: 37 entries; the regulator says it updates the register quarterly); the weekly job of 2026-12-29 got HTTP 403 (issue #73) and kept this copy |
+| ACT | 2027-01-01 | Read from the owner's machine 2027-01-01 (37 entries, as in the first copy of 2026-12-22; the regulator says it updates the register quarterly); the weekly job of 2026-12-29 got HTTP 403 (issue #73) |
 | NT | not collected | The NT's actions appear per service on StartingBlocks (one page read 2026-12-22); both NT government hosts answer 403 to automated readers, robots.txt included, so the regulator's own pages were not requested |
 
 ## Track 1: Trust and site (now). Gate: zero harm
@@ -75,6 +75,7 @@ The one status file. Updated with every change. Owner decisions live in `NEEDS_J
 
 ## Log
 - 2027-01-01: keep. Nine New South Wales notices printed over several rows of the register were counted as 22; each is now one (`join_continued`, tests that failed first). The independent review caught three of the nine, marked "Continued 1 of 2", that the first version missed; the data test no longer depends on the marks. Thirteen fewer actions read, eleven fewer on mapped services, six mapped services changed, no service lost its last action and no other register moved. Correction published on `/corrections`; brief recomputed from the new build.
+- 2027-01-01: keep. Four registers the weekly job could not refresh (#73) read again: WA and New South Wales from the files saved to Drive that day, Tasmania and the ACT with their own collectors from the owner's machine. No action was added, removed or changed in any of them (WA 948 rows, New South Wales 1,723, the ACT 37, Tasmania 4). WA, Tasmania and the ACT now carry the date 2027-01-01. New South Wales keeps 2026-12-18, because its 20 documents are the same byte for byte; showing when each register was last read is part of the coverage release. The Commonwealth page refused the saved-file task again (403), so its copy stays that of 2026-12-23. Run by itself, the ACT collector left two service names visible that the full rebuild withholds; the full rebuild was run last and both are withheld.
 - 2026-12-29: ACT actions listed rose with no new ACT copy, and the cause was traced: a provider left the National Registers between the copies of 2026-12-16 and 2026-12-23, so its three services are now shown as named by the enforcement register only, each marked as not on the current National Registers. No rule changed.
 - 2026-12-29: board brought up to date from the job runs, issues #60 and #73, the weekly job's log, the live `meta.json` and the five live pages (each answered 200); no code or data change.
 - 2026-12-17: #36 merged. Daily job run by hand: it published with its key and the checks started on its commit. Ruleset switched on; job run again and it published through the rule. #41, #42, #43 opened, each passed by an independent reviewer, then merged on Jim's word and confirmed live.

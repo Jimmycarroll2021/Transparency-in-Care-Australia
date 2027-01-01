@@ -1,0 +1,14 @@
+{
+  "source": "act-enforcement",
+  "url": "https://www.act.gov.au/education-and-training/education-service-providers/regulating-early-childhood-education-and-care/enforcement-actions-register",
+  "final_url": "https://www.act.gov.au/education-and-training/education-service-providers/regulating-early-childhood-education-and-care/enforcement-actions-register",
+  "status": 200,
+  "fetched_at": "2027-01-01T07:31:35.253332+00:00",
+  "content_type": "application/gzip",
+  "last_modified": null,
+  "etag": null,
+  "bytes": 440318,
+  "sha256": "1aa9ab5823ab546be4185e34e190b1732768c53e0944045461d4dfb45d299c85",
+  "user_agent": "TransparencyInCareAustralia/0.1 (+https://transparencyincare.org; hello@transparencyincare.org)",
+  "pages": 37
+}
