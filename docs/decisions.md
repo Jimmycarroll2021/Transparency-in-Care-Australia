@@ -11,14 +11,31 @@ owner approved a plan of four releases the same day.
   (3) Wording says how far each register's records run; number matches and name matches are counted
   apart. (4) Search, services with no map point, and a link for each service.
 - **Publishing.** Releases 1, 3 and 4 are published when their gates pass. Release 2 puts new wording
-  beside named services, so the owner sees it first and says go.
+  beside named services, so the owner sees it first and says go. The owner said "go on all" on
+  2027-01-01, before seeing the screenshots: it is published once the checks and the independent
+  review pass.
 - **Names.** A withheld service name that plainly names an organisation may be shown, but only after
-  the owner has seen the list. Until then the name rule is unchanged.
+  the owner has seen the list. The same "go on all" covers the names that are plainly an
+  organisation; a name that may be a person's stays withheld, and the owner gets that list.
 - **Not shown.** Quality area ratings, earlier ratings and last visit dates: ACECQA's permission
   names the overall rating and its date. A request to extend it is drafted for the owner to send.
 - **Wording under rights.** South Australia reserves all rights, so its entries show the laws cited
-  and the outcome in this site's words. For Queensland, Tasmania and the Commonwealth the licence is
-  confirmed first.
+  and never its own text, and each says so. For Queensland, Tasmania and the Commonwealth the licence is
+  confirmed first. Confirmed 2027-01-01: all three are CC BY 4.0
+  (`research/2027-01-01-register-licences.md`), so their words are quoted with credit.
+- **Labels.** `data/law-topics.csv` gives each law a plain-English label beside its own heading. The
+  label is used only when the register prints that heading or a short form of it; registers sometimes
+  print a number beside another law's heading, and then the printed heading is shown in quotation
+  marks. A law that is only mentioned inside another law's heading is not listed.
+- **Outcomes.** South Australia and Tasmania print whether the requirements were met. The site says
+  it in its own words and names the notice the register names. Where the entry is not that kind of
+  notice (12 South Australian entries), it says so and gives no explanation, because the register
+  gives none. No other register held prints one.
+- **Misplaced lines.** Three New South Wales entries had a last line that hangs over the border below
+  it. Two went to the next service and one was lost. Text now belongs to the row it starts in. No
+  reason had been published, so no correction was needed. The record ids of five rows changed with
+  their text; nothing public uses them. Laws with a letter suffix of more than one letter, such as
+  Regulation 102AAC, are now read on the rows that print them.
 
 ## 2026-12-23: Commonwealth register imported from the owner's save (owner instruction)
 

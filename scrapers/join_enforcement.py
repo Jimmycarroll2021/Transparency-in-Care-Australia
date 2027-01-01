@@ -217,6 +217,7 @@ ACTION_COLUMNS = [
     "start_date",
     "end_date",
     "suspension_length",
+    "source_page",
     "date_charged",
     "date_of_sentence",
     "plea",

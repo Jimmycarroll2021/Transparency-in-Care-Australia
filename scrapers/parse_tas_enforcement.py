@@ -254,6 +254,12 @@ def parse_page(
         notes: list[str] = []
         prov_name: str | None = None
         withheld_markers: list[str] = []  # constant phrases only, never source text
+        outcome_m = re.search(
+            r"has satisfied the requirements of the (Compliance|Emergency Action) Notice", blob
+        )
+        if outcome_m:
+            met = f"outcome printed: requirements of the {outcome_m.group(1)} Notice satisfied"
+            notes.append(met)
         if prov_raw:
             kind = classify_subject(prov_raw, has_service_line=True)
             if kind in {"entity", "service_only"}:
@@ -332,6 +338,8 @@ def parse_page(
             "_fingerprint": printed_fingerprint(txt, blob),
         }
         if withheld_markers:
+            if outcome_m:
+                withheld_markers.append(met)
             withhold_free_text(row, tuple(withheld_markers))
             note_withheld_subject(prov_raw)  # in-memory name set, never written
         rows.append(row)

@@ -11,6 +11,7 @@ import {
   loadSuburbs,
   registerStale,
   suspensionPeriod,
+  type Action,
   type Atlas as AtlasData,
   type Service,
   type State,
@@ -1057,6 +1058,72 @@ function inWindow(date: string | null, w: { start: string; end: string } | null)
   return Boolean(date && w && date >= w.start && date <= w.end);
 }
 
+/** Notices that tell a provider to put something right, so a reader will ask whether it was. */
+const ASKS_FOR_A_FIX = ["compliance_notice", "compliance_direction", "emergency_action_notice"];
+const LAWS_SHOWN = 5;
+
+function LawList({ laws }: { laws: [string, string[]][] }) {
+  return (
+    <ul className="mt-1 space-y-1">
+      {laws.map(([label, refs]) => (
+        <li key={label + refs[0]} className="text-[12px] leading-snug">
+          {label && <span className="text-chalk">{label} </span>}
+          <span className="font-mono text-[10px] text-mist">{refs.join(", ")}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Why the regulator acted and whether the register says it was put right, in the register's words or its list of laws. */
+function Why({ a }: { a: Action }) {
+  const r = a[6] ?? {};
+  const laws = r.l ?? [];
+  const heading = "font-mono text-[10px] tracking-[0.1em] text-mist uppercase";
+  return (
+    <div className="mt-2 border-t border-edge pt-2">
+      <h4 className={heading}>{a[2] === "CTH" ? "What the register says" : "Why the regulator acted"}</h4>
+      {r.t && <p className="mt-1 text-[12px] leading-snug text-chalk">&ldquo;{r.t}&rdquo;</p>}
+      {laws.length > 0 && (
+        <>
+          <p className="mt-1.5 text-[11px] text-mist">
+            {r.q ? "Laws cited" : "Laws the register says were not followed"} ({laws.reduce((n, [, refs]) => n + refs.length, 0)})
+          </p>
+          <LawList laws={laws.slice(0, LAWS_SHOWN)} />
+          {laws.length > LAWS_SHOWN && (
+            <details>
+              <summary className="cursor-pointer py-1 text-[11px] text-ember hover:underline">Show {laws.length - LAWS_SHOWN} more</summary>
+              <LawList laws={laws.slice(LAWS_SHOWN)} />
+            </details>
+          )}
+          {!r.t && !r.w && a[2] !== "SA" && <p className="mt-1.5 text-[11px] text-mist">The register lists the laws, not what happened.</p>}
+        </>
+      )}
+      {r.b && <p className="mt-1 text-[11px] text-mist">The register counts {r.b}. Its page does not name them; the primary record may.</p>}
+      {r.q && !laws.length && <p className="mt-1 text-[11px] text-mist">The register says more in its own words.</p>}
+      {a[2] === "SA" && !r.w && (
+        <p className="mt-1.5 text-[11px] text-mist">
+          South Australia&apos;s copyright terms do not let this site repeat the register&apos;s own text. Read the rest in the primary record.
+        </p>
+      )}
+      {r.w && (
+        <p className="mt-1 text-[11px] text-mist">This site leaves out the register&apos;s text because it may identify a person. See the primary record.</p>
+      )}
+      {!r.t && !laws.length && !r.q && !r.b && !r.w && (
+        <p className="mt-1 text-[11px] text-mist">
+          {a[2] === "WA" ? "Western Australia's register does not print reasons." : "The register entry gives no reason. The primary record may say more."}
+        </p>
+      )}
+      {(r.o || (ASKS_FOR_A_FIX.includes(a[1]) && !r.w)) && (
+        <>
+          <h4 className={`mt-2 ${heading}`}>Has it been fixed?</h4>
+          <p className="mt-1 text-[12px] leading-snug text-chalk">{r.o ?? "This register entry does not say."}</p>
+        </>
+      )}
+    </div>
+  );
+}
+
 function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: AtlasData; winText: string; siblings: number; onClose: () => void }) {
   const acts = data.actions[s.se] ?? [];
   const provider = s.pr ? data.providers[s.pr] : undefined;
@@ -1135,6 +1202,7 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
                 {fmtDate(data.meta.captured.registers[a[2]] ?? null)}
               </p>
               {a[1] === "approval_suspended" && <p className="mt-1 text-[11px] text-chalk">{suspensionPeriod(a[5])}</p>}
+              <Why a={a} />
               {s.tr && a[0] && a[0] < s.tr && (
                 <p className="mt-1 text-[11px] text-chalk">
                   Dated before this service&apos;s approval was last transferred, on {fmtDate(s.tr)}, so it may have been issued to an earlier provider, not the one shown below.
@@ -1147,7 +1215,7 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
               )}
               {a[4] && (
                 <a href={a[4]} target="_blank" rel="noreferrer" className="inline-block py-1 text-[11px] text-ember underline-offset-2 hover:underline">
-                  Primary record ↗
+                  Primary record{a[4].includes("#page=") ? `, page ${a[4].split("#page=")[1]}` : ""} ↗
                 </a>
               )}
             </li>

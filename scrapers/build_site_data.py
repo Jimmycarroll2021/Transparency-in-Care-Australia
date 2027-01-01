@@ -47,6 +47,7 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from scrapers.action_detail import action_detail, read_topics
 from scrapers.common import PROCESSED_DIR, PROJECT_ROOT, RAW_DIR, file_sha256
 
 SITE_DATA = PROJECT_ROOT / "site" / "public" / "data"
@@ -54,6 +55,8 @@ SB_LINKS = PROCESSED_DIR / "startingblocks-links.csv"
 # Records taken off the site while a correction is checked: record_id, withheld_on, reason.
 # The reason never names a person. See docs/ops/CORRECTIONS-RUNBOOK.md.
 WITHHELD = PROJECT_ROOT / "data" / "withheld-records.csv"
+# A plain-English label for each law the registers cite, beside the law's own heading.
+LAW_TOPICS = PROJECT_ROOT / "data" / "law-topics.csv"
 REGISTERS_CHECKED = PROJECT_ROOT / "data" / "national-registers-checked.txt"
 ABS_DIR = RAW_DIR / "abs-boundaries"
 
@@ -475,6 +478,8 @@ def main() -> int:
     )
     if WITHHELD.exists():
         inputs.append(WITHHELD)
+    topics = read_topics(LAW_TOPICS)
+    inputs.append(LAW_TOPICS)
     actions: dict[str, list[list]] = defaultdict(list)
     provider_actions: dict[str, list[list]] = defaultdict(list)
     former_provider = 0  # names a provider no longer on the register, and no service
@@ -482,19 +487,27 @@ def main() -> int:
     for a in actions_rows:
         if a.get("counted_in_totals") != "True":
             continue
+        link = a["source_document"] or a["source_register"] or None
+        if link and a["source_page"]:
+            link += f"#page={a['source_page']}"  # a browser opens the PDF at the entry
+        period = None
+        if a["action_type"] == "approval_suspended" and (a["start_date"] or a["end_date"]):
+            # The period as the register prints it, so that a suspension that has ended does
+            # not read as open-ended: start, end, and (ACT) a length where no end is printed.
+            period = [
+                a["start_date"] or None,
+                a["end_date"] or None,
+                a["suspension_length"] or None,
+            ]
         rec = [
             a["date_issued"] or None,
             a["action_type"],
             a["jurisdiction"],
             1 if a["match_confidence"] in KEY_MATCHES else 0,
-            a["source_document"] or a["source_register"] or None,
+            link,
+            period,
+            action_detail(a, topics),
         ]
-        if a["action_type"] == "approval_suspended" and (a["start_date"] or a["end_date"]):
-            # The period as the register prints it, so that a suspension that has ended does
-            # not read as open-ended: start, end, and (ACT) a length where no end is printed.
-            rec.append(
-                [a["start_date"] or None, a["end_date"] or None, a["suspension_length"] or None]
-            )
         se = a["acecqa_service_approval_number"]
         if not se and a["join_key_kind"] == "service_key_unlisted":
             # The printed key names a service no longer in the current register: it joins to
@@ -503,7 +516,8 @@ def main() -> int:
         if se:
             actions[se].append(rec)
         elif a["acecqa_provider_approval_number"]:
-            provider_actions[a["acecqa_provider_approval_number"]].append(rec)
+            # The site only counts these, so their reasons are not published.
+            provider_actions[a["acecqa_provider_approval_number"]].append(rec[:-1])
         elif a["join_key_kind"] == "provider_key_unlisted":
             former_provider += 1
         else:
@@ -674,6 +688,7 @@ def main() -> int:
         "attribution": [
             "Service and provider approvals, NQS ratings: issued by state and territory regulatory authorities (the Excellent rating is awarded by ACECQA), published in the National Registers. Source: Australian Children's Education and Care Quality Authority (ACECQA), used with permission.",
             "Enforcement actions: published by the regulatory authorities of New South Wales, Victoria, Queensland, South Australia, Western Australia, Tasmania and the Australian Capital Territory, and the Australian Government Department of Education.",
+            "Words quoted from the registers: © State of New South Wales (Department of Education), © State Government of Victoria, © The State of Queensland (Department of Education), © Government of Tasmania (Department for Education, Children and Young People) and © Commonwealth of Australia, used under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). This site puts the laws they cite into plain English and withholds some text.",
             "ACT entries: © Australian Capital Territory, used under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). This site sorts each entry into its own categories and withholds some text.",
             "Boundaries: Australian Bureau of Statistics, ASGS Edition 3, CC BY 4.0.",
             "Corporate groups: Modern Slavery Statements Register, matched by ABN only.",

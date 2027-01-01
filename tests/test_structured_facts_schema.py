@@ -19,7 +19,7 @@ def test_structured_fact_columns_are_written_and_declared():
     props = SCHEMA["properties"]
     expected = {
         qld: ("penalty_amount_aud",),
-        nsw: ("start_date", "end_date"),
+        nsw: ("start_date", "end_date", "source_page"),
         sa: ("end_date",),
         act: ("start_date", "suspension_length"),
     }

@@ -43,7 +43,7 @@ GENUINE_ROW = {
     "provider_approval_number": "PR-00005936",
     "action_type": "emergency_action_notice",
     "action_type_raw": "Emergency Action Notice",
-    "notes": "",
+    "notes": "outcome printed: requirements of the Emergency Action Notice satisfied",
 }
 
 # Text that appears only in the body of the fake bad pages: it must never reach a log or a note.

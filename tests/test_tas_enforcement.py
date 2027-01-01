@@ -49,6 +49,23 @@ def test_tas_parse_page():
     assert r0["suburb"] == "George Town" and r0["state"] == "TAS" and r0["postcode"] == "7253"
 
 
+def test_tas_outcome_is_kept_even_where_the_provider_is_withheld():
+    satisfied = (
+        "<p>Details of Action/Outcome: The approved provider submitted the required evidence within "
+        "the timeframe and has satisfied the requirements of the Compliance Notice.</p></body>"
+    )
+    page = TAS_HTML.replace("</body>", satisfied)
+    note = "outcome printed: requirements of the Compliance Notice satisfied"
+
+    def notes(html):
+        return parse_page(html, page_url=INDEX_URL, captured_at="2026-10-29T08:00:00Z")[0]["notes"]
+
+    assert "outcome printed" not in (notes(TAS_HTML) or "")
+    assert note in notes(page)
+    withheld = notes(page.replace("Lady Gowrie Tasmania Inc", "Jane Example"))
+    assert note in withheld and FREE_TEXT_WITHHELD_NOTE in withheld
+
+
 def test_tas_issue_date_written_as_issued_on_is_read_from_the_action_line():
     # The saved page of 2026-10-29 says "issued on 29 January 2025"; the date was lost, so the site
     # said "date not published" (source audit, 2026-12-15).
