@@ -1100,7 +1100,7 @@ function Why({ a }: { a: Action }) {
         </>
       )}
       {r.b && <p className="mt-1 text-[11px] text-mist">The register counts {r.b}. Its page does not name them; the primary record may.</p>}
-      {r.q && !laws.length && <p className="mt-1 text-[11px] text-mist">The register explains this in its own words.</p>}
+      {r.q && !laws.length && <p className="mt-1 text-[11px] text-mist">The register says more in its own words.</p>}
       {a[2] === "SA" && !r.w && (
         <p className="mt-1.5 text-[11px] text-mist">
           South Australia&apos;s copyright terms do not let this site repeat the register&apos;s own text. Read the rest in the primary record.

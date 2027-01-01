@@ -169,7 +169,7 @@ export default function Method() {
           &quot;Has it been fixed?&quot; gives an outcome, in this site&apos;s words, where the register entry prints one. So far only entries from South Australia and
           Tasmania do. On a compliance notice, compliance direction or emergency action notice with none printed, the record says that the entry does not say. That
           does not mean the problem remains. Where an entry&apos;s text is left out because it may identify a person, the record leaves this question out too, unless
-          it can give the outcome without that text.
+          this site has recorded the outcome separately.
         </p>
       </Section>
 

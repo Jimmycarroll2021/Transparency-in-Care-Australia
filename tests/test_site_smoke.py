@@ -430,7 +430,7 @@ def test_each_action_says_why_the_regulator_acted(site, browser, data, view):
                 "The register lists the laws, not what happened.": "l" in r
                 and not {"t", "w"} & set(r)
                 and where != "SA",
-                "The register explains this in its own words.": "q" in r and "l" not in r,
+                "The register says more in its own words.": "q" in r and "l" not in r,
                 "South Australia's copyright terms": where == "SA" and "w" not in r,
                 "because it may identify a person": "w" in r,
                 "The register entry gives no reason.": where != "WA" and not set(r) - {"o"},
