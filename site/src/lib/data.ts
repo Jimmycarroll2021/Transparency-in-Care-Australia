@@ -60,7 +60,8 @@ export type Group = { name: string | null; abn: string; statement: string; perio
 export type Meta = {
   built_at: string;
   window: { start: string; end: string } | null;
-  /** ratings, registers: the day the copy in use was saved. ratings_checked, read: the last time the source was read, changed or not. */
+  /** ratings, registers: the day the newest copy in use was saved. ratings_checked: the last daily check, changed or not.
+      read: the same as registers, or later for New South Wales, whose unchanged files are not saved again. */
   captured: { ratings: string | null; ratings_checked: string | null; registers: Record<string, string>; read: Record<string, string> };
   records: Record<string, [string, string]>; // each register's first and newest action date
   services_in_register: number; // on the current National Registers
@@ -189,13 +190,13 @@ export const suspensionPeriod = (p: SuspensionPeriod | null) => {
 /** How far the records of a state's own register run, so that "none found" is never read as "none". */
 export const recordsReach = (meta: Meta, st: string) =>
   meta.records[st]
-    ? `${st} records run to ${fmtDate(meta.records[st][1])} and were last read on ${fmtDate(meta.captured.read[st] ?? null)}; newer actions may not appear.`
-    : `${st} enforcement actions are not collected yet, so none can appear here.`;
+    ? `The ${st} regulator's records run to ${fmtDate(meta.records[st][1])} and were last read on ${fmtDate(meta.captured.read[st] ?? null)}; newer actions may not appear.`
+    : `The ${st} regulator's actions are not collected yet, so they do not appear here.`;
 
-/** When a register's copy was saved and, if it was read again later and had not changed, when. */
+/** When the newest copy from a register was saved and, if the register was read again after that, when. */
 export const copySaved = (meta: Meta, j: string) => {
   const [saved, read] = [meta.captured.registers[j] ?? null, meta.captured.read[j] ?? null];
-  return read === saved ? fmtDate(saved) : `${fmtDate(saved)}, and read again unchanged on ${fmtDate(read)}`;
+  return read === saved ? fmtDate(saved) : `${fmtDate(saved)}, and the register last read on ${fmtDate(read)}`;
 };
 
 /** A register counts as not refreshed when it was last read over two weeks before the ratings copy was saved. */

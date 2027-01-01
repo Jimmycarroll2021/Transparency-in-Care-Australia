@@ -34,8 +34,13 @@ owner approved a plan of four releases the same day.
 - **Counts.** The headline and the state numbers count services matched by approval number in the
   window (1,316). Services matched by name alone (26) are given beside it and never added in.
   The state percentages are gone, because the registers cover different years. Each register's
-  first and newest action date and the day it was last read come from the data; New South Wales
-  keeps the date of the copy in use and shows separately when it was read again unchanged.
+  first and newest action date and the day it was last read come from the data. New South Wales
+  files that have not changed are not saved again, so its importer records the day of the last
+  read without a fault (`data/nsw-register-read.txt`) and the site gives both dates.
+- **"None published".** The owner's wording was "No enforcement action found in the records we
+  hold". The independent review found 24 services with that line whose name and suburb also stand on
+  a register entry this site could not tie to them, so it reads "We found no enforcement action
+  matched to this service in the records we hold". No match rule changed.
 - **Misplaced lines.** Three New South Wales entries had a last line that hangs over the border below
   it. Two went to the next service and one was lost. Text now belongs to the row it starts in. No
   reason had been published, so no correction was needed. The record ids of five rows changed with
