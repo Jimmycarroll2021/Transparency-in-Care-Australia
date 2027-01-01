@@ -358,13 +358,13 @@ def test_a_suspension_shows_the_period_its_register_prints_or_says_none_was_read
     # An ended suspension must not read as open-ended (owner, 2026-12-22).
     page = browser.new_page(viewport=VIEWPORTS[view])
     try:
-        row, a = _suspended(data, lambda a: len(a) > 5 and a[5][0] and a[5][1])
+        row, a = _suspended(data, lambda a: a[5] and a[5][0] and a[5][1])
         text = " ".join(_open_service(page, site, row).inner_text().split())
         start, end = (_shown_date(page, day) for day in a[5][:2])
         assert f"Period of suspension printed by the register: {start} to {end}." in text
-        if all(len(b) > 5 for b in data["actions"][row["se"]] if b[1] == "approval_suspended"):
+        if all(b[5] for b in data["actions"][row["se"]] if b[1] == "approval_suspended"):
             assert NO_END_READ not in text
-        row, _ = _suspended(data, lambda a: len(a) == 5)
+        row, _ = _suspended(data, lambda a: not a[5])
         assert NO_END_READ in " ".join(_open_service(page, site, row).inner_text().split())
     finally:
         page.close()
@@ -399,6 +399,53 @@ def test_a_suspension_shows_a_printed_length_or_a_lone_end_date_as_printed(
         assert said.format(start=start, end=end) in text
         assert "ACT regulatory authority" in text
         assert NO_END_READ not in text and "Period of suspension printed" not in text
+    finally:
+        page.close()
+
+
+@pytest.mark.parametrize("view", sorted(VIEWPORTS))
+def test_each_action_says_why_the_regulator_acted(site, browser, data, view):
+    """Every kind of entry in the published data, and each sentence only where it is true."""
+    asks_for_a_fix = {"compliance_notice", "compliance_direction", "emergency_action_notice"}
+    kinds = {}
+    for row in data["rows"]:
+        for i, a in enumerate(data["actions"].get(row["se"], [])):
+            kind = (a[2], a[1] in asks_for_a_fix, *sorted(a[6] or {}))
+            kinds.setdefault(kind, (row, i, a))
+    assert len(kinds) >= 25, sorted(kinds)
+    page = browser.new_page(viewport=VIEWPORTS[view])
+    try:
+        for kind, (row, i, action) in kinds.items():
+            where, asks, r = action[2], action[1] in asks_for_a_fix, action[6] or {}
+            detail = _open_service(page, site, row)
+            card = detail.locator("ul > li", has=page.get_by_role("link", name="Primary record"))
+            card = card.nth(i)
+            for more in card.locator("summary").all():
+                more.click()
+            text = " ".join(card.inner_text().split())
+            # Text this site leaves out is not text the register does not print.
+            said = {
+                "Laws the register says were not followed": "l" in r and "q" not in r,
+                "Laws cited": "l" in r and "q" in r,
+                "The register lists the laws, not what happened.": "l" in r
+                and not {"t", "w"} & set(r)
+                and where != "SA",
+                "The register says more in its own words.": "q" in r and "l" not in r,
+                "South Australia's copyright terms": where == "SA" and "w" not in r,
+                "because it may identify a person": "w" in r,
+                "The register entry gives no reason.": where != "WA" and not set(r) - {"o"},
+                "Western Australia's register does not print reasons.": where == "WA",
+                "Its page does not name them": "b" in r,
+                "This register entry does not say.": asks and not {"o", "w"} & set(r),
+                "HAS IT BEEN FIXED?": "o" in r or (asks and "w" not in r),
+            }
+            for words, expected in said.items():
+                assert (words in text) == expected, (kind, row["se"], words)
+            assert " ".join(r.get("t", "").split()) in text, row["se"]
+            assert r.get("o", "") in text and r.get("b", "") in text, row["se"]
+            for label, refs in r.get("l", []):
+                assert f"{label} {', '.join(refs)}".strip() in text, (row["se"], label)
+            assert detail.evaluate("e => e.scrollWidth <= e.clientWidth"), row["se"]
     finally:
         page.close()
 

@@ -109,6 +109,8 @@ FIELDNAMES = [
     # Structured facts from a printed suspension period, kept before free text is withheld.
     "start_date",
     "end_date",
+    # The page of the PDF the entry starts on, so that a link can open there.
+    "source_page",
 ]
 
 
@@ -434,7 +436,7 @@ def map_action_type(*printed: str | None) -> str:
 
 
 _LEGAL_REF = re.compile(
-    r"(?<![A-Za-z0-9])(Regulations?|Reg|Law|Section|S)\.?\s?(\d+[A-Z]?(?:\s?\([0-9A-Za-z]{1,4}\))*)(?![A-Za-z0-9])",
+    r"(?<![A-Za-z0-9])(Regulations?|Reg|Law|Section|S)\.?\s?(\d+[A-Z]{0,4}(?:\s?\([0-9A-Za-z]{1,4}\))*)(?![A-Za-z0-9])",
     re.IGNORECASE,
 )
 _REF_PREFIX = {"regulation": "Regulation", "regulations": "Regulation", "reg": "Regulation"}
@@ -666,6 +668,10 @@ def read_pdf_records(path: Path) -> tuple[list[RawRecord], dict]:
     with pdfplumber.open(path) as pdf:
         stats["pages"] = len(pdf.pages)
         for page_no, page in enumerate(pdf.pages, 1):
+            for char in page.chars:
+                # The last line of a long cell can hang over the border below it. pdfplumber files
+                # text by its middle; text belongs to the row it starts in, so file it by its top.
+                char["bottom"] = char["top"]
             for table in page.extract_tables():
                 tables.append((page_no, table))
 
@@ -856,6 +862,7 @@ def build_row(
         "_details": details,
         "start_date": suspension[0],
         "end_date": suspension[1],
+        "source_page": raw.page,
         # In-memory only, never written: the printed row, names included, so a repeated row is
         # spotted without the record_id ever depending on a name.
         "_fingerprint": printed_fingerprint(*(f"{k}: {v}" for k, v in sorted(f.items()))),

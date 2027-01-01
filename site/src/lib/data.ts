@@ -39,10 +39,19 @@ export type State = {
 
 export type Suburb = { c: string; n: string; s: boolean; rings: number[][] };
 
-/** [date, action type, jurisdiction, matched by approval number (1) or name only (0), source URL] */
 /** A suspension's period as its register prints it: start, end, and (ACT) a length where no end is printed. */
 export type SuspensionPeriod = [string | null, string | null, string | null];
-export type Action = [string | null, string, string, 0 | 1, string | null, SuspensionPeriod?];
+/** What the register entry says (scrapers/action_detail.py). Null where it prints no reason. */
+export type Reason = {
+  l?: [string, string[]][]; // laws cited: plain-English label, or the printed heading in quotation marks, and the references
+  t?: string; // the register's own words
+  q?: 1; // the laws come from sentences, not from a list of laws not followed
+  b?: string; // a printed count of breaches that are not named
+  o?: string; // the printed outcome, in this site's words
+  w?: 1; // withheld here because it may identify a person
+};
+/** [date, action type, jurisdiction, matched by approval number (1) or name only (0), source URL, period, reason] */
+export type Action = [string | null, string, string, 0 | 1, string | null, SuspensionPeriod | null, (Reason | null)?];
 
 export type Provider = { n: string | null; c: number; states: string | null; g: string | null; pa: Action[] };
 export type Group = { name: string | null; abn: string; statement: string; period: string; members: string[] };
@@ -166,7 +175,7 @@ export const fmtDate = (iso: string | null) => {
 };
 
 /** What the register prints about how long a suspension runs. No end date is worked out here. */
-export const suspensionPeriod = (p?: SuspensionPeriod) => {
+export const suspensionPeriod = (p: SuspensionPeriod | null) => {
   if (p?.[0] && p[2]) return `Suspended for ${p[2]} commencing ${fmtDate(p[0])}, as the register prints it. This site does not work out the end date.`;
   if (p?.[0] && p[1]) return `Period of suspension printed by the register: ${fmtDate(p[0])} to ${fmtDate(p[1])}.`;
   if (p?.[1]) return `End of suspension printed by the register: ${fmtDate(p[1])}.`;
