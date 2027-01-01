@@ -1,0 +1,17 @@
+{
+  "source": "wa-enforcement",
+  "url": "https://www.wa.gov.au/government/document-collections/education-and-care-regulatory-unit-enforcement-actions",
+  "final_url": "https://www.wa.gov.au/government/document-collections/education-and-care-regulatory-unit-enforcement-actions",
+  "status": 0,
+  "fetched_at": "2027-01-01T07:31:46.854867+00:00",
+  "content_type": "text/html;charset=utf-8",
+  "last_modified": null,
+  "etag": null,
+  "bytes": 1570429,
+  "sha256": "9d78a1cbfe561e312ed0911264156a812ec3b2b0670ecbe3a42073ac8c962788",
+  "user_agent": "none: pages saved from the register's website, imported from a folder",
+  "register_total": 948,
+  "rows_parsed": 948,
+  "imported": true,
+  "import_folder": "2027-01-01"
+}

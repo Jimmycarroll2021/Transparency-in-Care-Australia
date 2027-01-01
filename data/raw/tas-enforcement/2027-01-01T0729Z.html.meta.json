@@ -1,0 +1,13 @@
+{
+  "source": "tas-enforcement",
+  "url": "https://educationandcare.tas.gov.au/families-and-communities/published-enforcement-actions-under-the-national-law/",
+  "final_url": "https://educationandcare.tas.gov.au/families-and-communities/published-enforcement-actions-under-the-national-law/",
+  "status": 200,
+  "fetched_at": "2027-01-01T07:29:15.639594+00:00",
+  "content_type": "text/html; charset=UTF-8",
+  "last_modified": null,
+  "etag": null,
+  "bytes": 137015,
+  "sha256": "0988d621c3248fdc672a29fe05e46e04a079516619da5b570442edeaa7a2a064",
+  "user_agent": "TransparencyInCareAustralia/0.1 (+https://transparencyincare.org; hello@transparencyincare.org)"
+}

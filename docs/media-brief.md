@@ -56,10 +56,10 @@ own and stays under their terms (see the last limit below).
   one of them a suspension, also name a service that is not on the current National Registers and are not
   listed on a service. The regulator says it updates the register quarterly, shows
   an entry for two years and does not list some action types one by one.
-- **Registers are saved copies, and the site shows each copy's date.** Tasmania is a copy of
-  17 December 2026, New South Wales and Western Australia of 18 December 2026, the Australian Capital
-  Territory of 22 December 2026, the Commonwealth of 23 December 2026, and Queensland, South Australia
-  and Victoria of 29 December 2026. The New South Wales, Western Australia and Commonwealth copies are
+- **Registers are saved copies, and the site shows each copy's date.** New South
+  Wales is a copy of 18 December 2026 (its documents were unchanged on 1 January 2027), the
+  Commonwealth of 23 December 2026, Queensland, South Australia and Victoria of 29 December 2026, and
+  Western Australia, Tasmania and the Australian Capital Territory of 1 January 2027. The New South Wales, Western Australia and Commonwealth copies are
   saved separately and imported, not refreshed automatically. An action a regulator has since added is
   missing, and one it has removed could still be listed. Always check the linked source.
 - **A compliance notice, a prosecution and a conviction are different things.** The site gives each
