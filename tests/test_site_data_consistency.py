@@ -194,6 +194,29 @@ def test_an_action_older_than_the_last_transfer_is_flagged(built):
     assert flagged > 0
 
 
+def test_the_seven_quality_areas_are_the_registers_own_and_come_with_every_rating(built):
+    import csv
+    import gzip
+
+    from scrapers.build_site_data import RATING_CODES, newest_register_copy
+
+    services, _, _ = built
+    raw = json.loads((DATA / "services.json").read_text())
+    services = services + [dict(zip(raw["fields"], r, strict=True)) for r in raw["off_map"]]
+    with gzip.open(newest_register_copy(), "rt", encoding="utf-8-sig", newline="") as fh:
+        printed = {r["ServiceApprovalNumber"]: r for r in csv.DictReader(fh)}
+    names = {str(code): name for name, code in RATING_CODES.items()}
+    rated = 0
+    for s in services:
+        assert bool(s["q"]) == (s["r"] > 0), s["se"]
+        if s["q"]:
+            rated += 1
+            shown = [names[code] for code in s["q"]]
+            row = printed[s["se"]]
+            assert shown == [row[f"QualityArea{i}Rating"] for i in range(1, 8)], s["se"]
+    assert rated > 16_000
+
+
 def test_no_number_match_is_shown_when_everything_else_printed_disagrees(built):
     # A register can print another service's number. Two actions inside one state were on the wrong
     # service that way: the name, the provider and the postcode printed all disagreed (2026-12-15).

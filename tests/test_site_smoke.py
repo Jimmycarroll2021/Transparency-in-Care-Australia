@@ -831,6 +831,32 @@ def test_results_follow_the_filters_and_say_what_they_hide(site, browser, data):
 
 
 @pytest.mark.parametrize("view", sorted(VIEWPORTS))
+def test_a_rated_service_shows_its_seven_quality_areas(site, browser, data, view):
+    names = data["meta"]["ratings"]
+    mixed = _pick(data, lambda r, acts: len(set(r["q"])) > 1)
+    early = _pick(data, lambda r, acts: int(r["ri"][-4:]) < 2018)
+    unrated = next(r for r in data["rows"] if r["n"] and r["live"] and r["r"] == 0)
+    page = browser.new_page(viewport=VIEWPORTS[view])
+    try:
+        for row in (mixed, early):
+            detail = _open_service(page, site, row)
+            areas = detail.get_by_role("list", name="Ratings of the seven quality areas")
+            lines = [" ".join(t.split()) for t in areas.get_by_role("listitem").all_inner_texts()]
+            assert len(lines) == 7
+            for number, (line, code) in enumerate(zip(lines, row["q"], strict=True), start=1):
+                assert line.startswith(f"{number} ") and line.endswith(names[code]), line
+            assert "Governance and leadership" in lines[6]
+            assert areas.evaluate("e => e.scrollWidth <= e.clientWidth")
+            old = detail.get_by_text("before the standard changed on 1 February 2018").count()
+            assert old == (row is early)
+        detail = _open_service(page, site, unrated)
+        assert "Not yet rated" in detail.inner_text()
+        assert detail.get_by_role("list", name="Ratings of the seven quality areas").count() == 0
+    finally:
+        page.close()
+
+
+@pytest.mark.parametrize("view", sorted(VIEWPORTS))
 def test_a_service_with_no_map_point_opens_and_says_so(site, browser, data, view):
     kinds = {
         "with an action": lambda r: r["at"] > 0,

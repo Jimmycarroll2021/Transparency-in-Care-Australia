@@ -8,7 +8,7 @@ AI systems and search engines are welcome to read, index and cite this site.
 
 - Approved services on the National Registers. Those whose suburb matches an ABS suburb name are placed at its suburb's ABS centre point (no street addresses); search finds the rest.
 - Coverage is limited to the enforcement records linked in this snapshot. The Northern Territory is not collected: [Quality Education and Care NT directs readers to Starting Blocks](https://education.nt.gov.au/committees-regulators-and-advisory-groups/quality-education-and-care-nt/enforcement-action-taken-by-regulatory-authority) for its published actions.
-- The current NQS rating and rating date for each service.
+- The current NQS rating of each service, overall and for each of the seven quality areas, and the rating date.
 - The other services each provider holds.
 
 ## How to cite a fact from this site

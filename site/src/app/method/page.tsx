@@ -54,6 +54,11 @@ export default function Method() {
           The copy used here was saved on {fmtDate(meta.captured.ratings)}.{meta.captured.ratings_checked && " A check that finds no new version saves no new copy."}
         </p>
         <p>
+          A rated service shows its overall rating and the rating of each of the seven quality areas, as the National Registers print them. The national standard
+          changed on <Out href="https://www.acecqa.gov.au/latest-news/2018-nqs-commences">1 February 2018</Out>, and a rating issued before then says so. Earlier
+          ratings are not shown.
+        </p>
+        <p>
           {n(meta.services_placed_in_register)} of the {n(meta.services_in_register)} services on the register are on the map, each at the centre of its suburb.
           The other {n(notDrawn)} have no suburb on the register, or one that does not match an Australian Bureau of Statistics suburb name, so they are not drawn.
           Search finds them, and each says that it is not on the map.

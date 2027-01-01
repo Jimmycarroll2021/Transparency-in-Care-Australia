@@ -39,7 +39,7 @@ import json
 import re
 import sys
 from collections.abc import Callable
-from datetime import date
+from datetime import date, timedelta
 from itertools import groupby
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
@@ -1514,6 +1514,8 @@ def main(argv: list[str] | None = None) -> int:
         # A folder that lacks a linked file is not a capture of the register: nothing is archived.
         try:
             saved_on = date.fromisoformat(args.import_dir.name)
+            if saved_on > common.utc_now().date() + timedelta(days=1):  # Australia is ahead of UTC
+                raise ValueError(f"{saved_on} is still to come")
             reader = folder_reader(args.import_dir)
             absent = reader.missing()
         except (OSError, ValueError) as exc:

@@ -255,6 +255,19 @@ def read_transfers(path: Path) -> dict[str, str]:
         }
 
 
+def read_quality_areas(path: Path) -> dict[str, str]:
+    """Service approval number to its current ratings in quality areas 1 to 7, one RATING_CODES
+    digit each ('3333433'). A service that is not rated has none."""
+    with gzip.open(path, "rt", encoding="utf-8-sig", newline="") as fh:
+        return {
+            r["ServiceApprovalNumber"]: "".join(
+                str(RATING_CODES[r[f"QualityArea{i}Rating"]]) for i in range(1, 8)
+            )
+            for r in csv.DictReader(fh)
+            if r["OverallRating"]
+        }
+
+
 def read_withheld(path: Path) -> dict[str, dict]:
     """The records to keep off the site, by record_id. No file means none. Every line needs a
     date and a reason, so that a withheld record is never an unexplained one."""
@@ -407,6 +420,7 @@ def main() -> int:
     register_copy = newest_register_copy()
     inputs.append(register_copy)
     transfers = read_transfers(register_copy)
+    quality_areas = read_quality_areas(register_copy)
 
     def service(r: dict, st: str, sub: str, sal: str | None, x: float | None, y: float | None):
         nonlocal sb_linked
@@ -432,6 +446,7 @@ def main() -> int:
             "pc": r["postcode"] or None,
             "r": RATING_CODES.get(r["acecqa_overall_rating"], 0),
             "ri": r["acecqa_rating_issued"] or None,
+            "q": quality_areas.get(r["service_approval_number"]),
             "x": x,
             "y": y,
             # a, ak, at, an, la are set from the action list below, so that every count
@@ -612,6 +627,7 @@ def main() -> int:
         "pc",
         "r",
         "ri",
+        "q",
         "x",
         "y",
         "a",
