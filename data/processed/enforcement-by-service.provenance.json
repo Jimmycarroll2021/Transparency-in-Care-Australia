@@ -1,6 +1,6 @@
 {
   "output": "data/processed/enforcement-by-service.csv",
-  "written_at": "2027-01-01T08:01:14.019158+00:00",
+  "written_at": "2027-01-01T09:15:14.102123+00:00",
   "rows": 18324,
   "schema": null,
   "raw_inputs": [

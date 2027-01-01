@@ -263,14 +263,14 @@ ALL_COLUMNS = ["record_id", "occurrence"] + ACTION_COLUMNS[1:] + ["abn"] + JOIN_
 
 # Coverage of each register as the audits in research/ found it (2026-10-29).
 COVERAGE = {
-    "NSW": "NSW register: Jan 2025 onward (quarterly PDFs)",
-    "VIC": "VIC register: Jan 2026 onward (HTML only, archive not collected)",
-    "QLD": "QLD register: 2017 onward (register, discretionary removal, no keys)",
-    "CTH": "CTH register: rolling 12 months plus past registers",
+    "NSW": "NSW register: quarterly files from January 2025",
+    "VIC": "VIC register: monthly pages from January 2026; its earlier archive is not collected",
+    "QLD": "QLD register: from 2017; the regulator may remove entries, and prints no approval numbers",
+    "CTH": "Australian Government register: the last 12 months and its past registers",
     "SA": "SA register: the current page and the pages for earlier years, from 2013",
-    "TAS": "TAS register: published enforcement actions under National Law",
+    "TAS": "TAS register: one page of published enforcement actions",
     "ACT": "ACT register: updated quarterly, an entry is shown for two years from publication",
-    "WA": "WA register: 2013 onward (live ECRU register, finalised actions)",
+    "WA": "WA register: finalised actions from 2013",
 }
 NOT_COLLECTED = "{state} register: not yet collected"
 SAFETY_SENTENCE = "Absence of an action is not evidence of safety."
@@ -402,9 +402,13 @@ def coverage_label(state: str | None) -> str:
 
 def coverage_note(state: str | None, cth_present: bool) -> str:
     label = coverage_label(state)
-    note = f"{label}. Zero or few actions here reflects only what that register publishes."
+    note = f"{label}."
+    if label in COVERAGE.values():
+        note += " Zero or few actions here reflects only what that register publishes."
     if cth_present:
-        note += f" {COVERAGE['CTH']} also applies to CCS approved providers in every state."
+        note += (
+            f" {COVERAGE['CTH']}, for providers approved for the Child Care Subsidy in every state."
+        )
     return f"{note} {SAFETY_SENTENCE}"
 
 

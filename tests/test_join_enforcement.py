@@ -257,6 +257,8 @@ def test_zero_count_rows_for_services_without_actions(spine):
     assert "not evidence of safety" in s2["coverage_note"]
     nt = next(r for r in service_rows if r["service_approval_number"] == "SE-00000007")
     assert nt["jurisdictions_publishing"] == "NT register: not yet collected"
+    # Nothing is known of what a register not collected publishes.
+    assert nt["coverage_note"] == f"NT register: not yet collected. {je.SAFETY_SENTENCE}"
     assert len(provider_rows) == len(spine.profiles)
 
 

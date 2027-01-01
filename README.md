@@ -8,21 +8,17 @@ them) into one honest, longitudinal record per service and provider.
 
 ## Status
 
-Data collection and joining are working. There is no public website yet: one follows only after
-legal review. ACECQA has given written permission (8 December 2026) for the non-commercial uses
-set out in our request (`docs/02-acecqa-consent-request.md`), subject to its Terms of Use.
+The public website is https://transparencyincare.org. ACECQA has given written permission
+(8 December 2026) for the non-commercial uses set out in our request
+(`docs/02-acecqa-consent-request.md`), subject to its Terms of Use.
 
 Quality ratings and service and provider approvals are issued by the state and territory
 regulatory authorities, not by ACECQA. ACECQA publishes them in the National Registers.
 
-| | |
-|---|---|
-| Enforcement actions collected | 3,543, from NSW, Victoria, Queensland, South Australia, Western Australia, Tasmania and the Commonwealth |
-| Joined to an approved service or provider on the National Registers | 91.5 per cent; every remaining row carries a stated reason |
-| Providers resolved to an ABN | 901 of the 1,210 with the largest footprint or any enforcement action |
-
-These collection figures describe the pipeline snapshot, not all regulator publications.
-The [ACT regulator's Enforcement Actions Register](https://www.act.gov.au/education-and-training/education-service-providers/regulating-early-childhood-education-and-care/enforcement-actions-register) has been collected since 22 December 2026 and is not in the figures above. [Quality Education and Care NT directs readers to Starting Blocks](https://education.nt.gov.au/committees-regulators-and-advisory-groups/quality-education-and-care-nt/enforcement-action-taken-by-regulatory-authority) for its published actions.
+Enforcement actions are collected from the registers of NSW, Victoria, Queensland, South Australia,
+Western Australia, Tasmania, the ACT and the Commonwealth. How many were read from each, and how they
+were matched, is on the [method page](https://transparencyincare.org/method). The Northern Territory is not
+collected yet: [Quality Education and Care NT directs readers to Starting Blocks](https://education.nt.gov.au/committees-regulators-and-advisory-groups/quality-education-and-care-nt/enforcement-action-taken-by-regulatory-authority) for its published actions.
 
 ## How data is collected
 

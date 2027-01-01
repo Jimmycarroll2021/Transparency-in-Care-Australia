@@ -84,7 +84,7 @@ def _stale(meta: dict) -> set[str]:
     ref = date.fromisoformat(meta["captured"]["ratings"] or meta["built_at"][:10])
     return {
         j
-        for j, day in meta["captured"]["registers"].items()
+        for j, day in meta["captured"]["read"].items()
         if (ref - date.fromisoformat(day)).days > STALE_AFTER_DAYS
     }
 
@@ -126,7 +126,7 @@ def _shown_date(page, iso: str) -> str:
     )
 
 
-WARNING = "has not been refreshed since that date"
+WARNING = "has not been refreshed since"
 
 
 @pytest.mark.parametrize("view", sorted(VIEWPORTS))
@@ -195,14 +195,102 @@ def test_an_action_from_a_register_not_refreshed_carries_the_warning(site, brows
         page.close()
 
 
-def test_a_service_with_no_action_says_that_is_not_evidence_of_safety(site, browser, data):
-    row = _pick(data, lambda r, acts: r["at"] == 0 and not acts)
+@pytest.mark.parametrize("state", ["NSW", "VIC", "QLD", "SA", "WA", "TAS", "ACT", "NT"])
+def test_a_service_with_no_action_says_how_far_the_records_run(site, browser, data, state):
+    row = _pick(data, lambda r, acts: r["st"] == state and r["at"] == 0 and not acts)
+    meta = data["meta"]
     page = browser.new_page(viewport=VIEWPORTS["phone"])
     try:
-        text = _open_service(page, site, row).inner_text()
-        assert "None published" in text
+        text = " ".join(_open_service(page, site, row).inner_text().split())
+        assert (
+            "We found no enforcement action matched to this service in the records we hold." in text
+        )
+        assert "None published" not in text
+        if state == "NT":
+            assert (
+                "The NT regulator's actions are not collected yet, so they do not appear here."
+                in text
+            )
+        else:
+            to = _shown_date(page, meta["records"][state][1])
+            read = _shown_date(page, meta["captured"]["read"][state])
+            assert (
+                f"The {state} regulator's records run to {to} and were last read on {read}; newer "
+                "actions may not appear." in text
+            )
         assert "not evidence of safety" in text
         assert "National Registers" in text
+    finally:
+        page.close()
+
+
+def test_a_territory_service_with_a_federal_action_does_not_say_none_can_appear(
+    site, browser, data
+):
+    # It said none could appear, above the Australian Government action it listed (2027-01-01).
+    row = _pick(data, lambda r, acts: r["st"] == "NT" and acts)
+    page = browser.new_page(viewport=VIEWPORTS["phone"])
+    try:
+        detail = _open_service(page, site, row)
+        text = " ".join(detail.inner_text().split())
+        assert "The NT regulator's actions are not collected yet, so they do not appear" in text
+        assert "none can appear" not in text
+        assert "reflects only what that register publishes" not in text
+        assert "Australian Government Department of Education · matched by" in text
+    finally:
+        page.close()
+
+
+def test_a_service_with_only_older_actions_does_not_say_none_was_found(site, browser, data):
+    row = _pick(data, lambda r, acts: r["a"] == 0 and r["at"] > 0)
+    page = browser.new_page(viewport=VIEWPORTS["phone"])
+    try:
+        text = " ".join(_open_service(page, site, row).inner_text().split())
+        window = [_shown_date(page, data["meta"]["window"][k]) for k in ("start", "end")]
+        assert (
+            f"We found no enforcement action issued {window[0]} to {window[1]} that is matched to "
+            "this service in the records we hold." in text
+        )
+        assert "We found no enforcement action matched" not in text
+        assert "listed below for completeness" in text
+    finally:
+        page.close()
+
+
+@pytest.mark.parametrize("view", sorted(VIEWPORTS))
+def test_number_matches_and_name_matches_are_counted_apart(site, browser, data, view):
+    number = sum(1 for r in data["rows"] if r["ak"] > 0)
+    name = sum(1 for r in data["rows"] if r["a"] > 0 and r["ak"] == 0)
+    page = browser.new_page(viewport=VIEWPORTS[view])
+    try:
+        page.goto(site)
+        page.get_by_placeholder("Search a service, suburb or provider").wait_for(timeout=30_000)
+        if view == "phone":
+            page.get_by_role("button", name=re.compile("Key and numbers")).click()
+        panel = page.locator(
+            "section", has=page.get_by_role("heading", name="Australia", exact=True)
+        )
+        text = " ".join(panel.inner_text().split())
+        assert f"{number:,} of {len(data['rows']):,} services" in text
+        apart = "Possible matches by name only, not confirmed and not included above"
+        assert f"{apart}: {name:,}." in text
+        assert "Queensland's register prints no approval numbers" in text
+        assert f"{number + name:,}" not in text
+        assert "%" not in text, "a share of services compares registers that cover different years"
+        for st in _load("states.json"):
+            cells = panel.get_by_role("row", name=re.compile(rf"^{st['code']}\b")).inner_text()
+            cells = " ".join(cells.split())
+            assert f"{st['services']:,} {st['byNumber']:,}" in cells, cells
+            if st["code"] == "NT":
+                assert "not collected" in cells
+            else:
+                first, last = data["meta"]["records"][st["code"]]
+                # The date as the page prints it, without the day.
+                months = [_shown_date(page, d).split(" ", 1)[1] for d in (first, last)]
+                assert " to ".join(months) in cells, cells
+                read = _shown_date(page, data["meta"]["captured"]["read"][st["code"]])
+                assert read in cells, cells
+        assert panel.evaluate("e => e.scrollWidth <= e.clientWidth")
     finally:
         page.close()
 

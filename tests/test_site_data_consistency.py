@@ -41,7 +41,10 @@ def test_state_totals_match_services(built):
     for st in states:
         mine = [s for s in services if s["st"] == st["code"]]
         assert st["services"] == len(mine)
-        assert st["withActionsWindow"] == sum(1 for s in mine if s["a"] > 0)
+        # Matches by approval number and by name alone are counted apart and never added up.
+        assert st["byNumber"] == sum(1 for s in mine if s["ak"] > 0)
+        assert st["nameOnly"] == sum(1 for s in mine if s["a"] > 0 and s["ak"] == 0)
+        assert "withActionsWindow" not in st
 
 
 def test_published_actions_are_the_counted_rows_minus_the_withheld_ones(built):
@@ -219,8 +222,33 @@ def test_every_source_shown_has_the_date_its_copy_was_saved(built):
     captured = meta["captured"]
     assert shown <= set(captured["registers"]), shown - set(captured["registers"])
     built_on = date.fromisoformat(meta["built_at"][:10])
-    for day in [captured["ratings"], *captured["registers"].values()]:
+    for day in [captured["ratings"], *captured["registers"].values(), *captured["read"].values()]:
         assert date.fromisoformat(day) <= built_on
+
+
+def test_each_register_says_how_far_its_records_run_and_when_it_was_last_read(built):
+    # "NSW records run to 29 June 2026" is worked out from the table on every build.
+    import csv
+
+    from scrapers.common import PROCESSED_DIR, PROJECT_ROOT
+
+    meta = built[2]
+    captured = meta["captured"]
+    with (PROCESSED_DIR / "enforcement-actions-all.csv").open(newline="", encoding="utf-8") as fh:
+        rows = [r for r in csv.DictReader(fh) if r["counted_in_totals"] == "True"]
+    dates = {}
+    for r in rows:
+        if r["date_issued"]:
+            dates.setdefault(r["jurisdiction"], []).append(r["date_issued"])
+    assert meta["records"] == {j: [min(d), max(d)] for j, d in sorted(dates.items())}
+    assert set(captured["read"]) == set(captured["registers"]) == set(meta["records"])
+    for j, day in captured["registers"].items():
+        if j != "NSW":
+            assert captured["read"][j] == day, j
+    # New South Wales keeps the copies it has when a newer save holds the same files, so its
+    # importer records the day the last set it read in full was saved.
+    recorded = (PROJECT_ROOT / "data" / "nsw-register-read.txt").read_text().strip()
+    assert captured["read"]["NSW"] == recorded
 
 
 def test_the_check_date_shown_is_the_recorded_one(built):

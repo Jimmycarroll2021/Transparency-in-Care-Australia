@@ -181,3 +181,12 @@ def test_the_act_licence_credit_is_given_in_the_owners_words(name):
 )
 def test_the_written_summaries_say_no_action_is_not_evidence(name):
     assert "is not evidence" in (ROOT / name).read_text(encoding="utf-8")
+
+
+def test_the_coverage_notes_are_in_plain_words():
+    # Shown beside every service: what its state's register covers.
+    meta = json.loads((ROOT / "site" / "public" / "data" / "meta.json").read_text())
+    jargon = re.compile(r"\b(?:HTML|PDFs?|CCS|ECRU|CTH|keys?|discretionary|rolling|onward|live)\b")
+    assert len(meta["coverage"]) == 8
+    for state, note in meta["coverage"].items():
+        assert not jargon.search(note), (state, jargon.search(note).group())

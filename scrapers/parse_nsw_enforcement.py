@@ -25,7 +25,9 @@ from the copies already held: a fetched page was refused and not archived, or th
 not be fetched (an error stopped fetching, such as an HTTP error or a robots.txt refusal on the
 index page, or not one linked PDF could be fetched). On 1 or 2
 data/processed/nsw-enforcement-actions.* are left unchanged and the run summary is printed to
-stdout only.
+stdout only. data/nsw-register-read.txt takes the day the register page and every document it
+links were fetched, or saved for an import (its folder is named for that day), when all were read
+without a fault. It never moves back, and no other run changes it.
 """
 
 from __future__ import annotations
@@ -164,6 +166,7 @@ def write_pdf_snapshot(fetched: common.Fetched, slug: str, extra_meta: dict | No
     return path
 
 
+LAST_READ = "nsw-register-read.txt"  # in data/: the day the whole register was last read
 IMPORT_READER = "none: a file saved from the register's website, imported from a folder"
 _CANONICAL = re.compile(r"""<link\b[^>]*\brel\s*=\s*["']canonical["'][^>]*>""", re.IGNORECASE)
 _HREF_ATTR = re.compile(r"""\bhref\s*=\s*["']([^"']+)["']""", re.IGNORECASE)
@@ -1498,7 +1501,8 @@ def main(argv: list[str] | None = None) -> int:
         "--import-dir",
         type=Path,
         help="read the register page and its PDFs from a folder of files saved from the "
-        "register's website, in place of fetching them; every check still applies",
+        "register's website, in place of fetching them; every check still applies. The folder is "
+        "named for the day the files were saved, such as 2026-12-18",
     )
     args = ap.parse_args(argv)
     if args.import_dir and args.skip_fetch:
@@ -1509,6 +1513,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.import_dir:
         # A folder that lacks a linked file is not a capture of the register: nothing is archived.
         try:
+            saved_on = date.fromisoformat(args.import_dir.name)
             reader = folder_reader(args.import_dir)
             absent = reader.missing()
         except (OSError, ValueError) as exc:
@@ -1582,6 +1587,14 @@ def main(argv: list[str] | None = None) -> int:
         # Not refreshed in full: the weekly job's Register health step names the register.
         log.warning("%s: %s; outputs written from the copies held", SOURCE, "; ".join(problems))
         return EXIT_KEPT_LAST_GOOD
+    if not args.skip_fetch and not fetch_summary["errors"]:
+        # The register page and every document it links were read and passed. Copies that had not
+        # changed are not saved again, so the day is recorded here and shown beside their date.
+        # Importing an older save again is not a newer read.
+        day = (saved_on if args.import_dir else common.utc_now().date()).isoformat()
+        recorded = PROJECT_ROOT / "data" / LAST_READ
+        if not recorded.exists() or recorded.read_text(encoding="utf-8").strip() < day:
+            recorded.write_text(f"{day}\n", encoding="utf-8")
     return 0
 
 
