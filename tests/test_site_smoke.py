@@ -799,6 +799,45 @@ def test_marks_in_a_name_do_not_lose_a_match(site, browser, data):
         page.close()
 
 
+def test_a_name_with_marks_in_it_finds_only_that_name(site, browser, data):
+    # "C&K" was read as a "c" and a "k" anywhere, so it listed 7,280 services, 476 of them with
+    # actions and not one of those C&K's (independent review, 2027-01-02).
+    everyone = _everyone(data)
+    page = browser.new_page(viewport=VIEWPORTS["desktop"])
+
+    def found(typed: str) -> set[str]:
+        results = _search(page, site, typed)
+        page.get_by_role("status").filter(has_text=re.compile("match|No service")).wait_for()
+        more = page.get_by_role("button", name=re.compile("^Show more"))
+        for _ in range(40):
+            if not more.count():
+                break
+            more.click()
+        return set(_numbers(results)) if results.count() else set()
+
+    try:
+        for typed, printed in (("C&K", r"\bC\W*K"), ("P&C", r"\bP\W*C"), ("24/7", r"\b24\W*7")):
+            want = {
+                se
+                for se, r in everyone.items()
+                if re.search(printed, f"{r['n'] or ''} | {r['pn'] or ''} | {r['sub']}", re.I)
+            }
+            got = found(typed)
+            assert got and got <= want, (typed, len(got), len(got - want))
+            assert found(typed.replace("&", " & ")) == got, typed
+        flagged = [se for se in found("C&K") if everyone[se]["a"] > 0]
+        page.goto(site)
+        page.get_by_label("Only services with actions").check()
+        page.get_by_placeholder(SEARCH).fill("C&K")
+        listed = page.get_by_role("list", name="Search results")
+        assert (set(_numbers(listed)) if listed.count() else set()) <= set(flagged)
+        for typed in ("\u6771\u4eac", "a+"):
+            _search(page, site, typed)
+            assert page.get_by_text("No service found.").first.is_visible(), typed
+    finally:
+        page.close()
+
+
 def test_results_follow_the_filters_and_say_what_they_hide(site, browser, data):
     everyone = _everyone(data)
     read = ("n", "sub", "st", "pc", "se", "pr", "pn")

@@ -84,7 +84,7 @@ const plain = (text: string) =>
   text
     .toLowerCase()
     .normalize("NFD")
-    .replace(/[\u0300-\u036f'\u2018\u2019`]/g, "")
+    .replace(/[\u0300-\u036f'\u2018\u2019\u02bc\u2032\u00b4`]/g, "")
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 
@@ -95,14 +95,23 @@ const searchable = (s: Service) => ({
   all: plain([s.n, s.sub, s.st, s.pc, s.se, s.pr, s.pn].join(" ")),
 });
 
+/** Each word typed, found anywhere. One that a mark breaks up ("C&K", "24/7") is found only whole. */
+const wordsOf = (typed: string) =>
+  typed
+    .replace(/\s*&\s*/g, "&")
+    .split(/\s+/)
+    .map(plain)
+    .filter(Boolean)
+    .map((word) => (word.includes(" ") ? ` ${word}` : word));
+
 /** How well a service matches what was typed: 0 is best, -1 is no match. */
-function matchRank({ s, name, sub, all }: ReturnType<typeof searchable>, q: string) {
+function matchRank({ s, name, sub, all }: ReturnType<typeof searchable>, q: string, words: string[]) {
   // An approval number, with or without its hyphen.
   if (/^(se|pr)[\d ]*\d$/.test(q)) {
     const number = q.replaceAll(" ", "");
     return [s.se, s.pr].some((n) => n?.toLowerCase().replace("-", "").startsWith(number)) ? 0 : -1;
   }
-  if (!q.split(" ").every((word) => all.includes(word))) return -1;
+  if (!words.every((word) => ` ${all}`.includes(word))) return -1;
   if (s.pc === q) return 0;
   if (name.startsWith(q)) return 1;
   if (sub.startsWith(q)) return 2;
@@ -723,16 +732,17 @@ export function Atlas() {
 
   // ---- Search
   const index = useMemo(() => [...(data?.services ?? []), ...(data?.offMap ?? [])].map(searchable), [data]);
-  const q = plain(query);
-  const searched = q.length >= 2;
+  const searched = query.trim().length >= 2;
   const found = useMemo(() => {
-    if (!searched) return [];
+    const q = plain(query);
+    if (q.length < 2) return [];
+    const words = wordsOf(query);
     return index
-      .map((entry) => ({ s: entry.s, rank: matchRank(entry, q) }))
+      .map((entry) => ({ s: entry.s, rank: matchRank(entry, q, words) }))
       .filter((m) => m.rank >= 0)
       .sort((a, b) => a.rank - b.rank || byName.compare(a.s.n ?? "\uffff", b.s.n ?? "\uffff"))
       .map((m) => m.s);
-  }, [index, q, searched]);
+  }, [index, query]);
   const results = useMemo(() => found.filter((s) => visible(s, filter)), [found, filter]);
   const hidden = found.length - results.length;
   const hiddenNote =
