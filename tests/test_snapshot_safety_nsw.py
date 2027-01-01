@@ -1149,6 +1149,29 @@ def test_an_import_archives_the_saved_files_and_reads_only_what_the_page_links(e
     )
 
 
+def test_only_a_save_read_in_full_moves_the_day_the_register_was_last_read(env, tmp_path):
+    # The day came from the newest register page archived, which is written before the documents
+    # are checked: a save with a broken document still read as a fresh read (2027-01-01).
+    day = env.root / "data" / nsw.LAST_READ
+    good = {
+        "Q1_Cancellations_Providers_2025_2026.pdf": genuine(THIRTEEN_ROWS),
+        "Q1_Cancellations_Services_2025_2026.pdf": genuine(NINE_ROWS),
+    }
+    hold_register(env)
+    assert nsw.main(["--skip-fetch"]) == 0
+    assert not day.exists(), "parsing the copies held is not a read of the register"
+
+    folder = saved_folder(tmp_path, good)
+    broken = folder / "Q1_Cancellations_Services_2025_2026.pdf"
+    broken.write_bytes(good[broken.name][:2000])
+    assert nsw.main(["--import-dir", str(folder)]) == common.EXIT_KEPT_LAST_GOOD
+    assert not day.exists(), "a save with a refused document was counted as a read"
+
+    broken.write_bytes(good[broken.name])
+    assert nsw.main(["--import-dir", str(folder)]) == 0
+    assert day.read_text() == f"{NOW:%Y-%m-%d}\n"
+
+
 def test_an_import_folder_missing_a_linked_file_archives_nothing(env, tmp_path, caplog):
     hold_old_address(env)
     out, prov = seed_outputs(env)

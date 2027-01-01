@@ -919,7 +919,7 @@ export function Atlas() {
                 <span className="inline-block h-2.5 w-2.5 rounded-full border" style={{ borderColor: `rgb(${EMBER})` }} /> Matched by name only, not confirmed
               </li>
               <li className="flex items-center gap-2">
-                <span className="inline-block h-2 w-2" style={{ background: `rgba(${CHALK},0.4)` }} /> No action found in the window
+                <span className="inline-block h-2 w-2" style={{ background: `rgba(${CHALK},0.4)` }} /> No action matched in the window
               </li>
               <li className="flex items-center gap-2 text-mist">
                 <span className="inline-block h-2.5 w-2.5 rounded-full border border-ember/60" /> Pulsing: latest action in the final 12 months of the window
@@ -989,9 +989,9 @@ export function Atlas() {
                 <thead>
                   <tr className="text-left font-mono text-mist">
                     <th className="font-normal">State</th>
-                    <th className="text-right font-normal">Services</th>
+                    <th className="pl-2 text-right font-normal">Services</th>
                     <th className="pl-2 text-right font-normal">Matched</th>
-                    <th className="pl-4 font-normal">Records cover</th>
+                    <th className="pl-2.5 font-normal">Records cover</th>
                   </tr>
                 </thead>
                 <tbody className="tabular-nums">
@@ -1009,7 +1009,7 @@ export function Atlas() {
                       </td>
                       <td className="text-right">{st.services.toLocaleString()}</td>
                       <td className="text-right">{st.byNumber.toLocaleString()}</td>
-                      <td className="py-0.5 pl-4 whitespace-nowrap">
+                      <td className="py-0.5 pl-2.5 whitespace-nowrap">
                         {data.meta.records[st.code] ? (
                           <>
                             {data.meta.records[st.code]!.map(fmtMonth).join(" to ")}
@@ -1130,9 +1130,9 @@ function HoverService({ s, winText }: { s: Service; winText: string }) {
               {s.a} in the window{s.ak < s.a ? `, ${s.a - s.ak} by name only` : ""}
             </span>
           ) : s.at > 0 ? (
-            "None found in the window"
+            "None matched in the window"
           ) : (
-            "None found"
+            "None matched"
           )}
           {s.at > s.a ? <span className="text-mist"> ({s.at - s.a} other on file)</span> : null}
         </dd>
@@ -1287,9 +1287,9 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
               <span className="text-ember">{s.a}</span> in {winText}
             </>
           ) : s.at > 0 ? (
-            <>No enforcement action issued {winText} found in the records we hold.</>
+            <>We found no enforcement action issued {winText} that is matched to this service in the records we hold.</>
           ) : (
-            <>No enforcement action found in the records we hold.</>
+            <>We found no enforcement action matched to this service in the records we hold.</>
           )}
         </p>
         <p className="mt-1 text-[12px] leading-snug text-mist">{recordsReach(data.meta, s.st)}</p>
@@ -1327,7 +1327,7 @@ function Detail({ s, data, winText, siblings, onClose }: { s: Service; data: Atl
               )}
               {registerStale(data.meta, a[2]) && (
                 <p className="mt-1 text-[11px] text-ember">
-                  This register has not been refreshed since that date. The regulator may have changed or removed this record: check the primary record.
+                  This register has not been refreshed since {fmtDate(data.meta.captured.read[a[2]] ?? null)}. The regulator may have changed or removed this record: check the primary record.
                 </p>
               )}
               {a[4] && (
@@ -1484,7 +1484,8 @@ function About({ data, winText, onClose }: { data: AtlasData; winText: string; o
           ))}
       </ul>
       <p className="mt-2 text-mist">
-        A register&apos;s date is when this site saved the copy it uses. A register marked not refreshed since could not be read again after that
+        A register&apos;s date is when this site saved the newest copy it uses; where the register was read again after that, the later date is given too. A
+        register marked not refreshed since could not be read again after that
         date, so actions the regulator has added since are missing here, and an action it has since changed or removed may still be shown. Check the
         regulator&apos;s own record before relying on an entry from such a register.
       </p>

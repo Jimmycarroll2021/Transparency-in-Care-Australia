@@ -254,7 +254,7 @@ def test_each_register_says_how_far_its_records_run_and_when_it_was_last_read(bu
     # "NSW records run to 29 June 2026" is worked out from the table on every build.
     import csv
 
-    from scrapers.common import PROCESSED_DIR, RAW_DIR
+    from scrapers.common import PROCESSED_DIR, PROJECT_ROOT
 
     meta = built[2]
     captured = meta["captured"]
@@ -270,14 +270,10 @@ def test_each_register_says_how_far_its_records_run_and_when_it_was_last_read(bu
         assert captured["read"][j] >= day, j
         if j != "NSW":
             assert captured["read"][j] == day, j
-    # New South Wales keeps the copies it has when a newer save holds the same files. The day of
-    # that save is the day the register was last read; a fetched index page alone is not.
-    saves = [
-        m["fetched_at"][:10]
-        for p in (RAW_DIR / "nsw-enforcement").glob("*.html.meta.json")
-        if (m := json.loads(p.read_text())).get("imported")
-    ]
-    assert captured["read"]["NSW"] == max(saves)
+    # New South Wales keeps the copies it has when a newer save holds the same files, so its
+    # importer records the day of the last save it read in full.
+    recorded = (PROJECT_ROOT / "data" / "nsw-register-read.txt").read_text().strip()
+    assert captured["read"]["NSW"] == max(recorded, captured["registers"]["NSW"])
 
 
 def test_the_check_date_shown_is_the_recorded_one(built):

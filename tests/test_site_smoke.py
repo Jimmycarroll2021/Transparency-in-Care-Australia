@@ -134,7 +134,7 @@ def _shown_date(page, iso: str) -> str:
     )
 
 
-WARNING = "has not been refreshed since that date"
+WARNING = "has not been refreshed since"
 
 
 @pytest.mark.parametrize("view", sorted(VIEWPORTS))
@@ -210,19 +210,41 @@ def test_a_service_with_no_action_says_how_far_the_records_run(site, browser, da
     page = browser.new_page(viewport=VIEWPORTS["phone"])
     try:
         text = " ".join(_open_service(page, site, row).inner_text().split())
-        assert "No enforcement action found in the records we hold." in text
+        assert (
+            "We found no enforcement action matched to this service in the records we hold." in text
+        )
         assert "None published" not in text
         if state == "NT":
-            assert "NT enforcement actions are not collected yet, so none can appear here." in text
+            assert (
+                "The NT regulator's actions are not collected yet, so they do not appear here."
+                in text
+            )
         else:
             to = _shown_date(page, meta["records"][state][1])
             read = _shown_date(page, meta["captured"]["read"][state])
             assert (
-                f"{state} records run to {to} and were last read on {read}; newer actions may not "
-                "appear." in text
+                f"The {state} regulator's records run to {to} and were last read on {read}; newer "
+                "actions may not appear." in text
             )
         assert "not evidence of safety" in text
         assert "National Registers" in text
+    finally:
+        page.close()
+
+
+def test_a_territory_service_with_a_federal_action_does_not_say_none_can_appear(
+    site, browser, data
+):
+    # It said none could appear, above the Australian Government action it listed (2027-01-01).
+    row = _pick(data, lambda r, acts: r["st"] == "NT" and acts)
+    page = browser.new_page(viewport=VIEWPORTS["phone"])
+    try:
+        detail = _open_service(page, site, row)
+        text = " ".join(detail.inner_text().split())
+        assert "The NT regulator's actions are not collected yet, so they do not appear" in text
+        assert "none can appear" not in text
+        assert "reflects only what that register publishes" not in text
+        assert "Australian Government Department of Education · matched by" in text
     finally:
         page.close()
 
@@ -233,8 +255,11 @@ def test_a_service_with_only_older_actions_does_not_say_none_was_found(site, bro
     try:
         text = " ".join(_open_service(page, site, row).inner_text().split())
         window = [_shown_date(page, data["meta"]["window"][k]) for k in ("start", "end")]
-        assert f"No enforcement action issued {window[0]} to {window[1]} found" in text
-        assert "No enforcement action found" not in text
+        assert (
+            f"We found no enforcement action issued {window[0]} to {window[1]} that is matched to "
+            "this service in the records we hold." in text
+        )
+        assert "We found no enforcement action matched" not in text
         assert "listed below for completeness" in text
     finally:
         page.close()

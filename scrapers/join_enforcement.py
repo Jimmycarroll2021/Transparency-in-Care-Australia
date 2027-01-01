@@ -402,7 +402,9 @@ def coverage_label(state: str | None) -> str:
 
 def coverage_note(state: str | None, cth_present: bool) -> str:
     label = coverage_label(state)
-    note = f"{label}. Zero or few actions here reflects only what that register publishes."
+    note = f"{label}."
+    if label in COVERAGE.values():
+        note += " Zero or few actions here reflects only what that register publishes."
     if cth_present:
         note += (
             f" {COVERAGE['CTH']}, for providers approved for the Child Care Subsidy in every state."

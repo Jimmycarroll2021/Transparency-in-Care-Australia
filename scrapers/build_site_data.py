@@ -59,6 +59,7 @@ WITHHELD = PROJECT_ROOT / "data" / "withheld-records.csv"
 # A plain-English label for each law the registers cite, beside the law's own heading.
 LAW_TOPICS = PROJECT_ROOT / "data" / "law-topics.csv"
 REGISTERS_CHECKED = PROJECT_ROOT / "data" / "national-registers-checked.txt"
+NSW_READ = PROJECT_ROOT / "data" / "nsw-register-read.txt"
 ABS_DIR = RAW_DIR / "abs-boundaries"
 
 STATE_CODES = {
@@ -651,14 +652,9 @@ def main() -> int:
             registers[a["jurisdiction"]] = max(registers.get(a["jurisdiction"], ""), day)
         if a["date_issued"]:
             issued[a["jurisdiction"]].append(a["date_issued"])
-    # When each was last read. An import of New South Wales' files that finds them unchanged keeps
-    # the older copies, so its newest imported register page gives the day.
-    imports = [
-        m["fetched_at"][:10]
-        for p in (RAW_DIR / "nsw-enforcement").glob("*.html.meta.json")
-        if (m := json.loads(p.read_text())).get("imported")
-    ]
-    read = {**registers, "NSW": max([registers["NSW"], *imports])}
+    # When each was last read. A read of New South Wales' files that finds them unchanged keeps
+    # the older copies, so its importer records the day of the last one without a fault.
+    read = {**registers, "NSW": max(registers["NSW"], NSW_READ.read_text().strip())}
     services_prov = json.loads(
         (PROCESSED_DIR / "acecqa-services-latest.provenance.json").read_text()
     )

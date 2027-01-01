@@ -25,7 +25,8 @@ from the copies already held: a fetched page was refused and not archived, or th
 not be fetched (an error stopped fetching, such as an HTTP error or a robots.txt refusal on the
 index page, or not one linked PDF could be fetched). On 1 or 2
 data/processed/nsw-enforcement-actions.* are left unchanged and the run summary is printed to
-stdout only.
+stdout only. data/nsw-register-read.txt takes the day of a run that read the register page and
+every document it links without a fault; no other run changes it.
 """
 
 from __future__ import annotations
@@ -164,6 +165,7 @@ def write_pdf_snapshot(fetched: common.Fetched, slug: str, extra_meta: dict | No
     return path
 
 
+LAST_READ = "nsw-register-read.txt"  # in data/: the day the whole register was last read
 IMPORT_READER = "none: a file saved from the register's website, imported from a folder"
 _CANONICAL = re.compile(r"""<link\b[^>]*\brel\s*=\s*["']canonical["'][^>]*>""", re.IGNORECASE)
 _HREF_ATTR = re.compile(r"""\bhref\s*=\s*["']([^"']+)["']""", re.IGNORECASE)
@@ -1582,6 +1584,11 @@ def main(argv: list[str] | None = None) -> int:
         # Not refreshed in full: the weekly job's Register health step names the register.
         log.warning("%s: %s; outputs written from the copies held", SOURCE, "; ".join(problems))
         return EXIT_KEPT_LAST_GOOD
+    if not args.skip_fetch and not fetch_summary["errors"]:
+        # The register page and every document it links were read and passed. Copies that had not
+        # changed are not saved again, so the day is recorded here and shown beside their date.
+        day = common.utc_now().date().isoformat()
+        (PROJECT_ROOT / "data" / LAST_READ).write_text(f"{day}\n", encoding="utf-8")
     return 0
 
 
