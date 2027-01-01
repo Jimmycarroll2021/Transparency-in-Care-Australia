@@ -1169,7 +1169,36 @@ def test_only_a_save_read_in_full_moves_the_day_the_register_was_last_read(env, 
 
     broken.write_bytes(good[broken.name])
     assert nsw.main(["--import-dir", str(folder)]) == 0
-    assert day.read_text() == f"{NOW:%Y-%m-%d}\n"
+    assert day.read_text() == "2026-12-18\n"  # the day the files were saved, not the day of the run
+
+
+def test_importing_an_older_save_again_does_not_move_the_day_last_read(env, tmp_path):
+    # The day came from the run, so a folder read again months later counted as a fresh read
+    # (independent review, 2027-01-01).
+    day = env.root / "data" / nsw.LAST_READ
+    folder = saved_folder(
+        tmp_path,
+        {
+            "Q1_Cancellations_Providers_2025_2026.pdf": genuine(THIRTEEN_ROWS),
+            "Q1_Cancellations_Services_2025_2026.pdf": genuine(NINE_ROWS),
+        },
+    )
+    day.write_text("2027-01-01\n")
+    assert nsw.main(["--import-dir", str(folder)]) == 0
+    assert day.read_text() == "2027-01-01\n"
+
+
+def test_an_import_folder_not_named_for_the_day_it_was_saved_archives_nothing(env, tmp_path):
+    hold_old_address(env)
+    folder = saved_folder(
+        tmp_path,
+        {
+            "Q1_Cancellations_Providers_2025_2026.pdf": genuine(THIRTEEN_ROWS),
+            "Q1_Cancellations_Services_2025_2026.pdf": genuine(NINE_ROWS),
+        },
+    )
+    assert nsw.main(["--import-dir", str(folder.rename(tmp_path / "nsw"))]) == 1
+    assert data_files(env.src) == sorted(OLD_NAMES)
 
 
 def test_an_import_folder_missing_a_linked_file_archives_nothing(env, tmp_path, caplog):
