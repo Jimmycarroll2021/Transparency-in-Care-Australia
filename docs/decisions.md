@@ -20,8 +20,8 @@ owner approved a plan of four releases the same day.
 - **Quality areas.** The owner decided on 2027-01-01 that ACECQA's permission already covers them: it
   is for "a service's current NQS rating and rating date", and the seven area ratings are part of
   that rating. They are shown as printed, in the standard's own order, with nothing worked out from
-  them. Earlier ratings and last visit dates are not shown. This adds to the table of what the site
-  publishes in the legal review entry below.
+  them. Earlier ratings and last visit dates are not shown. This adds to the table
+  "What the site publishes about named organisations" below.
 - **Wording under rights.** South Australia reserves all rights, so its entries show the laws cited
   and never its own text, and each says so. For Queensland, Tasmania and the Commonwealth the licence is
   confirmed first. Confirmed 2027-01-01: all three are CC BY 4.0
