@@ -1,14 +1,21 @@
 law,heading,plain
+Law 12,Applicant must be fit and proper person,Being a fit and proper person
+Law 31,Grounds for cancellation of provider approval,Grounds for cancelling a provider's approval
 Law 51,Conditions on service approval,Conditions on the service's approval
 Law 56,Notice of change to nominated supervisor,Telling the regulator about a change of nominated supervisor
+Law 70,Grounds for suspension of service approval,Grounds for suspending a service's approval
+Law 73,Suspension of service approval without show cause,Suspending a service's approval without first asking the provider to show cause
+Law 103,Offence to provide an education and care service without service approval,Having approval before running a service
 Law 161,Offence to operate education and care service without nominated supervisor,Having a nominated supervisor
 Law 161A,Offence for nominated supervisor not to meet prescribed minimum requirements,Nominated supervisor meeting the minimum requirements
 Law 162,Offence to operate education and care service unless responsible person is present,Having a responsible person present
 Law 162A,Persons in day‑to‑day charge and nominated supervisors to have child protection training,Child protection training for the people in charge
+Law 163,Offence relating to appointment or engagement of family day care co-ordinators,Having family day care co-ordinators
+Law 164,Offence relating to assistance to family day care educators,Supporting family day care educators
 Law 164A,Offence relating to the education and care of children by family day care service,How a family day care service educates and cares for children
 Law 165,Offence to inadequately supervise children,Supervising children properly
-Law 166,Offence to use inappropriate discipline,No inappropriate discipline of children
-Law 166A,Offence to subject child to inappropriate conduct,No inappropriate conduct towards a child
+Law 166,Offence to use inappropriate discipline,Rule against inappropriate discipline of children
+Law 166A,Offence to subject child to inappropriate conduct,Rule against inappropriate conduct towards a child
 Law 167,Offence relating to protection of children from harm and hazards,Protecting children from harm and hazards
 Law 168,Offence relating to required programs,Providing the required educational program
 Law 169,Offence relating to staffing arrangements,Having the required staffing
@@ -21,9 +28,11 @@ Law 175F,"Offences relating to capturing, storing or transmitting images of chil
 Law 175H,Offences relating to possession or control of personal devices—approved providers and nominated supervisors,Having or controlling personal devices: providers and nominated supervisors
 Law 175I,Offences relating to possession or control of person devices – person working directly with children,Having or controlling personal devices: people working directly with children
 Law 188,Offence to engage person to whom prohibition notice applies,Not engaging a person who is under a prohibition notice
+Law 197,Powers of entry for assessing and monitoring approved education and care service,The regulator's power to enter and check a service
 Law 208,Offence to fail to assist authorised officer,Assisting an authorised officer
 Law 223B,NSW Minister may give direction,Following a direction from the NSW Minister
 Law 261A,Power of Regulatory Authority to give directions,Following a direction from the NSW regulator
+Law 269,"Register of family day care educators, co-ordinators and assistants","Keeping a register of family day care educators, co-ordinators and assistants"
 Law 269E,Approved provider must give information to the National Authority for the National Early Childhood Worker Register,Giving information for the National Early Childhood Worker Register
 Law 295,False or misleading information or documents,Not giving false or misleading information or documents
 Reg 31,Condition on service approval—quality improvement plan,Having a quality improvement plan (condition on the service's approval)
@@ -70,6 +79,7 @@ Reg 102F,Children disembarking a means of transport—centre-based service,Child
 Reg 103,"Premises, furniture and equipment to be safe, clean and in good repair","Premises, furniture and equipment that are safe, clean and in good repair"
 Reg 104,Fencing,Fencing
 Reg 105,"Furniture, materials and equipment","Furniture, materials and equipment"
+Reg 106,Laundry and hygiene facilities,Laundry and hygiene facilities
 Reg 107,Space requirements—indoor space,Indoor space
 Reg 108,Space requirements—outdoor space,Outdoor space
 Reg 109,Toilet and hygiene facilities,Toilets and hygiene facilities
@@ -107,6 +117,7 @@ Reg 149,Volunteers and students,Records of volunteers and students
 Reg 150,Responsible person,Record of the responsible person
 Reg 151,Record of educators working directly with children,Record of educators working directly with children
 Reg 152,Record of access to early childhood teachers,Record of access to early childhood teachers
+Reg 153,"Register of family day care educators, co-ordinators and educator assistants","Keeping a register of family day care educators, co-ordinators and educator assistants"
 Reg 154A,National Early Childhood Worker Register,National Early Childhood Worker Register
 Reg 155,Interactions with children,How staff interact with children
 Reg 156,Relationships in groups,Relationships in groups

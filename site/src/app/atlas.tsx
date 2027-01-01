@@ -1079,8 +1079,6 @@ function LawList({ laws }: { laws: [string, string[]][] }) {
 function Why({ a }: { a: Action }) {
   const r = a[6] ?? {};
   const laws = r.l ?? [];
-  // These lists open "Due to non-compliance with" or "has contravened"; other entries only name the laws.
-  const notFollowed = a[2] === "NSW" || a[2] === "VIC" || (a[2] === "SA" && !r.q);
   const heading = "font-mono text-[10px] tracking-[0.1em] text-mist uppercase";
   return (
     <div className="mt-2 border-t border-edge pt-2">
@@ -1089,7 +1087,7 @@ function Why({ a }: { a: Action }) {
       {laws.length > 0 && (
         <>
           <p className="mt-1.5 text-[11px] text-mist">
-            {notFollowed ? "Laws the register says were not followed" : "Laws cited"} ({laws.reduce((n, [, refs]) => n + refs.length, 0)})
+            {r.q ? "Laws cited" : "Laws the register says were not followed"} ({laws.reduce((n, [, refs]) => n + refs.length, 0)})
           </p>
           <LawList laws={laws.slice(0, LAWS_SHOWN)} />
           {laws.length > LAWS_SHOWN && (
@@ -1098,18 +1096,19 @@ function Why({ a }: { a: Action }) {
               <LawList laws={laws.slice(LAWS_SHOWN)} />
             </details>
           )}
-          {!r.t && !r.q && !r.w && <p className="mt-1.5 text-[11px] text-mist">The register lists the laws, not what happened.</p>}
+          {!r.t && a[2] !== "SA" && <p className="mt-1.5 text-[11px] text-mist">The register lists the laws, not what happened.</p>}
         </>
       )}
-      {r.q && (
+      {r.b && <p className="mt-1 text-[11px] text-mist">The register counts {r.b} and does not name them.</p>}
+      {a[2] === "SA" && a[6] && (
         <p className="mt-1.5 text-[11px] text-mist">
-          The register says more than this site may repeat under South Australia&apos;s copyright terms. Read it in the primary record.
+          South Australia&apos;s copyright terms do not let this site repeat the register&apos;s own text. Read the rest in the primary record.
         </p>
       )}
       {r.w && (
         <p className="mt-1 text-[11px] text-mist">This site leaves out the register&apos;s text because it may identify a person. See the primary record.</p>
       )}
-      {!r.t && !laws.length && !r.q && !r.w && (
+      {!r.t && !laws.length && !r.b && !r.w && (
         <p className="mt-1 text-[11px] text-mist">
           {a[2] === "WA" ? "Western Australia's register does not print reasons." : "The register entry gives no reason. The primary record may say more."}
         </p>
@@ -1117,13 +1116,7 @@ function Why({ a }: { a: Action }) {
       {(r.o || (ASKS_FOR_A_FIX.includes(a[1]) && !r.w)) && (
         <>
           <h4 className={`mt-2 ${heading}`}>Has it been fixed?</h4>
-          <p className="mt-1 text-[12px] leading-snug text-chalk">
-            {r.o === "done"
-              ? "The register says the provider did what the regulator required."
-              : r.o === "evidence"
-                ? "The register says the provider gave evidence that it has complied."
-                : "This register entry does not say."}
-          </p>
+          <p className="mt-1 text-[12px] leading-snug text-chalk">{r.o ?? "This register entry does not say."}</p>
         </>
       )}
     </div>

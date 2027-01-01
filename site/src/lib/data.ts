@@ -43,10 +43,11 @@ export type Suburb = { c: string; n: string; s: boolean; rings: number[][] };
 export type SuspensionPeriod = [string | null, string | null, string | null];
 /** What the register entry says (scrapers/action_detail.py). Null where it prints no reason. */
 export type Reason = {
-  l?: [string, string[]][]; // laws cited: plain-English label ("" where there is none) and the references printed
+  l?: [string, string[]][]; // laws cited: plain-English label, or the printed heading in quotation marks, and the references
   t?: string; // the register's own words
-  q?: 1; // the register says more, in words this site may not repeat
-  o?: "done" | "evidence"; // outcome printed
+  q?: 1; // the laws come from sentences, not from a list of laws not followed
+  b?: string; // a printed count of breaches that are not named
+  o?: string; // the printed outcome, in this site's words
   w?: 1; // withheld here because it may identify a person
 };
 /** [date, action type, jurisdiction, matched by approval number (1) or name only (0), source URL, period, reason] */

@@ -414,11 +414,17 @@ def test_each_action_says_why_the_regulator_acted(site, browser, data, view):
     laws_only = "The register lists the laws, not what happened."
     silent = "This register entry does not say."
     notice = "compliance_notice"
+    not_followed = "Laws the register says were not followed"
+    rights = "South Australia's copyright terms do not let this site repeat"
     cases = [
         (lambda a, r: a[2] == "NSW" and a[1] == notice and len(r.get("l", [])) > 5, [laws_only, silent]),
-        (lambda a, r: a[2] == "ACT" and a[1] == notice and "t" in r and "l" in r, ["Laws cited", silent]),
-        (lambda a, r: r.get("o") == "done", ["The register says the provider did what the regulator"]),
-        (lambda a, r: a[2] == "SA" and "q" in r, ["under South Australia's copyright terms"]),
+        (lambda a, r: a[2] == "ACT" and a[1] == notice and "t" in r and "l" in r, [not_followed, silent]),
+        (lambda a, r: a[2] == "SA" and "q" in r and "l" in r, ["Laws cited", rights]),
+        (lambda a, r: a[2] == "SA" and "l" in r and "q" not in r, [not_followed, rights]),
+        (lambda a, r: a[2] == "SA" and "o" in r, ["HAS IT BEEN FIXED?"]),
+        (lambda a, r: "not this action" in r.get("o", ""), ["HAS IT BEEN FIXED?"]),
+        (lambda a, r: a[2] == "TAS" and "o" in r, ["HAS IT BEEN FIXED?"]),
+        (lambda a, r: "b" in r and "t" not in r, ["breaches and does not name them."]),
         (lambda a, r: "w" in r, ["because it may identify a person"]),
         (lambda a, r: a[2] == "WA", ["Western Australia's register does not print reasons."]),
     ]  # fmt: skip
@@ -437,6 +443,9 @@ def test_each_action_says_why_the_regulator_acted(site, browser, data, view):
             for words in says:
                 assert words in text, (row["se"], words)
             assert " ".join(reason.get("t", "").split()) in text, row["se"]
+            assert reason.get("o", "") in text, row["se"]
+            assert ("o" in reason) <= (silent not in text), row["se"]
+            assert action[2] != "SA" or laws_only not in text, row["se"]
             for label, refs in reason.get("l", []):
                 assert f"{label} {', '.join(refs)}".strip() in text, (row["se"], label)
             assert detail.evaluate("e => e.scrollWidth <= e.clientWidth"), row["se"]
