@@ -816,7 +816,7 @@ export function Atlas() {
                   </p>
                   <p>
                     <span className="mr-1.5 inline-block h-1.5 w-1.5 align-middle" style={{ background: `rgba(${CHALK},0.45)` }} aria-hidden="true" />
-                    Grey: none found in the registers this site collects, which is not evidence that a service is safe.
+                    Grey: none matched to the service in the registers this site collects, which is not evidence that a service is safe.
                   </p>
                 </>
               ) : (
@@ -1485,7 +1485,7 @@ function About({ data, winText, onClose }: { data: AtlasData; winText: string; o
         <li>Solid orange: at least one enforcement action issued {winText}, matched to the service by its approval number.</li>
         <li>Orange ring: matched by name only, so not confirmed.</li>
         <li>
-          Grey: no action issued in that time in the registers this site collects. Some registers and years are not collected: see the note for each state.
+          Grey: no action issued in that time was matched to the service in the registers this site collects. Some registers and years are not collected: see the note for each state.
         </li>
         <li>Tap or click a service to see it, each action with a link to the regulator&apos;s record, and its rating. Search finds a service, suburb, postcode, provider or approval number.</li>
       </ul>

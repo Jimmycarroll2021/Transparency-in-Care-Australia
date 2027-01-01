@@ -267,13 +267,12 @@ def test_each_register_says_how_far_its_records_run_and_when_it_was_last_read(bu
     assert meta["records"] == {j: [min(d), max(d)] for j, d in sorted(dates.items())}
     assert set(captured["read"]) == set(captured["registers"]) == set(meta["records"])
     for j, day in captured["registers"].items():
-        assert captured["read"][j] >= day, j
         if j != "NSW":
             assert captured["read"][j] == day, j
     # New South Wales keeps the copies it has when a newer save holds the same files, so its
-    # importer records the day of the last save it read in full.
+    # importer records the day the last set it read in full was saved.
     recorded = (PROJECT_ROOT / "data" / "nsw-register-read.txt").read_text().strip()
-    assert captured["read"]["NSW"] == max(recorded, captured["registers"]["NSW"])
+    assert captured["read"]["NSW"] == recorded
 
 
 def test_the_check_date_shown_is_the_recorded_one(built):

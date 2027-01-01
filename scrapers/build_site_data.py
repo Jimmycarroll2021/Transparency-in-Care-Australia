@@ -653,8 +653,8 @@ def main() -> int:
         if a["date_issued"]:
             issued[a["jurisdiction"]].append(a["date_issued"])
     # When each was last read. A read of New South Wales' files that finds them unchanged keeps
-    # the older copies, so its importer records the day of the last one without a fault.
-    read = {**registers, "NSW": max(registers["NSW"], NSW_READ.read_text().strip())}
+    # the older copies, so its importer records the day the last set read without a fault was saved.
+    read = {**registers, "NSW": NSW_READ.read_text().strip()}
     services_prov = json.loads(
         (PROCESSED_DIR / "acecqa-services-latest.provenance.json").read_text()
     )

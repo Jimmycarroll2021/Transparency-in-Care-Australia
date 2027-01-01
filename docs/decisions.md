@@ -35,8 +35,9 @@ owner approved a plan of four releases the same day.
   window (1,316). Services matched by name alone (26) are given beside it and never added in.
   The state percentages are gone, because the registers cover different years. Each register's
   first and newest action date and the day it was last read come from the data. New South Wales
-  files that have not changed are not saved again, so its importer records the day of the last
-  read without a fault (`data/nsw-register-read.txt`) and the site gives both dates.
+  files that have not changed are not saved again, so its importer records the day the last set read
+  without a fault was saved (`data/nsw-register-read.txt`) and the site gives both dates. The day is
+  the name of the imported folder, and importing an older folder again does not move it.
 - **"None published".** The owner's wording was "No enforcement action found in the records we
   hold". The independent review found 24 services with that line whose name and suburb also stand on
   a register entry this site could not tie to them, so it reads "We found no enforcement action
